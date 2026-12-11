@@ -1,0 +1,33 @@
+// Theme of the Challenge app. Ionic colours: https://ionicframework.com/docs/theming/colors
+
+:root {
+  --ion-font-family: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --ion-color-primary: #1f4e9c;
+  --ion-color-primary-rgb: 31, 78, 156;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1b4589;
+  --ion-color-primary-tint: #3560a6;
+
+  --ion-color-secondary: #0e8a7e;
+  --ion-color-secondary-rgb: 14, 138, 126;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #0c796f;
+  --ion-color-secondary-tint: #26968b;
+
+  --ion-color-tertiary: #6a4fb3;
+  --ion-color-tertiary-rgb: 106, 79, 179;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #5d469e;
+  --ion-color-tertiary-tint: #795fbb;
+
+  // Layout tokens used by global.scss
+  --app-page-max-width: 1100px;
+  --app-radius: 12px;
+  --app-gap: 12px;
+  --app-surface: var(--ion-color-step-50, #f5f6f8);
+  --app-border: var(--ion-color-step-150, #e3e5e9);
+}

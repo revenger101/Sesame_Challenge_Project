@@ -1,0 +1,462 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Challenge d'Entreprendre – security rules.
+//
+// There is no server: these rules ARE the backend. Every rule below is covered
+// by a test in tests/rules (run against the emulator before any merge).
+//
+// Identity: people are identified by their verified, lowercase email, which is
+// also the id of their roster document in each edition. Roles come from that
+// roster document (custom claims would need a server). Admins are global and
+// listed in /admins/{email}.
+//
+// Deterministic ids the rules rebuild (keep in sync with src/app/domain/ids.ts):
+//   invitations/{teamId}__{email}
+//   audit/{evaluationId}_r{revision}
+// ─────────────────────────────────────────────────────────────────────────────
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Identity ────────────────────────────────────────────────────────────
+    function signedIn() { return request.auth != null; }
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+    function myEmail() { return request.auth.token.email; }
+    function isAdmin() { return verified() && exists(/databases/$(database)/documents/admins/$(myEmail())); }
+
+    // ── Edition helpers ─────────────────────────────────────────────────────
+    function editionPath(eid) { return /databases/$(database)/documents/editions/$(eid); }
+    function edition(eid) { return get(editionPath(eid)).data; }
+    function rosterPath(eid, email) { return /databases/$(database)/documents/editions/$(eid)/roster/$(email); }
+    function myRosterPath(eid) { return rosterPath(eid, myEmail()); }
+    function me(eid) { return get(myRosterPath(eid)).data; }
+    function inEdition(eid) {
+      return verified() && exists(myRosterPath(eid)) && me(eid).active == true;
+    }
+    function hasRole(eid, role) { return inEdition(eid) && role in me(eid).roles; }
+    function isCoordinator(eid) { return hasRole(eid, 'coordinator'); }
+    // "Staff" = admin + coordinator.
+    function isStaff(eid) { return isAdmin() || isCoordinator(eid); }
+    function canRead(eid) { return isAdmin() || inEdition(eid); }
+    // Rule 9: archived editions are read-only for everyone except the admin.
+    function writable(eid) { return isAdmin() || edition(eid).archived == false; }
+    function staffWrite(eid) { return isStaff(eid) && writable(eid); }
+    function myTeamId(eid) { return me(eid).teamId; }
+
+    function registrationOpen(eid) {
+      let e = edition(eid);
+      return e.archived == false
+        && e.phase == 'registration'
+        && (e.dates.registrationOpensAt == null || request.time >= e.dates.registrationOpensAt)
+        && (e.dates.registrationDeadline == null || request.time < e.dates.registrationDeadline);
+    }
+    function sheetEditable(eid) {
+      let e = edition(eid);
+      return e.archived == false && (
+        (e.dates.sheetDeadline == null && registrationOpen(eid))
+        || (e.dates.sheetDeadline != null && request.time < e.dates.sheetDeadline));
+    }
+
+    // ── Generic helpers ─────────────────────────────────────────────────────
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanged(keys) { return changed().hasOnly(keys); }
+    function unchanged(keys) { return !changed().hasAny(keys); }
+
+    // ── Global collections ──────────────────────────────────────────────────
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /admins/{email} {
+      allow get: if verified() && (email == myEmail() || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.email == email;
+      // An admin cannot remove themself: avoids locking everybody out.
+      allow delete: if isAdmin() && email != myEmail();
+      allow update: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+
+      match /devices/{token} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // In-app inbox + queue read by the GitHub Actions push job (Admin SDK).
+    match /notificationQueue/{id} {
+      allow get, list: if verified() && myEmail() in resource.data.toEmails;
+      allow create: if verified()
+        && request.resource.data.createdByEmail == myEmail()
+        && request.resource.data.sentAt == null
+        && request.resource.data.toEmails is list
+        && request.resource.data.toEmails.size() > 0
+        && request.resource.data.toEmails.size() <= 300
+        && request.resource.data.title is string && request.resource.data.title.size() <= 140
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+        && (isAdmin() || inEdition(request.resource.data.editionId));
+      allow update, delete: if false;
+    }
+
+    // ── Editions ────────────────────────────────────────────────────────────
+    match /editions/{eid} {
+      allow read: if verified();
+      allow create: if isAdmin()
+        && request.resource.data.archived == false
+        && request.resource.data.keys().hasAll(['name', 'year', 'phase', 'archived', 'dates', 'teamRules', 'grading', 'booking']);
+      // The coordinator pilots the edition (dates, phase, rules) but cannot archive it.
+      allow update: if isAdmin()
+        || (isCoordinator(eid) && resource.data.archived == false && request.resource.data.archived == false);
+      allow delete: if false;
+
+      // ── Roster (people of the edition, keyed by email) ────────────────────
+      match /roster/{email} {
+        // Only an admin grants or removes the coordinator role.
+        function coordinatorSafe() {
+          return isAdmin() || (
+            !('coordinator' in request.resource.data.roles)
+            && (resource == null || !('coordinator' in resource.data.roles)));
+        }
+
+        // Rule 1 – sign-up allowlist: a verified account links itself to the
+        // roster entry whose id equals its email.
+        function selfLink() {
+          return verified() && email == myEmail()
+            && onlyChanged(['uid', 'linkedAt', 'updatedAt'])
+            && request.resource.data.uid == request.auth.uid;
+        }
+
+        // A student's teamId follows the team documents changed in the same batch.
+        function selfTeamChange() {
+          let before = resource.data.teamId;
+          let after = request.resource.data.teamId;
+          return verified() && email == myEmail()
+            && 'student' in resource.data.roles
+            && resource.data.active == true
+            && registrationOpen(eid)
+            && onlyChanged(['teamId', 'updatedAt'])
+            && (
+              // join or create: the team (after the batch) lists me
+              (before == null && after is string
+                && myEmail() in getAfter(/databases/$(database)/documents/editions/$(eid)/teams/$(after)).data.memberEmails)
+              // leave: the team (after the batch) is gone or no longer lists me
+              || (before is string && after == null
+                && (!existsAfter(/databases/$(database)/documents/editions/$(eid)/teams/$(before))
+                    || !(myEmail() in getAfter(/databases/$(database)/documents/editions/$(eid)/teams/$(before)).data.memberEmails)))
+            );
+        }
+
+        allow get: if verified() && (email == myEmail() || isStaff(eid));
+        allow list: if isStaff(eid);
+        allow create: if staffWrite(eid) && coordinatorSafe() && request.resource.data.email == email;
+        allow delete: if writable(eid) && (isAdmin() || (isCoordinator(eid) && !('coordinator' in resource.data.roles)));
+        allow update: if writable(eid) && (
+          (isStaff(eid) && coordinatorSafe() && request.resource.data.email == email)
+          || selfLink()
+          || selfTeamChange());
+      }
+
+      // ── Teams ─────────────────────────────────────────────────────────────
+      match /teams/{teamId} {
+        function teamReader() {
+          return isStaff(eid) || (verified() && (
+            myEmail() in resource.data.memberEmails
+            || resource.data.supervisorEmail == myEmail()
+            || myEmail() in resource.data.evaluatorEmails));
+        }
+
+        function invitationPath() {
+          return /databases/$(database)/documents/editions/$(eid)/invitations/$(teamId + '__' + myEmail());
+        }
+        function myProgram() { return me(eid).program; }
+        function rules() { return edition(eid).teamRules; }
+
+        // Enforcement = 'block': the program maximum and isolation are checked here too.
+        function withinCaps(counts, program) {
+          let r = rules();
+          return r.enforcement != 'block' || (
+            (program in r.isolatedPrograms
+              && counts.keys().hasOnly([program])
+              && counts[program] <= r.isolatedTeamSize.max)
+            || (!(program in r.isolatedPrograms)
+              && program in r.composition
+              && counts[program] <= r.composition[program].max
+              && !counts.keys().hasAny(r.isolatedPrograms)));
+        }
+
+        function staffOnlyDefaults(d) {
+          return d.supervisorEmail == null && d.supervisorName == null
+            && d.evaluatorEmails.size() == 0
+            && d.finalist == false && d.prizeRank == null
+            && d.depositStatus == null && d.autoAssigned == false;
+        }
+
+        // A student creates a team with themself as only member (rule 3: before the deadline).
+        function studentCreate() {
+          let d = request.resource.data;
+          let program = myProgram();
+          return hasRole(eid, 'student') && registrationOpen(eid)
+            && me(eid).teamId == null
+            && d.memberEmails == [myEmail()]
+            && d.members.keys().hasOnly([myEmail()])
+            && d.members[myEmail()].program == program
+            && d.programCounts.keys().hasOnly([program])
+            && d.programCounts[program] == 1
+            && withinCaps(d.programCounts, program)
+            && d.createdByEmail == myEmail()
+            && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+            && staffOnlyDefaults(d)
+            && getAfter(myRosterPath(eid)).data.teamId == teamId;
+        }
+
+        // Join through a pending invitation, accepted in the same batch.
+        function joinByInvitation() {
+          let d = request.resource.data;
+          let program = myProgram();
+          return hasRole(eid, 'student') && registrationOpen(eid)
+            && !(myEmail() in resource.data.memberEmails)
+            && me(eid).teamId == null
+            && onlyChanged(['memberEmails', 'members', 'programCounts', 'updatedAt'])
+            && d.memberEmails.toSet() == resource.data.memberEmails.toSet().union([myEmail()].toSet())
+            && d.memberEmails.size() == resource.data.memberEmails.size() + 1
+            && d.members.diff(resource.data.members).affectedKeys() == [myEmail()].toSet()
+            && d.members[myEmail()].program == program
+            && d.programCounts.diff(resource.data.programCounts).affectedKeys() == [program].toSet()
+            && d.programCounts[program] == resource.data.programCounts.get(program, 0) + 1
+            && d.memberEmails.size() <= rules().maxSize
+            && withinCaps(d.programCounts, program)
+            && get(invitationPath()).data.status == 'pending'
+            && getAfter(invitationPath()).data.status == 'accepted'
+            && getAfter(myRosterPath(eid)).data.teamId == teamId;
+        }
+
+        // Leave the team (not the last member: the last one deletes the team).
+        function leave() {
+          let d = request.resource.data;
+          let program = resource.data.members[myEmail()].program;
+          return registrationOpen(eid)
+            && myEmail() in resource.data.memberEmails
+            && onlyChanged(['memberEmails', 'members', 'programCounts', 'updatedAt'])
+            && d.memberEmails.toSet() == resource.data.memberEmails.toSet().difference([myEmail()].toSet())
+            && d.memberEmails.size() == resource.data.memberEmails.size() - 1
+            && d.members.diff(resource.data.members).affectedKeys() == [myEmail()].toSet()
+            && !(myEmail() in d.members)
+            && d.programCounts.get(program, 0) == resource.data.programCounts[program] - 1
+            && d.programCounts.diff(resource.data.programCounts).affectedKeys() == [program].toSet()
+            && getAfter(myRosterPath(eid)).data.teamId == null;
+        }
+
+        function memberEdit() {
+          return myEmail() in resource.data.memberEmails && (
+            (onlyChanged(['name', 'updatedAt']) && registrationOpen(eid)
+              && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60)
+            || (onlyChanged(['sheet', 'updatedAt']) && sheetEditable(eid)));
+        }
+
+        // A student with a pending invitation may look at the team before accepting.
+        function invitedReader() {
+          return verified() && exists(invitationPath()) && get(invitationPath()).data.status == 'pending';
+        }
+
+        // Rule 2 – own team only (plus supervisor, assigned evaluators, staff, pending invitee).
+        allow get: if teamReader() || invitedReader();
+        allow list: if teamReader();
+        // Rule 3 – members change the team only before the deadline; staff at any time.
+        allow create: if writable(eid) && (isStaff(eid) || studentCreate());
+        allow update: if writable(eid) && (isStaff(eid) || memberEdit() || joinByInvitation() || leave());
+        allow delete: if writable(eid) && (
+          isStaff(eid)
+          || (registrationOpen(eid)
+            && resource.data.memberEmails == [myEmail()]
+            && getAfter(myRosterPath(eid)).data.teamId == null));
+
+        // Advice from evaluators: visible to the team (spec 8.2).
+        match /advice/{adviceId} {
+          function team() { return get(/databases/$(database)/documents/editions/$(eid)/teams/$(teamId)).data; }
+          allow read: if isStaff(eid) || (verified() && (
+            myTeamId(eid) == teamId
+            || team().supervisorEmail == myEmail()
+            || myEmail() in team().evaluatorEmails));
+          allow create: if writable(eid) && verified()
+            && hasRole(eid, 'evaluator')
+            && myEmail() in team().evaluatorEmails
+            && request.resource.data.evaluatorEmail == myEmail()
+            && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+          allow update: if writable(eid) && (isStaff(eid)
+            || (verified() && resource.data.evaluatorEmail == myEmail() && onlyChanged(['text', 'updatedAt'])));
+          allow delete: if writable(eid) && (isStaff(eid) || (verified() && resource.data.evaluatorEmail == myEmail()));
+        }
+      }
+
+      // ── Invitations ───────────────────────────────────────────────────────
+      match /invitations/{invId} {
+        function invReader() {
+          return isStaff(eid) || (verified() && (
+            resource.data.toEmail == myEmail()
+            || resource.data.fromEmail == myEmail()
+            || myTeamId(eid) == resource.data.teamId));
+        }
+        allow get, list: if invReader();
+        function memberSends() {
+          let d = request.resource.data;
+          return hasRole(eid, 'student') && registrationOpen(eid)
+            && myTeamId(eid) == d.teamId
+            && invId == d.teamId + '__' + d.toEmail
+            && d.fromEmail == myEmail()
+            && d.toEmail != myEmail()
+            && d.status == 'pending';
+        }
+        allow create: if writable(eid) && (isStaff(eid) || memberSends());
+        allow update: if writable(eid) && (
+          isStaff(eid)
+          // the invitee answers once
+          || (verified() && resource.data.toEmail == myEmail()
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['accepted', 'declined']
+              && onlyChanged(['status', 'respondedAt']))
+          // a team member cancels, or sends again after a decline
+          || (hasRole(eid, 'student') && myTeamId(eid) == resource.data.teamId
+              && unchanged(['teamId', 'toEmail'])
+              && (request.resource.data.status == 'cancelled'
+                  || (request.resource.data.status == 'pending' && memberSends()))));
+        allow delete: if staffWrite(eid);
+      }
+
+      // ── Workshops (activities) ────────────────────────────────────────────
+      match /workshops/{workshopId} {
+        allow read: if canRead(eid);
+        allow write: if staffWrite(eid);
+      }
+
+      // ── Expert slots and bookings ─────────────────────────────────────────
+      function bookingPath(slotId) { return /databases/$(database)/documents/editions/$(eid)/bookings/$(slotId); }
+      function slotPath(slotId) { return /databases/$(database)/documents/editions/$(eid)/slots/$(slotId); }
+
+      match /slots/{slotId} {
+        allow read: if canRead(eid);
+        // Invariant for every write: `booked` mirrors the existence of bookings/{slotId}.
+        function bookedMirrorsBooking() { return request.resource.data.booked == existsAfter(bookingPath(slotId)); }
+        function ownExpertSlot() {
+          return hasRole(eid, 'expert') && request.resource.data.expertEmail == myEmail();
+        }
+        // Rule 4 – the team member's transaction flips `booked` while creating the booking.
+        function bookingFlip() {
+          return inEdition(eid)
+            && resource.data.booked == false && request.resource.data.booked == true
+            && onlyChanged(['booked', 'updatedAt'])
+            && !exists(bookingPath(slotId))
+            && getAfter(bookingPath(slotId)).data.teamId == myTeamId(eid);
+        }
+        allow create: if writable(eid) && bookedMirrorsBooking() && (isStaff(eid) || ownExpertSlot());
+        allow update: if writable(eid) && bookedMirrorsBooking() && (
+          isStaff(eid)
+          || (ownExpertSlot() && resource.data.expertEmail == myEmail()
+              && (resource.data.booked == false || unchanged(['start', 'end'])))
+          || bookingFlip());
+        allow delete: if writable(eid) && !existsAfter(bookingPath(slotId)) && (
+          isStaff(eid) || (hasRole(eid, 'expert') && resource.data.expertEmail == myEmail()));
+      }
+
+      match /bookings/{slotId} {
+        // Teams see only their own bookings; other bookings appear as "booked" slots.
+        allow get, list: if isStaff(eid) || (verified() && (
+          resource.data.expertEmail == myEmail()
+          || resource.data.teamId == myTeamId(eid)));
+
+        function slotBefore() { return get(slotPath(slotId)).data; }
+        function matchesSlot(d) {
+          return d.slotId == slotId
+            && d.expertEmail == slotBefore().expertEmail
+            && d.start == slotBefore().start
+            && d.end == slotBefore().end;
+        }
+        // Rule 4 – one booking per slot: create only when the slot was free and
+        // is marked booked in the same commit.
+        allow create: if writable(eid)
+          && slotBefore().booked == false
+          && getAfter(slotPath(slotId)).data.booked == true
+          && matchesSlot(request.resource.data)
+          && (
+            (hasRole(eid, 'student')
+              && edition(eid).booking.enabled == true
+              && request.resource.data.teamId == myTeamId(eid)
+              && request.resource.data.bookedByEmail == myEmail()
+              && request.time < slotBefore().start)
+            || isStaff(eid)
+            || (hasRole(eid, 'expert') && slotBefore().expertEmail == myEmail()));
+        // Rule 5 – only the expert (and staff) changes or cancels a booking.
+        allow update: if writable(eid) && (
+          ((isStaff(eid) || (verified() && resource.data.expertEmail == myEmail()))
+            && unchanged(['slotId', 'expertEmail', 'start', 'end']))
+          // The team may only edit the topic of its own meeting.
+          || (verified() && resource.data.teamId == myTeamId(eid)
+            && onlyChanged(['topic', 'updatedAt'])
+            && request.resource.data.topic is string && request.resource.data.topic.size() <= 1000));
+        allow delete: if writable(eid)
+          && (isStaff(eid) || (verified() && resource.data.expertEmail == myEmail()))
+          && (!existsAfter(slotPath(slotId)) || getAfter(slotPath(slotId)).data.booked == false);
+      }
+
+      // ── Attendance (workshops and meetings) ───────────────────────────────
+      match /attendance/{sheetId} {
+        allow read: if isStaff(eid);
+        allow write: if staffWrite(eid);
+      }
+
+      // ── Evaluations ───────────────────────────────────────────────────────
+      match /evaluations/{evalId} {
+        // Rule 6 – no grade leaks: evaluators see only their own evaluations.
+        allow get, list: if isStaff(eid) || (verified() && resource.data.evaluatorEmail == myEmail());
+        allow create, delete: if staffWrite(eid);
+
+        // Rule 7 – staff changes to a locked evaluation need an audit entry with
+        // the next revision number, written in the same batch.
+        function auditedRevision() {
+          let rev = request.resource.data.revision;
+          return rev == resource.data.revision + 1
+            && getAfter(/databases/$(database)/documents/editions/$(eid)/audit/$(evalId + '_r' + string(rev))).data.actorEmail == myEmail();
+        }
+        function evaluatorEdit() {
+          return hasRole(eid, 'evaluator')
+            && resource.data.evaluatorEmail == myEmail()
+            && resource.data.locked == false
+            && onlyChanged(['status', 'groupScores', 'individualScores', 'locked', 'validatedAt', 'updatedAt']);
+        }
+        allow update: if writable(eid) && (
+          evaluatorEdit()
+          || (isStaff(eid) && resource.data.locked == false && unchanged(['revision']))
+          || (isStaff(eid) && resource.data.locked == true && auditedRevision()));
+
+        match /private/{docId} {
+          function ev() { return get(/databases/$(database)/documents/editions/$(eid)/evaluations/$(evalId)).data; }
+          allow read: if isStaff(eid) || (verified() && ev().evaluatorEmail == myEmail());
+          allow write: if writable(eid) && (isStaff(eid)
+            || (verified() && ev().evaluatorEmail == myEmail() && ev().locked == false));
+        }
+      }
+
+      // ── Results (written from the coordinator's calculation) ──────────────
+      match /results/{email} {
+        allow read: if isStaff(eid);
+        allow write: if staffWrite(eid);
+      }
+
+      // ── Audit (rule 8: append-only) ───────────────────────────────────────
+      match /audit/{auditId} {
+        allow read: if isStaff(eid);
+        allow create: if canRead(eid) && writable(eid)
+          && request.resource.data.actorEmail == myEmail()
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

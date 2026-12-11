@@ -1,0 +1,11 @@
+# LF in the repository and in working copies (CI runs on Linux; Prettier expects LF).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.jar binary
+*.keystore binary
+*.jks binary

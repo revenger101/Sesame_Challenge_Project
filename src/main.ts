@@ -1,0 +1,38 @@
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { isDevMode, LOCALE_ID } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import {
+  PreloadAllModules,
+  provideRouter,
+  RouteReuseStrategy,
+  withComponentInputBinding,
+  withPreloading,
+} from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
+import { Capacitor } from '@capacitor/core';
+import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
+
+import { AppComponent } from './app/app.component';
+import { routes } from './app/app.routes';
+import { provideFirebase } from './app/core/firebase/firebase.providers';
+import { registerIcons } from './app/core/icons';
+import { environment } from './environments/environment';
+
+registerLocaleData(localeFr);
+registerIcons();
+
+bootstrapApplication(AppComponent, {
+  providers: [
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    { provide: LOCALE_ID, useValue: 'fr-FR' },
+    provideIonicAngular({ backButtonText: 'Retour' }),
+    provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
+    provideFirebase(environment),
+    // PWA: offline app shell on the web. The Android app ships its files, so no service worker there.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode() && !Capacitor.isNativePlatform(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
+  ],
+}).catch((err) => console.error(err));

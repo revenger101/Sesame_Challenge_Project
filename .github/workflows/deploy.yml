@@ -1,0 +1,68 @@
+# Deploys the PWA (Hosting) with the Firestore rules and indexes.
+# - push on main  → dev project, once the repository variable AUTO_DEPLOY_DEV is "true"
+#                   (left unset until the dev Firebase project is configured: the job is skipped)
+# - manual run    → dev or prod (prod goes through the "production" environment: add required reviewers there)
+#
+# Secrets (per GitHub environment "development" / "production"):
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account with the roles
+#                             Firebase Hosting Admin, Firebase Rules Admin, Cloud Datastore Index Admin
+#                             and Service Account User.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Firebase project
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.target || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY_DEV == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ (inputs.target || 'dev') == 'prod' && 'production' || 'development' }}
+    env:
+      TARGET: ${{ inputs.target || 'dev' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Refuse unconfigured environments
+        run: |
+          file=src/environments/environment.${TARGET}.ts
+          if grep -q REPLACE_ME "$file"; then
+            echo "::error file=$file::Fill in the Firebase web configuration of the $TARGET project before deploying."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Build
+        run: |
+          if [ "$TARGET" = prod ]; then npx ng build; else npx ng build --configuration dev; fi
+
+      - name: Deploy
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          npx firebase deploy --project "$TARGET" --only hosting,firestore --non-interactive
+          rm -f "$key"

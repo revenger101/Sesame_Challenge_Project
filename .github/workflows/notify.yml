@@ -1,0 +1,70 @@
+# Sends the queued notifications (FCM push, optional e-mail) and the web reminders.
+# See scripts/notify-job.ts. Firebase stays on the free Spark plan: this job replaces Cloud Functions.
+#
+# Scheduled runs are skipped until the repository variable NOTIFY_ENABLED is "true" (set it once the
+# prod Firebase project and the secret below exist). A manual run always executes (try a dry run first).
+#
+# Every 10 min from 06:00 to 21:50 UTC (07:00–22:50 in Tunis, UTC+1 all year). Actions minutes are
+# free on a public repository; on a private one (2000 free minutes a month) use */20 instead.
+# REMINDER_WINDOW_MINUTES must stay larger than the interval (GitHub may delay scheduled runs).
+# GitHub pauses scheduled workflows after 60 days without commits: re-enable it in the Actions tab.
+#
+# Secrets (environment "production"): FIREBASE_SERVICE_ACCOUNT (roles: Cloud Datastore User,
+# Firebase Cloud Messaging Admin); optional SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
+# Variable: APP_URL (e.g. https://challenge-prod.web.app).
+name: Notifications
+
+on:
+  schedule:
+    - cron: '*/10 6-21 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Simulate (log only, nothing sent or written)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || vars.NOTIFY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      TZ: Africa/Tunis
+      APP_URL: ${{ vars.APP_URL }}
+      REMINDER_WINDOW_MINUTES: 40
+      DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      # Only what the job needs (versions from package.json), not the whole Angular/Ionic tree.
+      - name: Install job dependencies
+        run: |
+          pkgs=$(node -p "const d = require('./package.json').devDependencies; ['firebase-admin', 'nodemailer', 'esbuild'].map((n) => n + '@' + d[n]).join(' ')")
+          mkdir -p "$RUNNER_TEMP/job"
+          cd "$RUNNER_TEMP/job"
+          echo '{ "private": true }' > package.json
+          npm install --no-audit --no-fund $pkgs
+          mv node_modules "$GITHUB_WORKSPACE/node_modules"
+
+      - name: Run
+        run: node scripts/run-ts.mjs scripts/notify-job.ts

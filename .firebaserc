@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "demo-challenge",
+    "dev": "challenge-dev",
+    "prod": "challenge-prod"
+  }
+}
