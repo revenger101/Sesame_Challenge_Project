@@ -3,3 +3,6 @@
 # Gradle's build output.
 android/
 ios/
+
+# Design references (not app code)
+/design

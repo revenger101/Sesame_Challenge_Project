@@ -1,57 +1,260 @@
 /*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
+ * Global styles of the Challenge app — SESAME brand, light theme only.
+ * Tokens live in theme/variables.scss; the design reference is
+ * design/style-preview.html. Component styles stay small: shared patterns
+ * (panels, callouts, tables, data viz) are defined once here.
  */
 
 /* Core CSS required for Ionic components to work properly */
-@import "@ionic/angular/css/core.css";
+@import '@ionic/angular/css/core.css';
 
 /* Basic CSS for apps built with Ionic */
-@import "@ionic/angular/css/normalize.css";
-@import "@ionic/angular/css/structure.css";
-@import "@ionic/angular/css/typography.css";
-@import "@ionic/angular/css/display.css";
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
-/* Optional CSS utils that can be commented out */
-@import "@ionic/angular/css/padding.css";
-@import "@ionic/angular/css/float-elements.css";
-@import "@ionic/angular/css/text-alignment.css";
-@import "@ionic/angular/css/text-transformation.css";
-@import "@ionic/angular/css/flex-utils.css";
+/* Optional CSS utils */
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+/* No dark palette: the app is light only (color-scheme: light in index.html). */
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* ── Base ───────────────────────────────────────────────────────────────── */
 
-/* ── App layout ─────────────────────────────────────────────────────────────
- * Shared by every page (component styles stay empty to keep pages light).
- */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-feature-settings: 'cv11', 'ss01';
+  color: var(--app-text);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--ink-900);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+h4 {
+  font-size: 1rem;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+a {
+  color: var(--navy-600);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--navy-700);
+}
+
+::selection {
+  background: var(--teal-100);
+  color: var(--ink-900);
+}
+
+/* Keyboard focus: a teal ring. Form controls keep Ionic's own focus line. */
+:focus-visible:not(input, textarea, select) {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Ionic defaults, branded ────────────────────────────────────────────── */
+
+ion-header.header-md {
+  box-shadow: none;
+}
+
+ion-header {
+  border-bottom: 1px solid var(--app-border);
+}
+
+ion-toolbar {
+  --background: var(--app-surface);
+  --color: var(--ink-900);
+  --border-width: 0;
+  --min-height: 60px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+
+ion-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+ion-menu-button,
+ion-back-button {
+  --color: var(--ink-700);
+}
+
+ion-button {
+  --border-radius: 10px;
+  --box-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+ion-button[size='small'] {
+  --border-radius: var(--radius-sm);
+}
+
+ion-button:not([fill]),
+ion-button[fill='solid'] {
+  --box-shadow: 0 1px 2px rgba(0, 39, 106, 0.25);
+}
+
+ion-button[fill='outline'] {
+  --border-width: 1px;
+  --border-color: var(--app-border-strong);
+  --background: var(--app-surface);
+  --background-hover: var(--navy-50);
+  --background-hover-opacity: 1;
+}
+
+ion-badge {
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+ion-chip {
+  font-weight: 500;
+}
+
+ion-segment-button {
+  --indicator-height: 3px;
+  --color: var(--ink-500);
+  --color-checked: var(--navy-600);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  min-height: 46px;
+}
+
+ion-item {
+  --border-color: var(--ink-100);
+  --highlight-color-focused: var(--navy-600);
+  --highlight-color-valid: var(--status-success);
+  --highlight-color-invalid: var(--status-danger);
+}
+
+ion-list {
+  background: transparent;
+}
+
+ion-card {
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+ion-searchbar {
+  --border-radius: 10px;
+  --box-shadow: none;
+  --background: var(--app-surface);
+}
+
+ion-skeleton-text {
+  --background-rgb: 0, 60, 154;
+  --border-radius: 6px;
+}
+
+ion-spinner {
+  color: var(--navy-600);
+}
+
+ion-modal {
+  --border-radius: var(--radius-lg);
+  --backdrop-opacity: 0.45;
+}
+
+ion-modal.modal-wide {
+  --width: min(760px, 100%);
+  --height: min(90vh, 900px);
+}
+
+ion-toast {
+  --border-radius: var(--radius-md);
+  --background: var(--ink-900);
+  --color: #ffffff;
+  --button-color: var(--teal-200);
+  --box-shadow: var(--shadow-lg);
+}
+
+ion-alert {
+  --backdrop-opacity: 0.45;
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
 
 .page {
   max-width: var(--app-page-max-width);
   margin: 0 auto;
-  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 24px 28px calc(40px + env(safe-area-inset-bottom));
+  }
 }
 
 .page--narrow {
-  max-width: 720px;
+  max-width: 760px;
 }
 
 .muted {
-  color: var(--ion-color-medium);
+  color: var(--app-text-muted);
 }
 
 .small {
@@ -63,12 +266,12 @@
 }
 
 .section-title {
-  margin: 20px 4px 8px;
-  font-size: 0.8rem;
+  margin: 24px 2px 10px;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ion-color-medium);
+  color: var(--app-text-muted);
 }
 
 .row {
@@ -91,7 +294,7 @@
 .grid {
   display: grid;
   gap: var(--app-gap);
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
 
 .grid--wide {
@@ -99,75 +302,104 @@
 }
 
 .panel {
-  background: var(--ion-card-background, var(--ion-item-background, #fff));
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: var(--app-radius);
-  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 18px 20px;
+}
+
+ion-list.panel {
+  overflow: hidden;
 }
 
 .panel > h3,
 .panel > h2 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-size: 1rem;
   font-weight: 600;
+  color: var(--ink-900);
 }
 
 .empty {
-  padding: 32px 16px;
+  padding: 40px 20px;
   text-align: center;
-  color: var(--ion-color-medium);
+  color: var(--app-text-muted);
+  background: var(--app-surface);
+  border: 1px dashed var(--app-border-strong);
+  border-radius: var(--radius-md);
 }
 
 .empty ion-icon {
-  font-size: 40px;
+  font-size: 28px;
   display: block;
-  margin: 0 auto 8px;
+  margin: 0 auto 12px;
+  padding: 16px;
+  border-radius: 18px;
+  color: var(--navy-600);
+  background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(57, 193, 187, 0.22) 8px 10px), var(--navy-50);
 }
 
 .banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 9px 16px;
   font-size: 0.85rem;
+  font-weight: 500;
+  border-top: 1px solid transparent;
 }
 
 .banner--warning {
-  background: rgba(var(--ion-color-warning-rgb), 0.15);
-  color: var(--ion-color-warning-shade);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-top-color: var(--status-warning-line);
 }
 
 .banner--danger {
-  background: rgba(var(--ion-color-danger-rgb), 0.12);
-  color: var(--ion-color-danger);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-top-color: var(--status-danger-line);
 }
 
 .banner--info {
-  background: rgba(var(--ion-color-primary-rgb), 0.1);
-  color: var(--ion-color-primary);
+  background: var(--status-info-bg);
+  color: var(--status-info);
+  border-top-color: var(--status-info-line);
 }
 
 .callout {
-  border-radius: var(--app-radius);
-  padding: 10px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
   margin: 8px 0;
   font-size: 0.9rem;
+  color: var(--ink-800);
+  background: var(--app-surface);
+}
+
+.callout strong:first-child {
+  color: var(--ink-900);
 }
 
 .callout--warning {
-  background: rgba(var(--ion-color-warning-rgb), 0.15);
+  background: var(--status-warning-bg);
+  border-color: var(--status-warning-line);
 }
 
 .callout--danger {
-  background: rgba(var(--ion-color-danger-rgb), 0.1);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-line);
 }
 
 .callout--info {
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  background: var(--status-info-bg);
+  border-color: var(--status-info-line);
 }
 
 .callout--success {
-  background: rgba(var(--ion-color-success-rgb), 0.12);
+  background: var(--status-success-bg);
+  border-color: var(--status-success-line);
 }
 
 .callout ul {
@@ -178,8 +410,10 @@
 /* Data tables (backoffice): scroll horizontally on phones */
 .table-wrap {
   overflow-x: auto;
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: var(--app-radius);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
 }
 
 table.data {
@@ -190,8 +424,8 @@ table.data {
 
 table.data th,
 table.data td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--app-border);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ink-100);
   text-align: left;
   vertical-align: middle;
 }
@@ -199,8 +433,14 @@ table.data td {
 table.data th {
   position: sticky;
   top: 0;
-  background: var(--app-surface);
+  z-index: 1;
+  background: var(--ink-50);
+  border-bottom-color: var(--app-border);
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -214,12 +454,20 @@ table.data tr:last-child td {
   border-bottom: none;
 }
 
+table.data tbody tr {
+  transition: background var(--dur-fast) var(--ease);
+}
+
+table.data tbody tr:hover td {
+  background: #f8fafe;
+}
+
 table.data tr.clickable {
   cursor: pointer;
 }
 
 table.data tr.clickable:hover td {
-  background: rgba(var(--ion-color-primary-rgb), 0.04);
+  background: var(--navy-50);
 }
 
 /* Auth screens */
@@ -230,7 +478,7 @@ table.data tr.clickable:hover td {
 }
 
 .auth-card h1 {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   margin: 0 0 4px;
 }
 
@@ -240,9 +488,10 @@ table.data tr.clickable:hover td {
   border-radius: 14px;
   display: grid;
   place-items: center;
-  background: var(--ion-color-primary);
-  color: #fff;
-  font-weight: 700;
+  background: var(--navy-600);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 600;
   margin-bottom: 16px;
 }
 
@@ -260,13 +509,8 @@ table.data tr.clickable:hover td {
   margin-top: 16px;
 }
 
-ion-modal.modal-wide {
-  --width: min(760px, 100%);
-  --height: min(90vh, 900px);
-}
-
 .alert-danger {
-  color: var(--ion-color-danger) !important;
+  color: var(--status-danger) !important;
 }
 
 .display-contents {
@@ -274,44 +518,35 @@ ion-modal.modal-wide {
 }
 
 /* ── Data visualisation (dashboard, results) ────────────────────────────────
- * One hue for single-series bars (validated slot-1 blue), its own lighter step
- * for meter tracks, fixed status colours always paired with an icon and a
- * label. Dark mode uses its own selected steps, not an automatic flip.
+ * One hue for single-series data (the brand navy), its own light step for
+ * meter tracks, reserved status colours always paired with an icon and a
+ * label. Fills keep 3:1 against their track and the white surface.
  */
 
 .viz {
-  --viz-series: #257de0;
-  --viz-track: #cce3fd;
-  --viz-baseline: #c2c2c2;
-  --viz-warning: #fbb315;
-  --viz-warning-track: rgba(251, 179, 21, 0.25);
-  --viz-critical: #dc3c3d;
-  --viz-critical-track: rgba(220, 60, 61, 0.18);
-  --viz-good: #0aac23;
-}
-
-@media (prefers-color-scheme: dark) {
-  .viz {
-    --viz-series: #338ced;
-    --viz-track: #0e3d7e;
-    --viz-baseline: #474747;
-    --viz-warning-track: rgba(251, 179, 21, 0.22);
-    --viz-critical-track: rgba(220, 60, 61, 0.25);
-  }
+  --viz-series: var(--navy-600);
+  --viz-track: var(--navy-100);
+  --viz-baseline: var(--ink-300);
+  --viz-warning: var(--ion-color-warning);
+  --viz-warning-track: var(--status-warning-bg);
+  --viz-critical: var(--status-danger);
+  --viz-critical-track: var(--status-danger-bg);
+  --viz-good: var(--status-success);
 }
 
 .viz-tiles {
   display: grid;
   gap: var(--app-gap);
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 
 .viz-tile {
   display: block;
-  background: var(--ion-card-background, var(--ion-item-background, #fff));
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: var(--app-radius);
-  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 16px 18px;
 }
 
 .viz-tile__label {
@@ -319,26 +554,31 @@ ion-modal.modal-wide {
   align-items: center;
   gap: 6px;
   font-size: 0.8rem;
-  color: var(--ion-color-medium);
+  font-weight: 500;
+  color: var(--app-text-muted);
 }
 
 .viz-tile__value {
-  font-size: 1.6rem;
+  font-family: var(--font-display);
+  font-size: 1.85rem;
   font-weight: 600;
-  margin-top: 4px;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  margin-top: 6px;
+  line-height: 1.1;
 }
 
 .viz-tile__sub {
   font-size: 0.78rem;
-  color: var(--ion-color-medium);
-  margin-top: 2px;
+  color: var(--app-text-muted);
+  margin-top: 4px;
 }
 
 .viz-bars {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .viz-bar-row {
@@ -353,13 +593,14 @@ ion-modal.modal-wide {
 
 .viz-bar-row:hover .viz-bar-row__fill,
 .viz-bar-row:focus-visible .viz-bar-row__fill {
-  filter: brightness(1.12);
+  background: var(--navy-500);
 }
 
 .viz-bar-row__label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--ink-700);
 }
 
 .viz-bar-row__track {
@@ -376,19 +617,20 @@ ion-modal.modal-wide {
   /* rounded data-end, square at the baseline */
   border-radius: 0 4px 4px 0;
   min-width: 0;
+  transition: background var(--dur-fast) var(--ease);
 }
 
 .viz-bar-row__value {
   font-variant-numeric: tabular-nums;
   text-align: right;
   min-width: 3.5em;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .viz-meters {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .viz-meter {
@@ -401,13 +643,14 @@ ion-modal.modal-wide {
   justify-content: space-between;
   gap: 8px;
   font-size: 0.85rem;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .viz-meter__label {
   display: flex;
   align-items: center;
   gap: 4px;
+  color: var(--ink-700);
 }
 
 .viz-meter__figure {
@@ -418,14 +661,14 @@ ion-modal.modal-wide {
 
 .viz-meter__track {
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   background: var(--viz-track);
   overflow: hidden;
 }
 
 .viz-meter__fill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   background: var(--viz-series);
 }
 
@@ -456,11 +699,12 @@ ion-modal.modal-wide {
 .alert-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--app-border);
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--ink-100);
   text-decoration: none;
   color: inherit;
+  font-size: 0.9rem;
 }
 
 .alert-row:last-child {
@@ -468,25 +712,34 @@ ion-modal.modal-wide {
 }
 
 .alert-row ion-icon {
-  font-size: 20px;
+  font-size: 18px;
   flex: none;
 }
 
-.alert-row--danger ion-icon {
+/* The leading severity icon sits on a soft tile; trailing chevrons stay plain. */
+.alert-row > ion-icon:first-child {
+  padding: 7px;
+  border-radius: 9px;
+}
+
+.alert-row--danger > ion-icon:first-child {
   color: var(--viz-critical);
+  background: var(--status-danger-bg);
 }
 
-.alert-row--warning ion-icon {
+.alert-row--warning > ion-icon:first-child {
   color: var(--viz-warning);
+  background: var(--status-warning-bg);
 }
 
-.alert-row--info ion-icon {
-  color: var(--ion-color-medium);
+.alert-row--info > ion-icon:first-child {
+  color: var(--navy-600);
+  background: var(--navy-50);
 }
 
 .alert-row__tag {
   margin-left: auto;
   font-size: 0.75rem;
-  color: var(--ion-color-medium);
+  color: var(--app-text-muted);
   white-space: nowrap;
 }

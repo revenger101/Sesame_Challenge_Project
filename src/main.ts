@@ -27,7 +27,7 @@ bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
-    provideIonicAngular({ backButtonText: 'Retour' }),
+    provideIonicAngular({ mode: 'md', backButtonText: 'Retour' }),
     provideRouter(
       routes,
       withPreloading(PreloadAllModules),

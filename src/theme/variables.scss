@@ -1,33 +1,188 @@
-// Theme of the Challenge app. Ionic colours: https://ionicframework.com/docs/theming/colors
+// Design tokens of the Challenge app — SESAME brand, light theme only.
+//
+// The two brand colours come from the SESAME logo (navy #003C9A, teal #39C1BB).
+// Everything else is derived from them and checked for WCAG AA contrast:
+//   - teal-400 (the logo teal) is decorative only: 2.2:1 on white, never text.
+//     Teal text and Ionic "secondary" use teal-700 (5.2:1).
+//   - Ionic colours are used both as text on white (chips, notes) and as a fill
+//     under white text (badges, buttons), so every one passes 4.5:1 both ways.
+// Design reference: design/style-preview.html.
+
+@use 'sass:color';
 
 :root {
-  --ion-font-family: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* ── Brand ramps ─────────────────────────────────────────────────────────── */
+  --navy-50: #eef3fb;
+  --navy-100: #dce6f7;
+  --navy-200: #b7cbee;
+  --navy-300: #86a6de;
+  --navy-400: #4d7ccb;
+  --navy-500: #1e57b5;
+  --navy-600: #003c9a; /* brand */
+  --navy-700: #003283;
+  --navy-800: #00276a;
+  --navy-900: #001b4d;
 
-  --ion-color-primary: #1f4e9c;
-  --ion-color-primary-rgb: 31, 78, 156;
+  --teal-50: #e8f8f7;
+  --teal-100: #c9f0ed;
+  --teal-200: #9de3de;
+  --teal-300: #6ad3cd;
+  --teal-400: #39c1bb; /* brand — decorative only */
+  --teal-500: #24a6a0;
+  --teal-600: #178b86;
+  --teal-700: #0f7a75; /* teal text */
+  --teal-800: #0e5e5a;
+
+  /* Neutrals, slightly navy-tinted */
+  --ink-900: #101b33;
+  --ink-800: #1f2a44;
+  --ink-700: #36425c;
+  --ink-600: #4a5670;
+  --ink-500: #5a6680;
+  --ink-400: #8a94aa; /* icons and large text only (3:1) */
+  --ink-300: #c3cad8;
+  --ink-200: #dde2ec;
+  --ink-100: #eceff5;
+  --ink-50: #f5f7fb;
+
+  /* Status: text on its soft background, plus a line colour */
+  --status-success: #156c43;
+  --status-success-bg: #e6f5ec;
+  --status-success-line: #9ed3b5;
+  --status-warning: #8a5300;
+  --status-warning-bg: #fff3dc;
+  --status-warning-line: #f1c77a;
+  --status-danger: #b42318;
+  --status-danger-bg: #fdecea;
+  --status-danger-line: #f2b1aa;
+  --status-info: #003c9a;
+  --status-info-bg: #eaf0fa;
+  --status-info-line: #b7cbee;
+
+  /* ── Semantic tokens ─────────────────────────────────────────────────────── */
+  --app-bg: var(--ink-50);
+  --app-surface: #ffffff;
+  --app-surface-sunken: var(--ink-50);
+  --app-border: var(--ink-200);
+  --app-border-strong: var(--ink-300);
+  --app-text: var(--ink-900);
+  --app-text-muted: var(--ink-500);
+  --app-placeholder: #6e7891;
+
+  --font-ui: 'Inter Variable', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Lexend Variable', 'Lexend', var(--font-ui);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 39, 106, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 39, 106, 0.06), 0 2px 6px rgba(0, 39, 106, 0.05);
+  --shadow-md: 0 2px 4px rgba(0, 39, 106, 0.05), 0 8px 24px rgba(0, 39, 106, 0.08);
+  --shadow-lg: 0 12px 40px rgba(0, 39, 106, 0.16);
+
+  --focus-ring: 0 0 0 3px rgba(57, 193, 187, 0.55);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  /* The diagonal strokes of the logo, as a reusable motif */
+  --motif-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 14px);
+
+  /* Layout tokens used by global.scss */
+  --app-page-max-width: 1180px;
+  --app-radius: var(--radius-md);
+  --app-gap: 16px;
+
+  /* ── Ionic mapping ───────────────────────────────────────────────────────── */
+  --ion-font-family: var(--font-ui);
+  --ion-background-color: var(--app-bg);
+  --ion-background-color-rgb: 245, 247, 251;
+  --ion-text-color: var(--app-text);
+  --ion-text-color-rgb: 16, 27, 51;
+  --ion-item-background: var(--app-surface);
+  --ion-card-background: var(--app-surface);
+  --ion-toolbar-background: var(--app-surface);
+  --ion-toolbar-border-color: var(--app-border);
+  --ion-tab-bar-background: var(--app-surface);
+  --ion-border-color: var(--app-border);
+  --ion-placeholder-color: var(--app-placeholder);
+  --ion-backdrop-color: #001b4d;
+  --ion-overlay-background-color: var(--app-surface);
+
+  --ion-color-primary: #003c9a;
+  --ion-color-primary-rgb: 0, 60, 154;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #1b4589;
-  --ion-color-primary-tint: #3560a6;
+  --ion-color-primary-shade: #003588;
+  --ion-color-primary-tint: #1a50a4;
 
-  --ion-color-secondary: #0e8a7e;
-  --ion-color-secondary-rgb: 14, 138, 126;
+  --ion-color-secondary: #0f7a75;
+  --ion-color-secondary-rgb: 15, 122, 117;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #0c796f;
-  --ion-color-secondary-tint: #26968b;
+  --ion-color-secondary-shade: #0d6b67;
+  --ion-color-secondary-tint: #278783;
 
-  --ion-color-tertiary: #6a4fb3;
-  --ion-color-tertiary-rgb: 106, 79, 179;
+  --ion-color-tertiary: #5b45b0;
+  --ion-color-tertiary-rgb: 91, 69, 176;
   --ion-color-tertiary-contrast: #ffffff;
   --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #5d469e;
-  --ion-color-tertiary-tint: #795fbb;
+  --ion-color-tertiary-shade: #503d9b;
+  --ion-color-tertiary-tint: #6b58b8;
 
-  // Layout tokens used by global.scss
-  --app-page-max-width: 1100px;
-  --app-radius: 12px;
-  --app-gap: 12px;
-  --app-surface: var(--ion-color-step-50, #f5f6f8);
-  --app-border: var(--ion-color-step-150, #e3e5e9);
+  --ion-color-success: #156c43;
+  --ion-color-success-rgb: 21, 108, 67;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #125f3b;
+  --ion-color-success-tint: #2c7b56;
+
+  --ion-color-warning: #9a5800;
+  --ion-color-warning-rgb: 154, 88, 0;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #884d00;
+  --ion-color-warning-tint: #a4691a;
+
+  --ion-color-danger: #b42318;
+  --ion-color-danger-rgb: 180, 35, 24;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #9e1f15;
+  --ion-color-danger-tint: #bc392f;
+
+  --ion-color-light: #f5f7fb;
+  --ion-color-light-rgb: 245, 247, 251;
+  --ion-color-light-contrast: #101b33;
+  --ion-color-light-contrast-rgb: 16, 27, 51;
+  --ion-color-light-shade: #d8d9dd;
+  --ion-color-light-tint: #f6f8fb;
+
+  --ion-color-medium: #5a6680;
+  --ion-color-medium-rgb: 90, 102, 128;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #4f5a71;
+  --ion-color-medium-tint: #6b758d;
+
+  --ion-color-dark: #101b33;
+  --ion-color-dark-rgb: 16, 27, 51;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #0e182d;
+  --ion-color-dark-tint: #283247;
+
+  /* Ionic's neutral steps (borders, placeholders, secondary text), tinted
+   * towards the navy ink instead of pure grey. --ion-color-step-* is the
+   * older name some components still read. */
+  @for $i from 1 through 19 {
+    $n: $i * 50;
+    $bg: color.mix(#101b33, #ffffff, $n * 0.1%);
+    $fg: color.mix(#ffffff, #101b33, $n * 0.1%);
+    --ion-background-color-step-#{$n}: #{$bg};
+    --ion-color-step-#{$n}: #{$bg};
+    --ion-text-color-step-#{$n}: #{$fg};
+  }
 }

@@ -35,7 +35,12 @@
               "src/manifest.webmanifest",
               "src/firebase-messaging-sw.js"
             ],
-            "styles": ["src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "node_modules/@fontsource-variable/inter/wght.css",
+              "node_modules/@fontsource-variable/lexend/wght.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
             "scripts": [],
             "browser": "src/main.ts",
             "allowedCommonJsDependencies": ["canvg", "core-js", "raf", "rgbcolor", "html2canvas"]

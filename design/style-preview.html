@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Challenge SESAME — Aperçu de la charte UI (phase 0)</title>
+<link rel="icon" href="../src/assets/brand/sesame-symbol.svg" />
+<style>
+/* ── Fonts (same packages the app will bundle) ─────────────────────────── */
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2') format('woff2-variations'); }
+
+/* ── Design tokens (phase 1 maps these onto Ionic variables) ───────────── */
+:root {
+  /* SESAME navy — brand #003C9A is step 600 */
+  --navy-50:#EEF3FB; --navy-100:#DCE6F7; --navy-200:#B7CBEE; --navy-300:#86A6DE; --navy-400:#4D7CCB;
+  --navy-500:#1E57B5; --navy-600:#003C9A; --navy-700:#003283; --navy-800:#00276A; --navy-900:#001B4D;
+  /* SESAME teal — brand #39C1BB is step 400 (accent, not for text on white) */
+  --teal-50:#E8F8F7; --teal-100:#C9F0ED; --teal-200:#9DE3DE; --teal-300:#6AD3CD; --teal-400:#39C1BB;
+  --teal-500:#24A6A0; --teal-600:#178B86; --teal-700:#0F7A75; --teal-800:#0E5E5A;
+  /* Ink — neutrals tinted toward the navy */
+  --ink-900:#101B33; --ink-800:#1F2A44; --ink-700:#36425C; --ink-600:#4A5670; --ink-500:#5A6680;
+  --ink-400:#8A94AA; --ink-300:#C3CAD8; --ink-200:#DDE2EC; --ink-100:#ECEFF5; --ink-50:#F5F7FB;
+  /* Status — never teal, always with icon + words */
+  --success:#156C43; --success-bg:#E6F5EC; --success-line:#9ED3B5;
+  --warning:#8A5300; --warning-bg:#FFF3DC; --warning-line:#F1C77A;
+  --danger:#B42318;  --danger-bg:#FDECEA;  --danger-line:#F2B1AA;
+  --info:#003C9A;    --info-bg:#EAF0FA;    --info-line:#B7CBEE;
+
+  --bg: var(--ink-50); --surface:#FFFFFF; --border: var(--ink-200); --border-strong: var(--ink-300);
+  --text: var(--ink-900); --text-2: var(--ink-500); --text-3: var(--ink-400);
+
+  --font-display: 'Lexend', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(16,27,51,.06), 0 1px 3px rgba(16,27,51,.04);
+  --shadow-2: 0 2px 4px rgba(16,27,51,.04), 0 8px 24px rgba(0,60,154,.08);
+  --shadow-3: 0 12px 40px rgba(0,39,106,.18);
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --focus: 0 0 0 3px rgba(57,193,187,.55);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; font: 400 15px/1.55 var(--font-ui); color: var(--text); background: var(--bg); font-feature-settings: 'cv11', 'ss01'; }
+h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink-900); margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Icons: ionicons SVGs used as masks so they take currentColor */
+.i { display: inline-block; width: 20px; height: 20px; flex: none; background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.i--sm { width: 16px; height: 16px; } .i--lg { width: 24px; height: 24px; }
+
+/* ── Preview page chrome ───────────────────────────────────────────────── */
+.doc-top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.88); backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border); }
+.doc-top__in { max-width: 1240px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 18px; }
+.doc-top img { height: 34px; }
+.doc-top__sep { width: 1px; height: 26px; background: var(--border); }
+.doc-top__title { font: 500 15px var(--font-display); color: var(--ink-700); }
+.doc-top nav { margin-left: auto; display: flex; gap: 4px; }
+.doc-top nav a { font-size: 13px; color: var(--ink-600); text-decoration: none; padding: 6px 10px; border-radius: var(--r-sm); }
+.doc-top nav a:hover { background: var(--ink-100); color: var(--navy-600); }
+
+.hero { position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(1200px 500px at 85% -10%, rgba(57,193,187,.28), transparent 60%),
+              linear-gradient(135deg, var(--navy-800) 0%, var(--navy-600) 100%); }
+.hero__in { position: relative; max-width: 1240px; margin: 0 auto; padding: 64px 28px 72px; }
+.hero__mark { position: absolute; right: -40px; top: -60px; height: 460px; opacity: .10; pointer-events: none; }
+.eyebrow { font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--teal-300); }
+.hero h1 { color: #fff; font-size: 44px; line-height: 1.1; font-weight: 600; margin: 14px 0 14px; max-width: 760px; }
+.hero p { color: #C9D6F0; font-size: 17px; max-width: 640px; }
+.hero__chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+.hero__chips span { font-size: 13px; padding: 6px 12px; border-radius: var(--r-pill); background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16); color: #E4ECFA; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+.sec { padding: 64px 0 8px; }
+.sec__head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+.sec__no { font: 600 13px var(--font-display); color: var(--teal-700); }
+.sec__head h2 { font-size: 28px; font-weight: 600; }
+.sec__lead { color: var(--text-2); max-width: 760px; margin-bottom: 28px; }
+.sub { font: 600 12px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin: 28px 0 12px; }
+
+/* ── 01 Colours ────────────────────────────────────────────────────────── */
+.brand-pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.brand-swatch { border-radius: var(--r-lg); padding: 22px; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-1); }
+.brand-swatch b { font: 600 22px var(--font-display); }
+.brand-swatch code { font: 500 13px ui-monospace, 'Cascadia Mono', monospace; opacity: .9; }
+.brand-swatch small { display: block; font-size: 13px; opacity: .85; margin-top: 4px; }
+.ramp { display: grid; grid-template-columns: repeat(10, 1fr); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--shadow-1); }
+.ramp div { height: 64px; padding: 8px; font: 500 11px ui-monospace, monospace; display: flex; flex-direction: column; justify-content: flex-end; }
+.ramp div.is-brand { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--ink-900); }
+.status-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.status-sw { border-radius: var(--r-md); border: 1px solid; padding: 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+.status-sw b { display: block; font-size: 14px; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.rule { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 16px; font-size: 13.5px; color: var(--ink-700); }
+.rule b { display: block; color: var(--ink-900); font-size: 14px; margin-bottom: 2px; }
+.ok { color: var(--success); font-weight: 600; } .no { color: var(--danger); font-weight: 600; }
+
+/* ── 02 Type ───────────────────────────────────────────────────────────── */
+.type { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.type__row { display: grid; grid-template-columns: 180px 1fr; gap: 24px; padding: 18px 24px; border-bottom: 1px solid var(--ink-100); align-items: baseline; }
+.type__row:last-child { border-bottom: 0; }
+.type__meta { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.type__meta b { display: block; color: var(--ink-800); font-size: 13px; }
+
+/* ── 03 Controls ───────────────────────────────────────────────────────── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.card--pad { padding: 22px 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.btn { --h: 40px; height: var(--h); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+  border-radius: var(--r-sm); border: 1px solid transparent; font: 600 14px var(--font-ui); cursor: pointer; white-space: nowrap;
+  transition: background .15s var(--ease), box-shadow .15s var(--ease), transform .15s var(--ease), border-color .15s; }
+.btn:focus-visible { outline: none; box-shadow: var(--focus); }
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--navy-600); color: #fff; box-shadow: 0 1px 2px rgba(0,39,106,.3), inset 0 1px 0 rgba(255,255,255,.08); }
+.btn--primary:hover { background: var(--navy-700); }
+.btn--accent { background: var(--teal-400); color: var(--navy-800); }
+.btn--accent:hover { background: var(--teal-300); }
+.btn--outline { background: #fff; color: var(--navy-600); border-color: var(--border-strong); }
+.btn--outline:hover { border-color: var(--navy-300); background: var(--navy-50); }
+.btn--ghost { background: transparent; color: var(--navy-600); }
+.btn--ghost:hover { background: var(--navy-50); }
+.btn--danger { background: var(--danger); color: #fff; }
+.btn--danger-soft { background: var(--danger-bg); color: var(--danger); }
+.btn[disabled] { background: var(--ink-100); color: var(--ink-400); border-color: transparent; box-shadow: none; cursor: not-allowed; }
+.btn--sm { --h: 32px; padding: 0 12px; font-size: 13px; }
+.btn--lg { --h: 48px; padding: 0 22px; font-size: 15px; }
+.btn--block { width: 100%; }
+.btn--icon { width: var(--h); padding: 0; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--ink-800); }
+.field .hint { font-size: 12.5px; color: var(--text-2); }
+.field .err { font-size: 12.5px; color: var(--danger); display: flex; gap: 6px; align-items: center; }
+.input { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm); background: #fff; color: var(--ink-900); transition: border-color .15s, box-shadow .15s; }
+.input .i { color: var(--ink-400); }
+.input span.ph { color: #6E7891; }
+.input:hover { border-color: var(--ink-400); }
+.input.is-focus { border-color: var(--navy-600); box-shadow: 0 0 0 3px rgba(0,60,154,.14); }
+.input.is-error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(180,35,24,.10); }
+.input .end { margin-left: auto; }
+
+.seg { display: inline-flex; padding: 3px; background: var(--ink-100); border-radius: 10px; gap: 2px; }
+.seg span { padding: 6px 14px; font-size: 13px; font-weight: 500; color: var(--ink-600); border-radius: 8px; }
+.seg span.on { background: #fff; color: var(--navy-700); font-weight: 600; box-shadow: var(--shadow-1); }
+.toggle { width: 42px; height: 24px; border-radius: 99px; background: var(--ink-300); position: relative; flex: none; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.toggle.on { background: var(--navy-600); } .toggle.on::after { left: 21px; }
+.check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ink-400); display: grid; place-items: center; flex: none; }
+.check.on { background: var(--navy-600); border-color: var(--navy-600); color: #fff; }
+
+/* ── 04 Status ─────────────────────────────────────────────────────────── */
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill--ok { background: var(--success-bg); color: var(--success); }
+.pill--warn { background: var(--warning-bg); color: var(--warning); }
+.pill--bad { background: var(--danger-bg); color: var(--danger); }
+.pill--info { background: var(--info-bg); color: var(--info); }
+.pill--neutral { background: var(--ink-100); color: var(--ink-600); }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  background: var(--navy-50); color: var(--navy-700); border: 1px solid var(--navy-100); }
+.tag--teal { background: var(--teal-50); color: var(--teal-800); border-color: var(--teal-100); }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
+
+.callout { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-md); border: 1px solid; font-size: 14px; }
+.callout b { display: block; margin-bottom: 2px; }
+.callout p { color: var(--ink-700); }
+.callout--info { background: var(--info-bg); border-color: var(--info-line); } .callout--info > .i { color: var(--info); }
+.callout--ok { background: var(--success-bg); border-color: var(--success-line); } .callout--ok > .i { color: var(--success); }
+.callout--warn { background: var(--warning-bg); border-color: var(--warning-line); } .callout--warn > .i { color: var(--warning); }
+.callout--bad { background: var(--danger-bg); border-color: var(--danger-line); } .callout--bad > .i { color: var(--danger); }
+
+.toast { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: var(--r-md); background: var(--ink-900);
+  color: #fff; box-shadow: var(--shadow-3); font-size: 14px; max-width: 420px; }
+.toast .i { color: var(--teal-300); }
+.toast .btn { margin-left: auto; color: var(--teal-200); }
+.toast .btn:hover { background: rgba(255,255,255,.08); }
+
+.dialog { width: 400px; max-width: 100%; padding: 24px; border-radius: 20px; background: #fff; box-shadow: var(--shadow-3); }
+.dialog__icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--danger-bg); color: var(--danger); margin-bottom: 14px; }
+.dialog h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+.dialog p { color: var(--text-2); font-size: 14px; }
+.dialog .row { justify-content: flex-end; margin-top: 22px; }
+
+.skel { border-radius: 6px; background: linear-gradient(90deg, var(--ink-100) 25%, #F7F8FB 50%, var(--ink-100) 75%); background-size: 200% 100%; animation: sk 1.4s ease-in-out infinite; }
+@keyframes sk { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+
+.empty { text-align: center; padding: 34px 20px; }
+.empty__art { width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 22px; position: relative; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--navy-50), var(--teal-50)); color: var(--navy-600); overflow: hidden; }
+.empty__art::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(57,193,187,.22) 9px 11px); }
+.empty__art .i { position: relative; width: 30px; height: 30px; }
+.empty h4 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.empty p { color: var(--text-2); font-size: 14px; max-width: 320px; margin: 0 auto 16px; }
+
+/* ── 05 KPI & charts ───────────────────────────────────────────────────── */
+.kpi { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+.kpi__top { display: flex; align-items: center; justify-content: space-between; }
+.kpi__label { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.kpi__ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--navy-50); color: var(--navy-600); }
+.kpi__val { font: 600 32px/1 var(--font-display); color: var(--ink-900); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kpi__val small { font: 500 15px var(--font-ui); color: var(--text-2); letter-spacing: 0; margin-left: 5px; }
+.kpi__foot { font-size: 12.5px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.kpi__foot .up { color: var(--success); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.kpi--hero { background: linear-gradient(135deg, var(--navy-700), var(--navy-600)); border: 0; color: #fff; }
+.kpi--hero .kpi__label, .kpi--hero .kpi__foot { color: #C9D6F0; }
+.kpi--hero .kpi__val { color: #fff; }
+.kpi--hero .kpi__val small { color: #C9D6F0; }
+.kpi--hero .kpi__ico { background: rgba(255,255,255,.12); color: var(--teal-300); }
+.kpi--hero::after { content: ''; position: absolute; right: -30px; bottom: -40px; width: 160px; height: 160px;
+  background: repeating-linear-gradient(135deg, transparent 0 12px, rgba(57,193,187,.25) 12px 14px); border-radius: 50%; opacity: .6; }
+
+.meter { display: flex; flex-direction: column; gap: 8px; }
+.meter__top { display: flex; justify-content: space-between; font-size: 13.5px; }
+.meter__top b { font-variant-numeric: tabular-nums; }
+.meter__track { height: 8px; border-radius: 99px; background: var(--ink-100); overflow: hidden; }
+.meter__fill { height: 100%; border-radius: 99px; background: var(--navy-600); }
+.meter__note { font-size: 12px; color: var(--text-2); }
+
+.chart { position: relative; height: 200px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; align-items: end;
+  padding: 0 4px; border-bottom: 1px solid var(--ink-300);
+  background: linear-gradient(var(--ink-100) 1px, transparent 1px) 0 0 / 100% 50px; }
+.bar { position: relative; height: var(--h); background: var(--navy-600); border-radius: 4px 4px 0 0; transition: background .15s; cursor: default; }
+.bar::before { content: ''; position: absolute; inset: -6px -5px 0; } /* bigger hit target */
+.bar:hover { background: var(--navy-500); }
+.bar .tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px); opacity: 0; pointer-events: none;
+  background: var(--ink-900); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; transition: .15s var(--ease); }
+.bar:hover .tip { opacity: 1; transform: translateX(-50%); }
+.bar .lbl { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-700); }
+.bar:hover .lbl { opacity: 0; }
+.chart-x { display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; padding: 8px 4px 0; font-size: 11.5px; color: var(--text-2); text-align: center; }
+
+.alerts { display: flex; flex-direction: column; }
+.alert-row { display: flex; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--ink-100); font-size: 14px; }
+.alert-row:last-child { border-bottom: 0; }
+.alert-row .dot { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+.alert-row .txt { flex: 1; min-width: 0; }
+.alert-row .txt small { display: block; color: var(--text-2); font-size: 12.5px; }
+
+/* ── 06 Table ──────────────────────────────────────────────────────────── */
+.tbl-wrap { overflow: hidden; }
+.tbl-tools { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.tbl-tools .input { height: 36px; width: 260px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { position: sticky; top: 0; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2);
+  background: var(--ink-50); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+td { padding: 12px 16px; border-bottom: 1px solid var(--ink-100); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background .12s; } tbody tr:hover { background: #F8FAFE; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.team { display: flex; align-items: center; gap: 12px; }
+.team__logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font: 600 13px var(--font-display); color: var(--navy-700); background: var(--navy-50); border: 1px solid var(--navy-100); }
+.team b { display: block; font-weight: 600; }
+.team small { color: var(--text-2); font-size: 12.5px; }
+.avatars { display: flex; }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: -.02em; border: 2px solid #fff; margin-left: -6px; }
+.av:first-child { margin-left: 0; }
+.av--1 { background: var(--navy-100); color: var(--navy-700); } .av--2 { background: var(--teal-100); color: var(--teal-800); }
+.av--3 { background: #EDE7F8; color: #4B3A8C; } .av--4 { background: #FDEBD8; color: #7A4510; } .av--more { background: var(--ink-100); color: var(--ink-600); }
+.tbl-foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+
+/* ── 07 Screens ────────────────────────────────────────────────────────── */
+.screen { border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-3); border: 1px solid var(--border); background: var(--bg); }
+.screen__bar { height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 14px; background: #E9EDF4; border-bottom: 1px solid var(--border); }
+.screen__bar i { width: 10px; height: 10px; border-radius: 50%; background: #CBD2DE; }
+.screen__bar span { margin-left: 14px; font-size: 12px; color: var(--ink-500); background: #fff; padding: 3px 12px; border-radius: 6px; }
+
+/* Login */
+.login { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 600px; background: #fff; }
+.login__brand { position: relative; overflow: hidden; padding: 44px; color: #fff; display: flex; flex-direction: column;
+  background: radial-gradient(700px 400px at 100% 0%, rgba(57,193,187,.25), transparent 60%), linear-gradient(160deg, var(--navy-800), var(--navy-600)); }
+.login__brand .mark { position: absolute; right: -90px; bottom: -110px; height: 520px; opacity: .09; }
+.login__brand > img { height: 48px; align-self: flex-start; }
+.login__brand h3 { color: #fff; font-size: 34px; line-height: 1.15; font-weight: 600; margin: auto 0 14px; max-width: 420px; }
+.login__brand h3 em { font-style: normal; color: var(--teal-300); }
+.login__brand p { color: #C9D6F0; max-width: 400px; }
+.login__brand ul { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 12px; font-size: 14.5px; color: #E4ECFA; }
+.login__brand li { display: flex; gap: 10px; align-items: center; }
+.login__brand li .i { color: var(--teal-300); }
+.login__form { padding: 44px 56px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.login__form h4 { font-size: 26px; font-weight: 600; }
+.login__form .lead { color: var(--text-2); margin-top: -10px; }
+.link { color: var(--navy-600); font-weight: 600; font-size: 14px; text-decoration: none; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 12.5px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Back-office frame */
+.app { display: grid; grid-template-columns: 252px 1fr; min-height: 680px; }
+.side { background: var(--navy-800); color: #fff; display: flex; flex-direction: column; padding: 18px 12px; position: relative; overflow: hidden; }
+.side::after { content: ''; position: absolute; left: -60px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; opacity: .5;
+  background: repeating-linear-gradient(135deg, transparent 0 12px, rgba(57,193,187,.14) 12px 14px); pointer-events: none; }
+.side > img { height: 30px; align-self: flex-start; margin: 4px 10px 18px; }
+.side__ed { margin: 0 6px 14px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10);
+  display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.side__ed small { display: block; color: #B9C6E4; font-size: 11.5px; }
+.side__ed .i { margin-left: auto; color: #B9C6E4; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--teal-400); box-shadow: 0 0 0 4px rgba(57,193,187,.2); flex: none; }
+.side h6 { margin: 16px 12px 6px; font: 600 11px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: #8FA3CC; }
+.nav { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; font-size: 14px; color: #D5DEF0; }
+.nav .i { color: #93A6CF; }
+.nav:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav.on { background: rgba(255,255,255,.10); color: #fff; font-weight: 600; }
+.nav.on .i { color: var(--teal-300); }
+.nav.on::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--teal-400); }
+.nav .badge { margin-left: auto; }
+.side__me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.14); font-size: 13px; position: relative; z-index: 1; }
+.side__me .av { width: 34px; height: 34px; border: 0; margin: 0; background: var(--teal-400); color: var(--navy-800); font-size: 12.5px; }
+.side__me small { display: block; color: #B9C6E4; font-size: 11.5px; }
+.side__me .i { margin-left: auto; color: #93A6CF; }
+
+.main { padding: 26px 30px; min-width: 0; }
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); margin-bottom: 8px; }
+.page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+.page-head h3 { font-size: 26px; font-weight: 600; }
+.page-head p { color: var(--text-2); font-size: 14px; margin-top: 2px; }
+.page-head .row { margin-left: auto; }
+
+/* Mobile */
+.phones { display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; }
+.phone { width: 360px; height: 740px; border-radius: 44px; padding: 10px; background: #0D1526; box-shadow: var(--shadow-3); }
+.phone__screen { position: relative; height: 100%; border-radius: 35px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+.phone__status { height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 13px; font-weight: 600; }
+.m-head { display: flex; align-items: center; gap: 12px; padding: 6px 20px 14px; }
+.m-head img { height: 30px; }
+.m-head .av { margin-left: auto; width: 36px; height: 36px; border: 0; background: var(--navy-100); color: var(--navy-700); font-size: 13px; }
+.m-body { flex: 1; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column; gap: 14px; }
+.m-body > * { flex: none; }
+.m-hello { padding: 0 4px; }
+.m-hello small { color: var(--text-2); font-size: 13px; }
+.m-hello h4 { font-size: 22px; font-weight: 600; }
+.next { position: relative; overflow: hidden; border-radius: 18px; padding: 18px; color: #fff;
+  background: radial-gradient(300px 200px at 100% 0%, rgba(57,193,187,.35), transparent 60%), linear-gradient(150deg, var(--navy-700), var(--navy-600)); }
+.next .eyebrow { color: var(--teal-200); font-size: 11px; }
+.next h5 { font: 600 18px/1.3 var(--font-display); margin: 8px 0 4px; }
+.next p { color: #C9D6F0; font-size: 13.5px; }
+.next .row { margin-top: 14px; }
+.next .btn--accent { --h: 36px; }
+.next .btn--glass { --h: 36px; background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.18); }
+.m-card { background: #fff; border-radius: 16px; border: 1px solid var(--border); padding: 14px 16px; }
+.m-card h6 { font: 600 14px var(--font-display); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; color: var(--ink-900); }
+.m-card h6 a { font: 600 12.5px var(--font-ui); color: var(--navy-600); text-decoration: none; }
+.qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.qa div { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-700); }
+.qa .ic { width: 36px; height: 36px; margin: 0 auto 6px; border-radius: 11px; display: grid; place-items: center; background: var(--navy-50); color: var(--navy-600); }
+.qa div:nth-child(2) .ic { background: var(--teal-50); color: var(--teal-700); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--border); padding: 8px 6px 22px; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--ink-500); position: relative; }
+.tab .i { width: 22px; height: 22px; }
+.tab.on { color: var(--navy-600); font-weight: 700; }
+.tab.on::before { content: ''; position: absolute; top: -8px; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--teal-400); }
+.tab .badge { position: absolute; top: -4px; left: calc(50% + 6px); height: 17px; min-width: 17px; font-size: 10px; }
+.slot { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ink-100); }
+.slot:last-child { border-bottom: 0; }
+.slot__d { width: 46px; text-align: center; border-radius: 10px; background: var(--ink-50); padding: 6px 0; flex: none; }
+.slot__d b { display: block; font: 600 17px/1.1 var(--font-display); color: var(--ink-900); }
+.slot__d small { font-size: 10.5px; color: var(--text-2); text-transform: uppercase; font-weight: 600; }
+.slot__t { flex: 1; font-size: 13.5px; } .slot__t small { display: block; color: var(--text-2); font-size: 12px; }
+
+footer { padding: 64px 0 80px; color: var(--text-2); font-size: 13px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 1000px) {
+  .brand-pair, .two, .three, .four, .status-row, .rules, .login, .app { grid-template-columns: 1fr; }
+  .side { display: none; } .ramp { grid-template-columns: repeat(5, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header class="doc-top">
+  <div class="doc-top__in">
+    <img src="../src/assets/brand/sesame-lockup.svg" alt="SESAME" />
+    <div class="doc-top__sep"></div>
+    <div class="doc-top__title">Challenge · Charte UI</div>
+    <nav>
+      <a href="#couleurs">Couleurs</a><a href="#typo">Typographie</a><a href="#controles">Contrôles</a>
+      <a href="#statuts">Statuts</a><a href="#indicateurs">Indicateurs</a><a href="#tableau">Tableau</a><a href="#ecrans">Écrans</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <img class="hero__mark" src="../src/assets/brand/sesame-symbol-white.svg" alt="" />
+  <div class="hero__in">
+    <div class="eyebrow">Phase 0 · Aperçu pour validation</div>
+    <h1>Une interface à l’image de SESAME : nette, sérieuse, et qui donne envie d’y revenir.</h1>
+    <p>Le bleu marine porte l’action et la structure, le turquoise apporte la lumière. Les traits à 45° du logo deviennent la signature graphique — utilisés avec parcimonie.</p>
+    <div class="hero__chips"><span>Thème clair</span><span>Lexend + Inter</span><span>WCAG AA vérifié</span><span>Mobile &amp; bureau</span></div>
+  </div>
+</section>
+
+<main class="wrap">
+
+<!-- 01 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="couleurs">
+  <div class="sec__head"><span class="sec__no">01</span><h2>Couleurs</h2></div>
+  <p class="sec__lead">Les deux couleurs sont prises au pixel près dans le logo. Chaque couleur de texte a été mesurée : toutes passent le seuil de lisibilité WCAG AA (4,5:1).</p>
+
+  <div class="brand-pair">
+    <div class="brand-swatch" style="background:var(--navy-600);color:#fff">
+      <div><b>Bleu SESAME</b><small>Couleur principale — boutons, liens, menu, en-têtes</small></div>
+      <code>#003C9A · blanc dessus 9,9:1</code>
+    </div>
+    <div class="brand-swatch" style="background:var(--teal-400);color:var(--navy-800)">
+      <div><b>Turquoise SESAME</b><small>Accent — repères, sélection, décor</small></div>
+      <code>#39C1BB · marine dessus 6,1:1</code>
+    </div>
+  </div>
+
+  <div class="sub">Gamme marine</div>
+  <div class="ramp">
+    <div style="background:#EEF3FB;color:#003C9A">50</div><div style="background:#DCE6F7;color:#003C9A">100</div>
+    <div style="background:#B7CBEE;color:#00276A">200</div><div style="background:#86A6DE;color:#00276A">300</div>
+    <div style="background:#4D7CCB;color:#fff">400</div><div style="background:#1E57B5;color:#fff">500</div>
+    <div class="is-brand" style="background:#003C9A;color:#fff">600 ★</div><div style="background:#003283;color:#fff">700</div>
+    <div style="background:#00276A;color:#fff">800</div><div style="background:#001B4D;color:#fff">900</div>
+  </div>
+  <div class="sub">Gamme turquoise</div>
+  <div class="ramp" style="grid-template-columns:repeat(9,1fr)">
+    <div style="background:#E8F8F7;color:#0E5E5A">50</div><div style="background:#C9F0ED;color:#0E5E5A">100</div>
+    <div style="background:#9DE3DE;color:#0E5E5A">200</div><div style="background:#6AD3CD;color:#00276A">300</div>
+    <div class="is-brand" style="background:#39C1BB;color:#00276A">400 ★</div><div style="background:#24A6A0;color:#00276A">500</div>
+    <div style="background:#178B86;color:#fff">600</div><div style="background:#0F7A75;color:#fff">700</div><div style="background:#0E5E5A;color:#fff">800</div>
+  </div>
+  <div class="sub">Neutres (gris teintés marine)</div>
+  <div class="ramp">
+    <div style="background:#F5F7FB;color:#5A6680">50 · fond</div><div style="background:#ECEFF5;color:#5A6680">100</div>
+    <div style="background:#DDE2EC;color:#36425C">200 · bord</div><div style="background:#C3CAD8;color:#36425C">300</div>
+    <div style="background:#8A94AA;color:#fff">400</div><div style="background:#5A6680;color:#fff">500 · texte 2</div>
+    <div style="background:#4A5670;color:#fff">600</div><div style="background:#36425C;color:#fff">700</div>
+    <div style="background:#1F2A44;color:#fff">800</div><div style="background:#101B33;color:#fff">900 · texte</div>
+  </div>
+
+  <div class="sub">États (réservés, toujours avec icône et texte)</div>
+  <div class="status-row">
+    <div class="status-sw" style="background:var(--success-bg);border-color:var(--success-line);color:var(--success)"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span><div><b>Succès</b>#156C43 · 5,7:1</div></div>
+    <div class="status-sw" style="background:var(--warning-bg);border-color:var(--warning-line);color:var(--warning)"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/warning.svg)"></span><div><b>Attention</b>#8A5300 · 5,8:1</div></div>
+    <div class="status-sw" style="background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/alert-circle.svg)"></span><div><b>Erreur</b>#B42318 · 5,8:1</div></div>
+    <div class="status-sw" style="background:var(--info-bg);border-color:var(--info-line);color:var(--info)"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/information-circle.svg)"></span><div><b>Information</b>#003C9A · 8,7:1</div></div>
+  </div>
+
+  <div class="rules">
+    <div class="rule"><b>Le turquoise n’écrit jamais sur du blanc</b>Trop clair pour du texte (2,2:1). Pour un texte turquoise, on prend le 700 <code>#0F7A75</code> (5,2:1).</div>
+    <div class="rule"><b>Le vert « succès » n’est pas le turquoise</b>Un statut ne doit jamais se confondre avec la marque : succès = vert foncé, la marque = turquoise.</div>
+    <div class="rule"><b>Une seule action principale par écran</b>Bouton marine plein. Le reste en contour ou en texte : l’œil sait toujours où cliquer.</div>
+  </div>
+</section>
+
+<!-- 02 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="typo">
+  <div class="sec__head"><span class="sec__no">02</span><h2>Typographie</h2></div>
+  <p class="sec__lead"><b>Lexend</b> pour les titres et les grands chiffres : géométrique et ronde comme la signature du logo. <b>Inter</b> pour tout le reste : très lisible en petit, chiffres alignés dans les tableaux. Les deux sont livrées avec l’application (fonctionne hors ligne).</p>
+  <div class="type">
+    <div class="type__row"><div class="type__meta"><b>Titre de page</b>Lexend 600 · 28/34</div><div style="font:600 28px/1.2 var(--font-display);letter-spacing:-.01em">Tableau de bord du Challenge</div></div>
+    <div class="type__row"><div class="type__meta"><b>Titre de section</b>Lexend 600 · 20/28</div><div style="font:600 20px/1.4 var(--font-display)">Rendez-vous avec les experts</div></div>
+    <div class="type__row"><div class="type__meta"><b>Titre de carte</b>Lexend 600 · 16/24</div><div style="font:600 16px/1.5 var(--font-display)">Équipe AgriSense</div></div>
+    <div class="type__row"><div class="type__meta"><b>Texte courant</b>Inter 400 · 15/24</div><div>Réservez un créneau avec un expert pour présenter l’avancement de votre projet. Deux rendez-vous actifs maximum par équipe.</div></div>
+    <div class="type__row"><div class="type__meta"><b>Texte secondaire</b>Inter 400 · 13/20 · gris 500</div><div style="font-size:13px;color:var(--text-2)">Dernière modification par la coordination, il y a 5 minutes.</div></div>
+    <div class="type__row"><div class="type__meta"><b>Libellé</b>Inter 600 · 12 · majuscules</div><div style="font:600 12px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)">Taux de présence</div></div>
+    <div class="type__row"><div class="type__meta"><b>Chiffre clé</b>Lexend 600 · 32 · chiffres tabulaires</div><div class="kpi__val">92&nbsp;%<small>présence</small></div></div>
+  </div>
+</section>
+
+<!-- 03 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="controles">
+  <div class="sec__head"><span class="sec__no">03</span><h2>Boutons et champs</h2></div>
+  <p class="sec__lead">Hiérarchie claire : plein marine pour l’action principale, turquoise pour un appel mis en avant sur fond sombre, contour pour le secondaire, texte pour le tertiaire. Le focus clavier est un halo turquoise bien visible.</p>
+  <div class="two">
+    <div class="card card--pad">
+      <div class="sub" style="margin-top:0">Boutons</div>
+      <div class="row">
+        <button class="btn btn--primary"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/add-outline.svg)"></span>Nouvelle équipe</button>
+        <button class="btn btn--outline"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/download-outline.svg)"></span>Exporter</button>
+        <button class="btn btn--ghost">Annuler</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn--accent">Réserver un créneau</button>
+        <button class="btn btn--danger-soft">Retirer</button>
+        <button class="btn btn--danger">Supprimer</button>
+        <button class="btn btn--primary" disabled>Indisponible</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn--primary btn--sm">Petit</button>
+        <button class="btn btn--primary">Normal</button>
+        <button class="btn btn--primary btn--lg">Grand</button>
+        <button class="btn btn--outline btn--icon" aria-label="Paramètres"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/settings-outline.svg)"></span></button>
+        <button class="btn btn--primary" style="box-shadow:var(--focus)">Focus clavier</button>
+      </div>
+      <div class="sub">Contrôles</div>
+      <div class="row" style="gap:22px">
+        <div class="seg"><span class="on">Toutes</span><span>Complètes</span><span>À compléter</span></div>
+        <div class="row"><span class="toggle on"></span><span style="font-size:14px">Réservations ouvertes</span></div>
+        <div class="row"><span class="check on"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-outline.svg)"></span></span><span style="font-size:14px">Présent</span></div>
+        <div class="row"><span class="check"></span><span style="font-size:14px">Absent</span></div>
+      </div>
+    </div>
+    <div class="card card--pad" style="display:grid;gap:16px">
+      <div class="field"><label>Adresse e-mail</label>
+        <div class="input"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/mail-outline.svg)"></span><span class="ph">prenom.nom@sesame.com.tn</span></div>
+        <span class="hint">Votre adresse institutionnelle SESAME.</span></div>
+      <div class="field"><label>Nom de l’équipe</label>
+        <div class="input is-focus"><span>AgriSense</span><span class="end" style="width:1.5px;height:18px;background:var(--navy-600);margin-left:-8px"></span></div></div>
+      <div class="field"><label>Note du critère « Innovation »</label>
+        <div class="input is-error"><span class="num">23</span><span class="end muted" style="color:var(--text-2);font-size:13px">/ 20</span></div>
+        <span class="err"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/alert-circle.svg)"></span>Hors barème : la note doit être entre 0 et 20.</span></div>
+      <div class="field"><label>Filière</label>
+        <div class="input"><span>ING4 — Génie logiciel</span><span class="i i--sm end" style="--i:url(../node_modules/ionicons/dist/svg/chevron-down-outline.svg)"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="statuts">
+  <div class="sec__head"><span class="sec__no">04</span><h2>Statuts, messages et retours</h2></div>
+  <p class="sec__lead">Un statut est toujours lisible sans la couleur : un point, un mot, et une icône quand il faut agir.</p>
+  <div class="card card--pad">
+    <div class="row">
+      <span class="pill pill--ok">Équipe conforme</span><span class="pill pill--warn">À compléter</span><span class="pill pill--bad">Absent</span>
+      <span class="pill pill--info">Brouillon</span><span class="pill pill--neutral">Clôturé</span>
+      <span style="width:1px;height:20px;background:var(--border);margin:0 6px"></span>
+      <span class="tag">ING4</span><span class="tag">LM3</span><span class="tag tag--teal">Expert</span><span class="tag tag--teal">Coordination</span>
+      <span class="badge">3</span>
+    </div>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div style="display:grid;gap:12px">
+      <div class="callout callout--info"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/information-circle.svg)"></span><div><b>Les inscriptions ferment vendredi à 18:00</b><p>Après cette date, seule la coordination peut modifier les équipes.</p></div></div>
+      <div class="callout callout--ok"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span><div><b>Évaluation validée</b><p>La note est verrouillée. Seule l’administration peut la rouvrir.</p></div></div>
+      <div class="callout callout--warn"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/warning.svg)"></span><div><b>ING4 : 5 étudiants (maximum 4)</b><p>Retirez un membre ou demandez une dérogation à la coordination.</p></div></div>
+      <div class="callout callout--bad"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/alert-circle.svg)"></span><div><b>Ce créneau vient d’être réservé par une autre équipe</b><p>Choisissez un autre horaire ci-dessous.</p></div></div>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start;justify-items:start">
+      <div class="toast"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span>Présences enregistrées (24 étudiants).<button class="btn btn--ghost btn--sm">Annuler</button></div>
+      <div class="dialog">
+        <div class="dialog__icon"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/log-out-outline.svg)"></span></div>
+        <h3>Quitter sans enregistrer ?</h3>
+        <p>Vos modifications de la feuille de présence seront perdues.</p>
+        <div class="row"><button class="btn btn--outline">Rester</button><button class="btn btn--danger">Quitter</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="card empty">
+      <div class="empty__art"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/people-outline.svg)"></span></div>
+      <h4>Vous n’avez pas encore d’équipe</h4>
+      <p>Créez votre équipe et invitez vos camarades, ou attendez une invitation.</p>
+      <div class="row" style="justify-content:center"><button class="btn btn--primary">Créer mon équipe</button><button class="btn btn--outline">Voir mes invitations</button></div>
+    </div>
+    <div class="card card--pad" style="display:grid;gap:14px">
+      <div class="sub" style="margin:0">Chargement (au lieu d’un écran vide)</div>
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="skel" style="width:40px;height:40px;border-radius:12px"></div><div style="flex:1;display:grid;gap:8px"><div class="skel" style="height:12px;width:55%"></div><div class="skel" style="height:10px;width:35%"></div></div></div>
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="skel" style="width:40px;height:40px;border-radius:12px"></div><div style="flex:1;display:grid;gap:8px"><div class="skel" style="height:12px;width:65%"></div><div class="skel" style="height:10px;width:30%"></div></div></div>
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="skel" style="width:40px;height:40px;border-radius:12px"></div><div style="flex:1;display:grid;gap:8px"><div class="skel" style="height:12px;width:45%"></div><div class="skel" style="height:10px;width:40%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="indicateurs">
+  <div class="sec__head"><span class="sec__no">05</span><h2>Indicateurs du tableau de bord</h2></div>
+  <p class="sec__lead">Chiffres en grand, contexte en petit. Les données sont en marine (une seule série = une seule couleur) ; les états gardent leurs couleurs réservées. Survolez les barres pour voir le détail.</p>
+  <div class="four">
+    <div class="card kpi kpi--hero"><div class="kpi__top"><span class="kpi__label">Équipes inscrites</span><span class="kpi__ico"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/people-outline.svg)"></span></span></div>
+      <div class="kpi__val">14<small>/ 15 prévues</small></div><div class="kpi__foot">55 étudiants répartis</div></div>
+    <div class="card kpi"><div class="kpi__top"><span class="kpi__label">Taux de présence</span><span class="kpi__ico"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-done-outline.svg)"></span></span></div>
+      <div class="kpi__val">92<small>%</small></div><div class="kpi__foot"><span class="up"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/trending-up-outline.svg)"></span>+3 pts</span>depuis la semaine 1</div></div>
+    <div class="card kpi"><div class="kpi__top"><span class="kpi__label">Rendez-vous experts</span><span class="kpi__ico"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/chatbubbles-outline.svg)"></span></span></div>
+      <div class="kpi__val">38<small>réservés</small></div><div class="kpi__foot">12 créneaux encore libres</div></div>
+    <div class="card kpi"><div class="kpi__top"><span class="kpi__label">Évaluations validées</span><span class="kpi__ico"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/ribbon-outline.svg)"></span></span></div>
+      <div class="kpi__val">3<small>/ 14</small></div><div class="kpi__foot">11 en attente du jury</div></div>
+  </div>
+  <div class="three" style="margin-top:16px;grid-template-columns:1.5fr 1fr 1fr">
+    <div class="card card--pad">
+      <div class="row" style="justify-content:space-between;margin-bottom:18px"><h4 style="font-size:16px;font-weight:600">Rendez-vous par jour</h4><span style="font-size:12.5px;color:var(--text-2)">Semaine du 12 janvier</span></div>
+      <div class="chart">
+        <div class="bar" style="--h:28%"><span class="lbl">4</span><span class="tip">Lun. 12 — 4 rendez-vous</span></div>
+        <div class="bar" style="--h:57%"><span class="lbl">8</span><span class="tip">Mar. 13 — 8 rendez-vous</span></div>
+        <div class="bar" style="--h:86%"><span class="lbl">12</span><span class="tip">Mer. 14 — 12 rendez-vous</span></div>
+        <div class="bar" style="--h:43%"><span class="lbl">6</span><span class="tip">Jeu. 15 — 6 rendez-vous</span></div>
+        <div class="bar" style="--h:21%"><span class="lbl">3</span><span class="tip">Ven. 16 — 3 rendez-vous</span></div>
+        <div class="bar" style="--h:14%"><span class="lbl">2</span><span class="tip">Lun. 19 — 2 rendez-vous</span></div>
+        <div class="bar" style="--h:7%"><span class="lbl">1</span><span class="tip">Mar. 20 — 1 rendez-vous</span></div>
+        <div class="bar" style="--h:0%"><span class="lbl">0</span><span class="tip">Mer. 21 — aucun</span></div>
+        <div class="bar" style="--h:7%"><span class="lbl">1</span><span class="tip">Jeu. 22 — 1 rendez-vous</span></div>
+        <div class="bar" style="--h:7%"><span class="lbl">1</span><span class="tip">Ven. 23 — 1 rendez-vous</span></div>
+      </div>
+      <div class="chart-x"><span>L 12</span><span>M 13</span><span>M 14</span><span>J 15</span><span>V 16</span><span>L 19</span><span>M 20</span><span>M 21</span><span>J 22</span><span>V 23</span></div>
+    </div>
+    <div class="card card--pad" style="display:grid;gap:18px;align-content:start">
+      <h4 style="font-size:16px;font-weight:600">Avancement</h4>
+      <div class="meter"><div class="meter__top"><span>Présence aux ateliers</span><b>92&nbsp;%</b></div><div class="meter__track"><div class="meter__fill" style="width:92%"></div></div></div>
+      <div class="meter"><div class="meter__top"><span>Équipes complètes</span><b>11 / 14</b></div><div class="meter__track"><div class="meter__fill" style="width:78.6%"></div></div></div>
+      <div class="meter"><div class="meter__top"><span>Dépôts reçus</span><b>9 / 14</b></div><div class="meter__track"><div class="meter__fill" style="width:64.3%"></div></div><span class="meter__note">Date limite : vendredi 23 janvier, 18:00</span></div>
+      <div class="meter"><div class="meter__top"><span>Évaluations validées</span><b>3 / 14</b></div><div class="meter__track"><div class="meter__fill" style="width:21.4%"></div></div></div>
+    </div>
+    <div class="card card--pad">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px"><h4 style="font-size:16px;font-weight:600">À traiter</h4><span class="badge">3</span></div>
+      <div class="alerts">
+        <div class="alert-row"><span class="dot" style="background:var(--danger-bg);color:var(--danger)"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/alert-circle.svg)"></span></span><div class="txt">Conflit rendez-vous / atelier<small>AgriSense · mer. 14, 10:30</small></div><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></div>
+        <div class="alert-row"><span class="dot" style="background:var(--warning-bg);color:var(--warning)"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/warning.svg)"></span></span><div class="txt">Composition non conforme<small>Souk Digital · ING4 : 5 (max 4)</small></div><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></div>
+        <div class="alert-row"><span class="dot" style="background:var(--warning-bg);color:var(--warning)"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/time-outline.svg)"></span></span><div class="txt">4 étudiants sans équipe<small>Inscriptions closes dans 2 jours</small></div><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="tableau">
+  <div class="sec__head"><span class="sec__no">06</span><h2>Listes du backoffice</h2></div>
+  <p class="sec__lead">En-tête fixe au défilement, ligne surlignée au survol, chiffres alignés à droite, statut en pastille. Recherche et filtres toujours au même endroit, au-dessus.</p>
+  <div class="card tbl-wrap">
+    <div class="tbl-tools">
+      <div class="input"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/search-outline.svg)"></span><span class="ph" style="font-size:14px">Rechercher une équipe…</span></div>
+      <div class="seg"><span class="on">Toutes · 14</span><span>Conformes · 11</span><span>À compléter · 3</span></div>
+      <button class="btn btn--outline btn--sm" style="margin-left:auto"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/download-outline.svg)"></span>Exporter</button>
+    </div>
+    <table>
+      <thead><tr><th>Équipe</th><th>Membres</th><th>Filières</th><th>Statut</th><th class="n">Présence</th><th class="n">Note</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div class="team"><span class="team__logo">AS</span><div><b>AgriSense</b><small>Capteurs pour l’irrigation</small></div></div></td>
+          <td><div class="avatars"><span class="av av--1">YB</span><span class="av av--2">SM</span><span class="av av--3">AK</span><span class="av av--4">RT</span></div></td>
+          <td><div class="row" style="gap:6px"><span class="tag">ING4</span><span class="tag">LM3</span></div></td>
+          <td><span class="pill pill--ok">Conforme</span></td><td class="n">96&nbsp;%</td><td class="n"><b>16,4</b></td>
+          <td class="n"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></td></tr>
+        <tr><td><div class="team"><span class="team__logo">SD</span><div><b>Souk Digital</b><small>Place de marché artisanale</small></div></div></td>
+          <td><div class="avatars"><span class="av av--2">HM</span><span class="av av--1">ON</span><span class="av av--4">IB</span><span class="av av--3">FZ</span><span class="av av--more">+1</span></div></td>
+          <td><div class="row" style="gap:6px"><span class="tag">ING4</span></div></td>
+          <td><span class="pill pill--warn">À compléter</span></td><td class="n">88&nbsp;%</td><td class="n" style="color:var(--text-3)">—</td>
+          <td class="n"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></td></tr>
+        <tr><td><div class="team"><span class="team__logo">IL</span><div><b>ISIPA Lab</b><small>Tutorat par IA</small></div></div></td>
+          <td><div class="avatars"><span class="av av--3">EF</span><span class="av av--1">MB</span><span class="av av--2">NS</span></div></td>
+          <td><div class="row" style="gap:6px"><span class="tag">LM3</span><span class="tag">ING4</span></div></td>
+          <td><span class="pill pill--ok">Conforme</span></td><td class="n">100&nbsp;%</td><td class="n"><b>14,9</b></td>
+          <td class="n"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg);color:var(--ink-400)"></span></td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-foot"><span>3 équipes sur 14</span><div class="row"><button class="btn btn--ghost btn--sm">Précédent</button><button class="btn btn--outline btn--sm">Suivant</button></div></div>
+  </div>
+</section>
+
+<!-- 07 ───────────────────────────────────────────────────────────────── -->
+<section class="sec" id="ecrans">
+  <div class="sec__head"><span class="sec__no">07</span><h2>Écrans</h2></div>
+  <p class="sec__lead">Les mêmes éléments, assemblés : la connexion, le cadre du backoffice, et l’accueil étudiant sur téléphone.</p>
+
+  <div class="sub">Connexion</div>
+  <div class="screen">
+    <div class="screen__bar"><i></i><i></i><i></i><span>sesame-challenge-prod.web.app/auth/login</span></div>
+    <div class="login">
+      <div class="login__brand">
+        <img class="mark" src="../src/assets/brand/sesame-symbol-white.svg" alt="" />
+        <img src="../src/assets/brand/sesame-lockup-white.svg" alt="SESAME" />
+        <h3>Challenge <em>SESAME</em> 2027</h3>
+        <p>Formez votre équipe, rencontrez les experts et présentez votre projet devant le jury.</p>
+        <ul>
+          <li><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span>Équipes et invitations en temps réel</li>
+          <li><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span>Rendez-vous avec les experts en un clic</li>
+          <li><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/checkmark-circle.svg)"></span>Ateliers, présences et notes au même endroit</li>
+        </ul>
+      </div>
+      <div class="login__form">
+        <h4>Connexion</h4>
+        <p class="lead">Avec votre adresse institutionnelle SESAME.</p>
+        <div class="field"><label>Adresse e-mail</label><div class="input is-focus"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/mail-outline.svg)"></span><span>salma.masmoudi@sesame.com.tn</span></div></div>
+        <div class="field"><div class="row" style="justify-content:space-between"><label>Mot de passe</label><a class="link" style="font-size:13px" href="#ecrans">Mot de passe oublié ?</a></div>
+          <div class="input"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/lock-closed-outline.svg)"></span><span style="letter-spacing:3px">••••••••••</span><span class="i end" style="--i:url(../node_modules/ionicons/dist/svg/eye-outline.svg)"></span></div></div>
+        <button class="btn btn--primary btn--lg btn--block">Se connecter</button>
+        <div class="divider">Première visite ?</div>
+        <button class="btn btn--outline btn--lg btn--block">Créer mon compte</button>
+        <p style="font-size:12.5px;color:var(--text-2);text-align:center">Réservé aux étudiants et intervenants inscrits au Challenge.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub" style="margin-top:44px">Backoffice — cadre et liste</div>
+  <div class="screen">
+    <div class="screen__bar"><i></i><i></i><i></i><span>sesame-challenge-prod.web.app/app/admin/teams</span></div>
+    <div class="app">
+      <aside class="side">
+        <img src="../src/assets/brand/sesame-lockup-white.svg" alt="SESAME" />
+        <div class="side__ed"><span class="live"></span><div>Challenge 2027<small>Phase : ateliers</small></div><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-expand-outline.svg)"></span></div>
+        <h6>Pilotage</h6>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/speedometer-outline.svg)"></span>Tableau de bord</div>
+        <div class="nav on"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/people-outline.svg)"></span>Équipes</div>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/person-outline.svg)"></span>Personnes</div>
+        <h6>Activités</h6>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/easel-outline.svg)"></span>Ateliers</div>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/calendar-outline.svg)"></span>Créneaux experts</div>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/clipboard-outline.svg)"></span>Présences</div>
+        <h6>Évaluation</h6>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/ribbon-outline.svg)"></span>Évaluations</div>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/flag-outline.svg)"></span>Résultats</div>
+        <h6>Communication</h6>
+        <div class="nav"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/megaphone-outline.svg)"></span>Messages<span class="badge">3</span></div>
+        <div class="side__me" style="margin-top:20px"><span class="av">CO</span><div>Coordination<small>Administrateur</small></div><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/log-out-outline.svg)"></span></div>
+      </aside>
+      <div class="main">
+        <div class="crumbs">Administration<span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/chevron-forward-outline.svg)"></span>Équipes</div>
+        <div class="page-head">
+          <div><h3>Équipes</h3><p>14 équipes · 55 étudiants · inscriptions closes dans 2 jours</p></div>
+          <div class="row"><button class="btn btn--outline"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/download-outline.svg)"></span>Exporter</button><button class="btn btn--primary"><span class="i i--sm" style="--i:url(../node_modules/ionicons/dist/svg/add-outline.svg)"></span>Nouvelle équipe</button></div>
+        </div>
+        <div class="four" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+          <div class="card kpi" style="padding:14px 16px"><span class="kpi__label">Conformes</span><div class="kpi__val" style="font-size:26px">11</div></div>
+          <div class="card kpi" style="padding:14px 16px"><span class="kpi__label">À compléter</span><div class="kpi__val" style="font-size:26px">3</div></div>
+          <div class="card kpi" style="padding:14px 16px"><span class="kpi__label">Étudiants sans équipe</span><div class="kpi__val" style="font-size:26px">4</div></div>
+        </div>
+        <div class="card tbl-wrap">
+          <table>
+            <thead><tr><th>Équipe</th><th>Membres</th><th>Statut</th><th class="n">Présence</th></tr></thead>
+            <tbody>
+              <tr><td><div class="team"><span class="team__logo">AS</span><div><b>AgriSense</b><small>ING4 · LM3</small></div></div></td><td><div class="avatars"><span class="av av--1">YB</span><span class="av av--2">SM</span><span class="av av--3">AK</span><span class="av av--4">RT</span></div></td><td><span class="pill pill--ok">Conforme</span></td><td class="n">96&nbsp;%</td></tr>
+              <tr><td><div class="team"><span class="team__logo">SD</span><div><b>Souk Digital</b><small>ING4</small></div></div></td><td><div class="avatars"><span class="av av--2">HM</span><span class="av av--1">ON</span><span class="av av--4">IB</span><span class="av av--more">+2</span></div></td><td><span class="pill pill--warn">À compléter</span></td><td class="n">88&nbsp;%</td></tr>
+              <tr><td><div class="team"><span class="team__logo">IL</span><div><b>ISIPA Lab</b><small>LM3 · ING4</small></div></div></td><td><div class="avatars"><span class="av av--3">EF</span><span class="av av--1">MB</span><span class="av av--2">NS</span></div></td><td><span class="pill pill--ok">Conforme</span></td><td class="n">100&nbsp;%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub" style="margin-top:44px">Étudiant sur téléphone</div>
+  <div class="phones">
+    <div class="phone"><div class="phone__screen">
+      <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="m-head"><img src="../src/assets/brand/sesame-symbol.svg" alt="SESAME" /><span style="font:600 15px var(--font-display)">Challenge</span><span class="av">SM</span></div>
+      <div class="m-body">
+        <div class="m-hello"><small>Mercredi 14 janvier</small><h4>Bonjour Salma 👋</h4></div>
+        <div class="next">
+          <span class="eyebrow">Votre prochaine étape</span>
+          <h5>Rendez-vous avec Walid Ben Ali</h5>
+          <p>Aujourd’hui, 10:30 – 11:00 · Salle B204</p>
+          <div class="row"><button class="btn btn--accent btn--sm">Voir le détail</button><button class="btn btn--glass btn--sm">Ajouter au calendrier</button></div>
+        </div>
+        <div class="qa">
+          <div><span class="ic"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/calendar-outline.svg)"></span></span>Réserver</div>
+          <div><span class="ic"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/easel-outline.svg)"></span></span>Ateliers</div>
+          <div><span class="ic"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/document-text-outline.svg)"></span></span>Dépôt</div>
+        </div>
+        <div class="m-card">
+          <h6>Équipe AgriSense <a href="#ecrans">Gérer</a></h6>
+          <div class="row" style="justify-content:space-between"><div class="avatars"><span class="av av--1">YB</span><span class="av av--2">SM</span><span class="av av--3">AK</span><span class="av av--4">RT</span></div><span class="pill pill--ok">Conforme</span></div>
+        </div>
+        <div class="m-card">
+          <h6>Cette semaine <a href="#ecrans">Calendrier</a></h6>
+          <div class="slot"><div class="slot__d"><b>15</b><small>jeu.</small></div><div class="slot__t">Atelier pitch<small>14:00 · Amphi A</small></div><span class="tag">Atelier</span></div>
+          <div class="slot"><div class="slot__d"><b>16</b><small>ven.</small></div><div class="slot__t">Évaluation semaine<small>16:30 · Jury 2</small></div><span class="tag tag--teal">Jury</span></div>
+        </div>
+      </div>
+      <nav class="tabs">
+        <div class="tab on"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/home.svg)"></span>Accueil</div>
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/people-outline.svg)"></span>Équipe</div>
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/calendar-outline.svg)"></span>Agenda</div>
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/notifications-outline.svg)"></span><span class="badge">2</span>Messages</div>
+      </nav>
+    </div></div>
+
+    <div class="phone"><div class="phone__screen">
+      <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="m-head"><span class="i i--lg" style="--i:url(../node_modules/ionicons/dist/svg/chevron-back-outline.svg);color:var(--navy-600)"></span><span style="font:600 17px var(--font-display)">Rendez-vous experts</span></div>
+      <div class="m-body">
+        <div class="callout callout--info" style="font-size:13px"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/information-circle.svg)"></span><div><b>1 rendez-vous actif sur 2</b><p>Vous pouvez encore en réserver un.</p></div></div>
+        <div class="seg" style="align-self:flex-start"><span class="on">Tous</span><span>Technique</span><span>Business</span></div>
+        <div class="m-card">
+          <h6>Walid Ben Ali <span class="tag tag--teal">Technique</span></h6>
+          <div class="slot"><div class="slot__d"><b>14</b><small>mer.</small></div><div class="slot__t">10:30 – 11:00<small>Salle B204</small></div><span class="pill pill--info">Réservé</span></div>
+          <div class="slot"><div class="slot__d"><b>14</b><small>mer.</small></div><div class="slot__t">11:00 – 11:30<small>Salle B204</small></div><button class="btn btn--primary btn--sm">Réserver</button></div>
+          <div class="slot"><div class="slot__d"><b>15</b><small>jeu.</small></div><div class="slot__t" style="color:var(--text-3)">14:00 – 14:30<small>Conflit avec l’atelier pitch</small></div><button class="btn btn--sm" disabled>Indisponible</button></div>
+        </div>
+        <div class="m-card">
+          <h6>Nadia Trabelsi <span class="tag">Business</span></h6>
+          <div class="slot"><div class="slot__d"><b>16</b><small>ven.</small></div><div class="slot__t">09:00 – 09:30<small>Visio</small></div><button class="btn btn--primary btn--sm">Réserver</button></div>
+        </div>
+      </div>
+      <nav class="tabs">
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/home-outline.svg)"></span>Accueil</div>
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/people-outline.svg)"></span>Équipe</div>
+        <div class="tab on"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/calendar.svg)"></span>Agenda</div>
+        <div class="tab"><span class="i" style="--i:url(../node_modules/ionicons/dist/svg/notifications-outline.svg)"></span><span class="badge">2</span>Messages</div>
+      </nav>
+    </div></div>
+  </div>
+</section>
+
+</main>
+<footer>Aperçu statique — aucune donnée réelle. Les jetons de cette page deviennent le thème de l’application en phase 1.</footer>
+</body>
+</html>
