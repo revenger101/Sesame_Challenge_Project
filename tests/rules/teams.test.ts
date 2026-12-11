@@ -24,6 +24,7 @@ import {
   EVAL,
   EVAL2,
   ISIPA,
+  OUTSIDER,
   S1,
   S2,
   S3,
@@ -244,6 +245,13 @@ describe('invitations', () => {
         status: 'pending',
       }),
     );
+  });
+
+  it('only an active student of the edition can be invited', async () => {
+    await assertFails(invite(as(S1), S1, 't1', EVAL));
+    await assertFails(invite(as(S1), S1, 't1', 'nobody@sesame.com.tn'));
+    await assertFails(invite(as(S1), S1, 't1', OUTSIDER));
+    await assertSucceeds(invite(as(S1), S1, 't1', S4));
   });
 
   it('the invitee reads and answers once; others cannot read', async () => {

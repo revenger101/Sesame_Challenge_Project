@@ -312,7 +312,14 @@ service cloud.firestore {
             && invId == d.teamId + '__' + d.toEmail
             && d.fromEmail == myEmail()
             && d.toEmail != myEmail()
-            && d.status == 'pending';
+            && d.status == 'pending'
+            && inviteeIsStudent(d.toEmail);
+        }
+        // Students cannot read the roster, so the check lives here: only an active
+        // student of the edition can be invited (not staff, not an unknown address).
+        function inviteeIsStudent(email) {
+          let path = /databases/$(database)/documents/editions/$(eid)/roster/$(email);
+          return exists(path) && 'student' in get(path).data.roles && get(path).data.active == true;
         }
         allow create: if writable(eid) && (isStaff(eid) || memberSends());
         allow update: if writable(eid) && (

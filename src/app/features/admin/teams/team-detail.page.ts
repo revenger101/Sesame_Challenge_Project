@@ -10,6 +10,7 @@ import { TeamsRepository } from '../../../core/data/teams.repository';
 import { compositionIssueLabel, EVALUATION_STATUS_COLORS } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
+import { type HasUnsavedChanges, warnOnUnload } from '../../../core/ui/unsaved-changes';
 import { canJoin, checkComposition } from '../../../domain/composition';
 import { fullName, type Evaluation, type ProjectSheet, type RosterEntry, type Team } from '../../../domain/models';
 import { IONIC } from '../../../shared/ionic';
@@ -38,6 +39,7 @@ function toForm(t: Team): TeamForm {
 
 @Component({
   selector: 'app-team-detail',
+  host: { '(window:beforeunload)': 'onUnload($event)' },
   imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
@@ -280,7 +282,19 @@ function toForm(t: Team): TeamForm {
     </ion-content>
   `,
 })
-export class TeamDetailPage {
+export class TeamDetailPage implements HasUnsavedChanges {
+  /** Guarded by unsavedChangesGuard (navigation) and onUnload (reload / closing the tab). */
+  hasUnsavedChanges(): boolean {
+    const t = this.team();
+    const f = this.form();
+    if (!t || !f) return false;
+    return JSON.stringify({ ...f, name: f.name.trim() }) !== JSON.stringify(toForm(t));
+  }
+
+  protected onUnload(event: BeforeUnloadEvent): void {
+    warnOnUnload(this, event);
+  }
+
   readonly teamId = input.required<string>();
 
   protected readonly session = inject(SessionService);

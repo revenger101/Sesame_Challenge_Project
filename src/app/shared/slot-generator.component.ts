@@ -62,6 +62,10 @@ function at(date: string, time: string): Date | null {
             ({{ skipped() }} ignoré(s) : chevauchement avec vos créneaux)
           }
         </p>
+      } @else if (all().length > 0) {
+        <div class="callout callout--warning">
+          Ces {{ all().length }} créneau(x) existent déjà ou chevauchent des créneaux existants : rien à créer.
+        </div>
       }
       <div class="form-actions">
         <ion-button [disabled]="!!error() || preview().length === 0 || disabled()" (click)="submit()">
@@ -95,7 +99,7 @@ export class SlotGeneratorComponent {
     return null;
   });
 
-  private readonly all = computed(() => {
+  protected readonly all = computed(() => {
     const { start, end } = this.range();
     return start && end && !this.error() ? generateSlotTimes(start, end, Number(this.minutes()), []) : [];
   });

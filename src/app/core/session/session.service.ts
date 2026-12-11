@@ -202,10 +202,15 @@ export class SessionService {
         ),
         onSnapshot(
           doc(this.db, 'editions', editionId, 'roster', email),
+          // Only server-confirmed states: a local, not yet committed write (creating or
+          // joining a team sets my teamId) would otherwise open the team listeners before
+          // the rules can see the change, and they would fail with permission-denied.
+          { includeMetadataChanges: true },
           (snap) => {
-            if (gen !== this.generation) return;
+            if (gen !== this.generation || snap.metadata.hasPendingWrites) return;
             const entry = snap.exists() ? fromSnap<RosterEntry>(snap) : null;
-            this.me.set(entry);
+            // Metadata-only snapshots (cache → server) repeat the same data: keep the signal stable.
+            if (!meLoaded || JSON.stringify(entry) !== JSON.stringify(this.me())) this.me.set(entry);
             meLoaded = true;
             // Rule 1: link the verified account to its roster entry on first sign-in.
             if (entry && entry.uid !== user.uid && !this.edition()?.archived) {

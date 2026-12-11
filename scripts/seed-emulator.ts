@@ -559,8 +559,9 @@ async function main(): Promise<void> {
     }
   }
 
-  // Evaluations: week (one evaluator) on day 2, mini-jury (two evaluators) on day 3.
-  // Those already past are validated with scores, except one left "in progress" (overdue alert).
+  // Evaluations: week (one evaluator) at the end of day 0, so they are always past in the
+  // mid-challenge seed; mini-jury (two evaluators) on day 3. Those already past are validated
+  // with scores, except one left "in progress" (overdue alert).
   const evaluators = staff.filter((s) => s.roles.includes('evaluator'));
   const g = settings.grading;
   const groupIds = g.groupCriteria.map((c) => c.id);
@@ -571,7 +572,7 @@ async function main(): Promise<void> {
     const stages = [
       {
         stage: 'week' as const,
-        when: at(2, 9, ti * 20),
+        when: at(0, 16, 30 + ti * 15),
         room: 'Salle C1',
         jurors: [evaluators[ti % evaluators.length]],
       },

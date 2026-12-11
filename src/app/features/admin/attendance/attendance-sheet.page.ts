@@ -5,6 +5,7 @@ import { ScheduleRepository } from '../../../core/data/schedule.repository';
 import { ATTENDANCE_COLORS, ATTENDANCE_LABELS } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
+import { type HasUnsavedChanges, warnOnUnload } from '../../../core/ui/unsaved-changes';
 import { expectedStudents } from '../../../domain/audience';
 import { attendanceId } from '../../../domain/ids';
 import type { ActivityType, AttendanceRecord, AttendanceStatus } from '../../../domain/models';
@@ -34,6 +35,7 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
 
 @Component({
   selector: 'app-attendance-sheet',
+  host: { '(window:beforeunload)': 'onUnload($event)' },
   imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .status-buttons {
@@ -129,7 +131,16 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
     </ion-content>
   `,
 })
-export class AttendanceSheetPage {
+export class AttendanceSheetPage implements HasUnsavedChanges {
+  /** Guarded by unsavedChangesGuard (navigation) and onUnload (reload / closing the tab). */
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
+  protected onUnload(event: BeforeUnloadEvent): void {
+    warnOnUnload(this, event);
+  }
+
   readonly activityType = input.required<ActivityType>();
   readonly activityId = input.required<string>();
 

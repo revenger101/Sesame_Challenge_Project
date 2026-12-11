@@ -8,6 +8,7 @@ import {
   RouteReuseStrategy,
   withComponentInputBinding,
   withPreloading,
+  withRouterConfig,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { Capacitor } from '@capacitor/core';
@@ -27,7 +28,13 @@ bootstrapApplication(AppComponent, {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
     provideIonicAngular({ backButtonText: 'Retour' }),
-    provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withPreloading(PreloadAllModules),
+      withComponentInputBinding(),
+      // A back navigation cancelled by unsavedChangesGuard keeps the browser history in place.
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
+    ),
     provideFirebase(environment),
     // PWA: offline app shell on the web. The Android app ships its files, so no service worker there.
     provideServiceWorker('ngsw-worker.js', {

@@ -150,7 +150,7 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
               label="Ateliers à venir"
               icon="calendar-outline"
               [value]="k.workshops.upcoming"
-              [sub]="k.workshops.hoursPlanned + ' h planifiées au total'"
+              [sub]="num(k.workshops.hoursPlanned) + ' h planifiées au total'"
             />
             <app-stat-tile
               label="Rendez-vous"
@@ -236,7 +236,7 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
               <h3>Ateliers</h3>
               <p class="small">
                 {{ k.workshops.total }} au total · {{ k.workshops.upcoming }} à venir · {{ k.workshops.past }} passés ·
-                {{ k.workshops.hoursPlanned }} h
+                {{ num(k.workshops.hoursPlanned) }} h
               </p>
               @if (k.workshops.next; as next) {
                 <div class="callout callout--info">
@@ -440,6 +440,8 @@ export class DashboardPage {
 
   // ── Formatting helpers for the template ────────────────────────────────
   protected pct = (v: number | null): string => formatPercent(v);
+  /** French decimal comma (17,5 h), not 17.5. */
+  protected num = (v: number): string => new Intl.NumberFormat('fr-FR').format(v);
   protected grade = (v: number | null): string => formatGrade(v, this.session.edition()?.grading.decimals ?? 2);
   protected alertText = alertLabel;
 

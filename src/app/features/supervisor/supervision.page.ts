@@ -40,10 +40,10 @@ import { StatusBannerComponent } from '../../shared/status-banner.component';
                   </p>
                 </ion-label>
                 <ion-badge slot="end" [color]="row.compliant ? 'success' : 'warning'">{{
-                  row.compliant ? 'Conforme' : 'À compléter'
+                  row.compliant ? 'Équipe conforme' : 'Équipe à compléter'
                 }}</ion-badge>
                 @if (row.deposit) {
-                  <ion-badge slot="end" [color]="row.deposit.color">{{ row.deposit.label }}</ion-badge>
+                  <ion-badge slot="end" [color]="row.deposit.color">Dépôt : {{ row.deposit.label }}</ion-badge>
                 }
               </ion-item>
             }

@@ -15,6 +15,7 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type DocumentReference,
   type WriteBatch,
 } from 'firebase/firestore';
 import type { Observable } from 'rxjs';
@@ -220,7 +221,17 @@ export class TeamsRepository {
       kind: 'team',
       link: '/app/team',
     });
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (err) {
+      // The rules accept only active students of the edition (students cannot read the roster).
+      if ((err as { code?: string }).code === 'permission-denied') {
+        throw new AppError(
+          'Invitation impossible : cette adresse n’est pas celle d’un étudiant du Challenge, ou les inscriptions sont closes.',
+        );
+      }
+      throw err;
+    }
   }
 
   async cancelInvitation(eid: string, invitation: Invitation): Promise<void> {
@@ -353,12 +364,34 @@ export class TeamsRepository {
     await batch.commit();
   }
 
+  /**
+   * Pending invitations addressed to these people. Once staff place someone in a
+   * team, those invitations can no longer be accepted: they are cancelled in the
+   * same batch, so the student and the dashboard no longer show them.
+   */
+  private async pendingInvitationsTo(eid: string, emails: readonly string[]): Promise<DocumentReference[]> {
+    const refsOut: DocumentReference[] = [];
+    for (let i = 0; i < emails.length; i += 30) {
+      const snap = await getDocs(
+        query(
+          refs.invitations(this.db, eid),
+          where('toEmail', 'in', emails.slice(i, i + 30)),
+          where('status', '==', 'pending'),
+        ),
+      );
+      refsOut.push(...snap.docs.map((d) => d.ref));
+    }
+    return refsOut;
+  }
+
   /** Adds (or moves) a person into a team, removing them from their previous team. */
   async addMember(eid: string, team: Team, person: RosterEntry, previous: Team | null): Promise<void> {
     if (team.memberEmails.includes(person.email)) return;
+    const stale = await this.pendingInvitationsTo(eid, [person.email]);
     const batch = writeBatch(this.db);
     if (previous && previous.id !== team.id) this.removeMemberOps(batch, eid, previous, person.email);
     this.addMemberOps(batch, eid, team, person);
+    for (const ref of stale) batch.update(ref, { status: 'cancelled', respondedAt: serverTimestamp() });
     addAudit(this.db, batch, eid, this.actor(), {
       action: previous ? 'team.member.move' : 'team.member.add',
       path: `editions/${eid}/teams/${team.id}`,
@@ -455,6 +488,9 @@ export class TeamsRepository {
       }
     }
     const notified = plan.assignments.map((a) => a.email);
+    for (const ref of await this.pendingInvitationsTo(eid, notified)) {
+      ops.push((b) => b.update(ref, { status: 'cancelled', respondedAt: serverTimestamp() }));
+    }
     ops.push((b) =>
       addAudit(this.db, b, eid, actor, {
         action: 'team.autoAssign',

@@ -73,11 +73,13 @@ function signature(r: StudentResult): string {
                 >{{ preview().length - completeCount() }} incomplet(s)</ion-chip
               >
               <ion-chip color="tertiary">Moyenne {{ average() | grade: decimals() }}</ion-chip>
-              @if (changes() > 0) {
+              @if (!everPublished()) {
+                <ion-chip color="medium"><ion-icon name="cloud-offline-outline" />Jamais publié</ion-chip>
+              } @else if (changes() > 0) {
                 <ion-chip color="danger"
                   ><ion-icon name="sync-outline" />{{ changes() }} changement(s) non publié(s)</ion-chip
                 >
-              } @else if ((published() ?? []).length > 0) {
+              } @else {
                 <ion-chip color="success"><ion-icon name="cloud-done-outline" />Publication à jour</ion-chip>
               }
             </div>
@@ -244,7 +246,7 @@ function signature(r: StudentResult): string {
                           @if (r.issues.length) {
                             <div class="small muted">{{ issuesText(r) }}</div>
                           }
-                          @if (view() === 'preview' && isChanged(r)) {
+                          @if (view() === 'preview' && everPublished() && isChanged(r)) {
                             <div class="small"><ion-icon name="sync-outline" /> modifié depuis la publication</div>
                           }
                         </td>
@@ -302,6 +304,9 @@ export class ResultsPage {
   private readonly publishedByEmail = computed(
     () => new Map((this.published() ?? []).map((r) => [r.email, signature(r)])),
   );
+
+  /** Before the first publication every row "differs": show "never published" instead. */
+  protected readonly everPublished = computed(() => (this.published() ?? []).length > 0);
 
   /** Students whose computed result differs from the published one, plus removed students. */
   protected readonly changes = computed(() => {

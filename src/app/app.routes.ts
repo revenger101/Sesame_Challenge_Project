@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 
 import { authGuard, guestGuard, roleGuard, roleMatch, STAFF } from './core/session/guards';
+import { unsavedChangesGuard } from './core/ui/unsaved-changes';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'app/home', pathMatch: 'full' },
@@ -111,6 +112,7 @@ export const routes: Routes = [
           },
           {
             path: 'teams/:teamId',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () => import('./features/admin/teams/team-detail.page').then((m) => m.TeamDetailPage),
           },
           {
@@ -123,6 +125,7 @@ export const routes: Routes = [
           },
           {
             path: 'attendance/:activityType/:activityId',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./features/admin/attendance/attendance-sheet.page').then((m) => m.AttendanceSheetPage),
           },
@@ -141,6 +144,7 @@ export const routes: Routes = [
           },
           {
             path: 'settings',
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () => import('./features/admin/settings/settings.page').then((m) => m.SettingsPage),
           },
           {

@@ -7,6 +7,7 @@ import { EditionsRepository } from '../../../core/data/editions.repository';
 import { ABSENT_POLICY_LABELS, MISSING_WEEK_POLICY_LABELS, PHASE_LABELS } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
+import { type HasUnsavedChanges, warnOnUnload } from '../../../core/ui/unsaved-changes';
 import { validateEditionSettings } from '../../../domain/edition-defaults';
 import { canonicalJson } from '../../../domain/json';
 import {
@@ -128,6 +129,7 @@ function minutesText(m: number): string {
 
 @Component({
   selector: 'app-settings',
+  host: { '(window:beforeunload)': 'onUnload($event)' },
   imports: [FormsModule, NgTemplateOutlet, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .editor-row {
@@ -256,7 +258,7 @@ function minutesText(m: number): string {
                       labelPlacement="stacked"
                       placeholder="sesame.com.tn"
                       [value]="d.allowedEmailDomains.join(', ')"
-                      (ionChange)="setDomains(d, $event.detail.value)"
+                      (ionInput)="setDomains(d, $event.detail.value)"
                     />
                   </ion-item>
                 </ion-list>
@@ -278,7 +280,7 @@ function minutesText(m: number): string {
                         labelPlacement="stacked"
                         type="datetime-local"
                         [value]="localDate(d.dates[f.key])"
-                        (ionChange)="setDate(d, f.key, $event.detail.value)"
+                        (ionInput)="setDate(d, f.key, $event.detail.value)"
                         [clearInput]="true"
                       />
                     </ion-item>
@@ -339,7 +341,7 @@ function minutesText(m: number): string {
                       label="Délais avant chaque activité, en minutes (séparés par des virgules)"
                       labelPlacement="stacked"
                       [value]="d.reminderOffsetsMinutes.join(', ')"
-                      (ionChange)="setOffsets(d, $event.detail.value)"
+                      (ionInput)="setOffsets(d, $event.detail.value)"
                     />
                   </ion-item>
                 </ion-list>
@@ -471,7 +473,7 @@ function minutesText(m: number): string {
                     labelPlacement="stacked"
                     type="number"
                     [value]="pct(d.grading.weights.week)"
-                    (ionChange)="setWeight(d, 'week', $event.detail.value)"
+                    (ionInput)="setWeight(d, 'week', $event.detail.value)"
                   />
                   <ion-input
                     fill="outline"
@@ -487,7 +489,7 @@ function minutesText(m: number): string {
                     labelPlacement="stacked"
                     type="number"
                     [value]="pct(d.grading.weights.individual)"
-                    (ionChange)="setWeight(d, 'individual', $event.detail.value)"
+                    (ionInput)="setWeight(d, 'individual', $event.detail.value)"
                   />
                   <ion-input
                     fill="outline"
@@ -689,7 +691,7 @@ function minutesText(m: number): string {
                       labelPlacement="stacked"
                       type="number"
                       [value]="pct(d.attendanceAlertThreshold)"
-                      (ionChange)="setThreshold(d, $event.detail.value)"
+                      (ionInput)="setThreshold(d, $event.detail.value)"
                     />
                   </ion-item>
                 </ion-list>
@@ -791,7 +793,16 @@ function minutesText(m: number): string {
     }
   `,
 })
-export class SettingsPage {
+export class SettingsPage implements HasUnsavedChanges {
+  /** Guarded by unsavedChangesGuard (navigation) and onUnload (reload / closing the tab). */
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
+  protected onUnload(event: BeforeUnloadEvent): void {
+    warnOnUnload(this, event);
+  }
+
   protected readonly session = inject(SessionService);
   private readonly data = inject(EditionData);
   private readonly editions = inject(EditionsRepository);
