@@ -96,28 +96,36 @@ Everything about an edition can be changed from the app, without touching code:
   plus alerts.
 - **Diffusion, Exports, Journal d'audit, Éditions, Administrateurs.**
 
-## Firebase setup (still to do)
+## Firebase projects
 
-The code is ready. The Firebase projects are not configured yet: the environment files hold
-`REPLACE_ME` placeholders, and the deploy workflow refuses to run until they are filled in.
+| Alias  | Project id              | Purpose             | URL                                   |
+| ------ | ----------------------- | ------------------- | ------------------------------------- |
+| `dev`  | `sesame-challenge-dev`  | demos, test deploys | https://sesame-challenge-dev.web.app  |
+| `prod` | `sesame-challenge-prod` | the real Challenge  | https://sesame-challenge-prod.web.app |
 
-1. Create two projects on the Spark plan, matching the aliases in `.firebaserc`: `challenge-dev`
-   and `challenge-prod`. Rename them in `.firebaserc` if the ids differ.
-2. **Authentication** → Sign-in method → enable _Email/Password_. Add any custom domain to the
-   authorised domains.
-3. **Firestore** → create the database, choosing a region close to Tunisia (e.g. `europe-west1`).
-4. **Project settings → Your apps** → add a _Web_ app. Copy its config into
-   `src/environments/environment.dev.ts` and `environment.prod.ts`.
-5. **Cloud Messaging → Web Push certificates** → generate a key pair and put the public key in
-   `vapidKey`. Without it, web push stays off; the in-app inbox and Android work regardless.
-6. Deploy: `npx firebase login`, then `npm run deploy:dev`.
-7. Create the first admin with a service account key (Project settings → Service accounts). Keep
-   the key outside the repository:
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run admin -- add prenom.nom@sesame.com.tn
-   ```
-8. Sign in as that admin: **Éditions** → create and activate the edition → **Paramètres** →
-   **Personnes / Import**.
+Both are on the free Spark plan, with Firestore in `europe-west1` and email/password sign-in.
+`firebase.json` pins both settings, so a deploy can never create the database elsewhere. Their
+web config is in `src/environments/environment.dev.ts` and `environment.prod.ts`. Re-apply the
+sign-in providers with `npx firebase deploy --only auth --project <dev|prod>`.
+
+The Firebase CLI is a dev dependency: run it as `npx firebase …` from this folder.
+
+Still to do in the Firebase console, for each project:
+
+1. **Project settings → Cloud Messaging → Web Push certificates** → _Generate key pair_. Put the
+   public key in `vapidKey` in the matching environment file. Until then web push is off; the
+   in-app inbox and Android notifications work regardless.
+2. **Authentication → Templates** (optional): check the sender name and the French wording of
+   the verification and password-reset e-mails.
+
+Then create the first admin with a service account key, kept outside the repository:
+
+```bash
+GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run admin -- add prenom.nom@sesame.com.tn
+```
+
+Sign in as that admin, then go to **Éditions** (create and activate the edition), then
+**Paramètres**, then **Personnes / Import**.
 
 Free-tier budget: 50k document reads, 20k writes and 20k deletes a day, 1 GiB stored, and Hosting
 at 10 GB stored and 360 MB transferred a day. Screens use bounded queries and live listeners, so a

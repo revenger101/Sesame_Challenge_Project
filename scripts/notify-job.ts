@@ -13,7 +13,7 @@
  *
  * Environment:
  *   GOOGLE_APPLICATION_CREDENTIALS  path to a service account key (or FIREBASE_SERVICE_ACCOUNT = its JSON)
- *   APP_URL                         public URL of the PWA, e.g. https://challenge-prod.web.app
+ *   APP_URL                         public URL of the PWA, e.g. https://sesame-challenge-prod.web.app
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM   optional e-mail channel
  *   EMAIL_KINDS                     notification kinds also sent by e-mail (default: broadcast)
  *   REMINDER_WINDOW_MINUTES         how late a reminder may still go out (default 40, > schedule interval)

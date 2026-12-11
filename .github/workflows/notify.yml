@@ -11,7 +11,7 @@
 #
 # Secrets (environment "production"): FIREBASE_SERVICE_ACCOUNT (roles: Cloud Datastore User,
 # Firebase Cloud Messaging Admin); optional SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
-# Variable: APP_URL (e.g. https://challenge-prod.web.app).
+# Variable: APP_URL (e.g. https://sesame-challenge-prod.web.app).
 name: Notifications
 
 on:
