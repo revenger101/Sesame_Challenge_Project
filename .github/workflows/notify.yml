@@ -9,8 +9,10 @@
 # REMINDER_WINDOW_MINUTES must stay larger than the interval (GitHub may delay scheduled runs).
 # GitHub pauses scheduled workflows after 60 days without commits: re-enable it in the Actions tab.
 #
-# Secrets (environment "production"): FIREBASE_SERVICE_ACCOUNT (roles: Cloud Datastore User,
-# Firebase Cloud Messaging Admin); optional SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
+# Secrets (environment "notifications": main branch only, no approval, unlike "production"):
+# FIREBASE_SERVICE_ACCOUNT = key of notify-job@sesame-challenge-prod (roles: Cloud Datastore User,
+# Firebase Cloud Messaging Admin; it cannot deploy); optional SMTP_HOST, SMTP_PORT, SMTP_USER,
+# SMTP_PASS, SMTP_FROM.
 # Variable: APP_URL (e.g. https://sesame-challenge-prod.web.app).
 name: Notifications
 
@@ -36,7 +38,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.NOTIFY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: production
+    environment: notifications
     env:
       TZ: Africa/Tunis
       APP_URL: ${{ vars.APP_URL }}

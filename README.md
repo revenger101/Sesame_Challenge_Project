@@ -141,10 +141,11 @@ cohort of a few hundred students fits well within it.
 - **Reminders** (24 h and 1 h before by default, configurable per edition): Android schedules them
   locally. For the PWA, the same job pushes them, once per activity (`reminderLog`).
 
-The push key never ships in the app. It lives in the job's GitHub secret `FIREBASE_SERVICE_ACCOUNT`
-(roles: _Cloud Datastore User_, _Firebase Cloud Messaging Admin_). Also set the `APP_URL`
-variable, and optionally `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`.
-Keep `FIREBASE_VERSION` in `src/firebase-messaging-sw.js` equal to the `firebase` version in
+The push key never ships in the app. It lives in the GitHub secret `FIREBASE_SERVICE_ACCOUNT` of
+the `notifications` environment: the key of `notify-job@sesame-challenge-prod`, which can read and
+write data and send messages but cannot deploy. For e-mailed broadcasts, add `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` to the same environment. Keep
+`FIREBASE_VERSION` in `src/firebase-messaging-sw.js` equal to the `firebase` version in
 `package.json`.
 
 ## Android
@@ -170,26 +171,29 @@ npx cap open android           # build and sign in Android Studio
 | `deploy.yml` | push to `main` → dev (if `AUTO_DEPLOY_DEV`); manual → dev or prod          | refuses `REPLACE_ME`, builds, deploys Hosting + rules + indexes |
 | `notify.yml` | every 10 min, 07:00–22:50 Tunis (if `NOTIFY_ENABLED`); manual, dry run too | notification job                                                |
 
-Until Firebase is configured, the automatic deploy and the scheduled notification job are
-skipped. Turn them on with repository variables (Settings → Secrets and variables → Actions →
-Variables), once the matching secrets exist:
+Repository variables (Settings → Secrets and variables → Actions → Variables) switch the
+automation on; without them the automatic deploy and the scheduled job are skipped:
 
-| Variable          | Value                            | Effect                                    |
-| ----------------- | -------------------------------- | ----------------------------------------- |
-| `AUTO_DEPLOY_DEV` | `true`                           | every push to `main` deploys to dev       |
-| `NOTIFY_ENABLED`  | `true`                           | the notification job runs on its schedule |
-| `APP_URL`         | `https://<prod-project>.web.app` | absolute links in web push notifications  |
+| Variable          | Value                                   | Effect                                    |
+| ----------------- | --------------------------------------- | ----------------------------------------- |
+| `AUTO_DEPLOY_DEV` | `true`                                  | every push to `main` deploys to dev       |
+| `NOTIFY_ENABLED`  | `true`                                  | the notification job runs on its schedule |
+| `APP_URL`         | `https://sesame-challenge-prod.web.app` | absolute links in web push notifications  |
 
-| Secret                     | Where                               | Used by                       |
-| -------------------------- | ----------------------------------- | ----------------------------- |
-| `FIREBASE_SERVICE_ACCOUNT` | environment `development` (dev key) | deploy to dev                 |
-| `FIREBASE_SERVICE_ACCOUNT` | environment `production` (prod key) | deploy to prod, notifications |
-| `SMTP_*` (optional)        | environment `production`            | e-mailed broadcasts           |
+Each GitHub environment holds its own `FIREBASE_SERVICE_ACCOUNT` secret, and only `main` can use
+them:
 
-The deploy service account needs _Firebase Hosting Admin_, _Firebase Rules Admin_,
-_Cloud Datastore Index Admin_ and _Service Account User_. The notifications one needs
-_Cloud Datastore User_ and _Firebase Cloud Messaging Admin_ (one prod key can hold all six roles).
-The `production` environment requires an approval before a prod deploy.
+| Environment     | Key of                                 | Roles                                  | Used by          |
+| --------------- | -------------------------------------- | -------------------------------------- | ---------------- |
+| `development`   | `github-actions@sesame-challenge-dev`  | Firebase Admin, Service Usage Consumer | deploy to dev    |
+| `production`    | `github-actions@sesame-challenge-prod` | Firebase Admin, Service Usage Consumer | deploy to prod   |
+| `notifications` | `notify-job@sesame-challenge-prod`     | Cloud Datastore User, FCM Admin        | notification job |
+
+A prod deploy waits for an approval from the repository owner (`production` environment
+reviewers). To replace a key, create a new one for the same service account (Google Cloud
+console → IAM → Service accounts → Keys) and store it with
+`gh secret set FIREBASE_SERVICE_ACCOUNT --env <environment> < key.json`, then delete the file
+and the old key.
 
 The repository is public, so Actions minutes are free and everything committed is visible:
 keys only ever go in secrets. GitHub pauses scheduled workflows after 60 days without commits;
