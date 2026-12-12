@@ -32,6 +32,7 @@
                 "input": "src/assets",
                 "output": "assets"
               },
+              "src/favicon.ico",
               "src/manifest.webmanifest",
               "src/firebase-messaging-sw.js"
             ],

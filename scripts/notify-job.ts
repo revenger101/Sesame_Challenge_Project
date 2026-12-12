@@ -116,9 +116,9 @@ async function push(
       tokens: group.map((d) => d.token),
       notification: { title, body },
       data: { link: link || '/app/inbox', kind },
-      android: { priority: 'high', notification: { channelId: 'challenge', color: '#1f4e9c' } },
+      android: { priority: 'high', notification: { channelId: 'challenge', color: '#003c9a' } },
       webpush: {
-        notification: { icon: '/assets/icon/icon-192.png', badge: '/assets/icon/icon-192.png' },
+        notification: { icon: '/assets/icon/icon-192.png', badge: '/assets/icon/badge-96.png' },
         ...(APP_URL ? { fcmOptions: { link: absolute(link) } } : {}),
       },
     };

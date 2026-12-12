@@ -1,0 +1,142 @@
+/*
+ * Motion. Short, and only to show what just appeared or changed. Everything is
+ * inside `no-preference`, so people who ask for less motion get none of it.
+ * Entrances use `backwards` only: once finished, no transform is left behind
+ * that would trap fixed or overlapping elements.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Bars are uncovered, not stretched: their rounded ends keep their shape. */
+  @keyframes reveal-x {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes reveal-y {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes pop {
+    from {
+      transform: scale(0.7);
+    }
+    60% {
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  /* ── Pages: the blocks come in one after the other ─────────────────────── */
+
+  .page > * {
+    animation: rise-in 0.28s var(--ease) backwards;
+  }
+
+  @for $i from 2 through 6 {
+    .page > *:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 35}ms;
+    }
+  }
+
+  .page > *:nth-child(n + 7) {
+    animation-delay: 200ms;
+  }
+
+  /* Loading placeholders wait a little: a quick load goes straight to the content. */
+  .page > :is(ion-skeleton-text, :has(ion-skeleton-text)) {
+    animation: fade-in 0.2s ease-out 0.16s backwards;
+  }
+
+  /* ── Navigation ────────────────────────────────────────────────────────── */
+
+  .nav--on::before {
+    animation: grow-y 0.2s var(--ease);
+  }
+
+  .tabbar__tab--on ion-icon {
+    animation: pop 0.28s var(--ease);
+  }
+
+  .nav__badge,
+  .tabbar__badge {
+    animation: pop 0.28s var(--ease);
+  }
+
+  /* ── Charts ────────────────────────────────────────────────────────────── */
+
+  .viz-tile__meter > span,
+  .viz-bar-row__track,
+  .viz-meter__fill,
+  .viz-split {
+    animation: reveal-x 0.6s var(--ease) 0.12s backwards;
+  }
+
+  .viz-column__fill {
+    animation: reveal-y 0.6s var(--ease) 0.12s backwards;
+  }
+
+  /* Live updates slide to the new value */
+  .viz-tile__meter > span,
+  .viz-meter__fill {
+    transition: width 0.4s var(--ease);
+  }
+
+  .viz-bar-row__fill {
+    transition:
+      width 0.4s var(--ease),
+      background var(--dur-fast) var(--ease);
+  }
+
+  .viz-column__fill {
+    transition:
+      height 0.4s var(--ease),
+      background var(--dur-fast) var(--ease);
+  }
+
+  /* ── Sign-in screens ───────────────────────────────────────────────────── */
+
+  .auth__panel {
+    animation: rise-in 0.36s var(--ease) backwards;
+  }
+
+  .auth__mark {
+    animation: fade-in 0.9s ease-out backwards;
+  }
+
+  .auth__pitch > * {
+    animation: rise-in 0.4s var(--ease) backwards;
+  }
+
+  @for $i from 2 through 4 {
+    .auth__pitch > *:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 60}ms;
+    }
+  }
+}

@@ -27,7 +27,12 @@ bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
-    provideIonicAngular({ mode: 'md', backButtonText: 'Retour' }),
+    provideIonicAngular({
+      mode: 'md',
+      backButtonText: 'Retour',
+      // Page, menu and dialog transitions follow the system's reduced-motion setting.
+      animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }),
     provideRouter(
       routes,
       withPreloading(PreloadAllModules),

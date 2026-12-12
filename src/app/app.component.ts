@@ -4,6 +4,7 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 
 import { DeviceNotificationsService } from './core/notifications/device-notifications.service';
 import { SessionService } from './core/session/session.service';
+import { hideSplashWhenReady } from './core/ui/splash';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +16,8 @@ export class AppComponent {
   private readonly router = inject(Router);
 
   constructor() {
+    hideSplashWhenReady();
+
     // Starts push registration and local reminders once a session is ready.
     inject(DeviceNotificationsService).start();
 

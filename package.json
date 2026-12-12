@@ -26,6 +26,7 @@
     "notify": "node scripts/run-ts.mjs scripts/notify-job.ts",
     "admin": "node scripts/run-ts.mjs scripts/admin.ts",
     "icons": "node scripts/generate-icons.mjs",
+    "android:brand": "node scripts/brand-android.mjs",
     "cap:sync": "ng build && npx cap sync android",
     "deploy:dev": "ng build --configuration dev && firebase deploy --project dev --only hosting,firestore",
     "deploy:prod": "ng build && firebase deploy --project prod --only hosting,firestore"

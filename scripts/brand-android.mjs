@@ -1,0 +1,46 @@
+/**
+ * Installs the SESAME launcher icon, splash screen and notification icon in the
+ * Android project. Run it once after `npx cap add android`, and again after
+ * `npm run icons`; running it twice changes nothing.
+ *
+ *   npm run android:brand [-- <android folder>]
+ */
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = join(ROOT, 'design/android/res');
+const RES = join(process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'android'), 'app/src/main/res');
+const STYLES = join(RES, 'values/styles.xml');
+
+if (!existsSync(STYLES)) {
+  console.error(`✗ ${STYLES} not found. Run \`npx cap add android\` first.`);
+  process.exit(1);
+}
+
+const LAUNCH_STYLE = `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>`;
+const styles = readFileSync(STYLES, 'utf8');
+const block = /<style name="AppTheme\.NoActionBarLaunch"[\s\S]*?<\/style>/;
+if (!block.test(styles)) {
+  console.error('✗ styles.xml has no AppTheme.NoActionBarLaunch style: the Capacitor template has changed.');
+  process.exit(1);
+}
+
+// The template's own artwork: replaced by the vectors below. Left in place, the
+// drawable-v24 foreground would win over ours.
+const replaced = /^(ic_launcher(_round|_foreground|_background)?|splash)\.(png|webp|xml)$/;
+for (const folder of readdirSync(RES)) {
+  if (!/^(drawable|mipmap)/.test(folder)) continue;
+  for (const file of readdirSync(join(RES, folder))) {
+    if (replaced.test(file)) rmSync(join(RES, folder, file));
+  }
+}
+
+cpSync(SOURCE, RES, { recursive: true });
+writeFileSync(STYLES, styles.replace(block, LAUNCH_STYLE));
+console.log(`✓ SESAME icons and splash screen installed in ${RES}`);

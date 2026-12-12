@@ -27,7 +27,7 @@ if (config.apiKey && config.projectId) {
     self.registration.showNotification(data.title || 'Challenge', {
       body: data.body || '',
       icon: '/assets/icon/icon-192.png',
-      badge: '/assets/icon/icon-192.png',
+      badge: '/assets/icon/badge-96.png',
       data: { link: data.link || '/app/inbox' },
       tag: data.tag || undefined,
     });

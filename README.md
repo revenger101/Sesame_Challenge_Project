@@ -53,7 +53,8 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run build`                      | Production build into `www/`, with the service worker             |
 | `npm run admin -- add <email>`       | Grants backoffice access; also `list` and `remove <email>`        |
 | `npm run notify`                     | Runs the notification job once (`DRY_RUN=1` logs without sending) |
-| `npm run icons`                      | Regenerates the PWA icons in `src/assets/icon`                    |
+| `npm run icons`                      | Redraws all icons (web, Android) from the SESAME symbol           |
+| `npm run android:brand`              | Installs the icons and splash screen in the Android project       |
 | `npm run deploy:dev` / `deploy:prod` | Build, then deploy Hosting + rules + indexes                      |
 
 ## How the code is organised
@@ -152,15 +153,15 @@ write data and send messages but cannot deploy. For e-mailed broadcasts, add `SM
 
 ```bash
 npx cap add android            # once
+npm run android:brand          # once, and after npm run icons
 npm run cap:sync               # after each build
 npx cap open android           # build and sign in Android Studio
 ```
 
 - Put the Android app's `google-services.json` (Firebase console → add an Android app, package
   `tn.sesame.challenge`, see `capacitor.config.ts`) in `android/app/`.
-- Add a white, transparent notification icon named `ic_stat_challenge` in
-  `android/app/src/main/res/drawable*`. Android Studio → _Image Asset_ → _Notification Icons_
-  can make it.
+- `npm run android:brand` installs the launcher icon, the splash screen and the notification icon
+  (`ic_stat_challenge`) from `design/android/res`.
 - The app creates the `challenge` notification channel itself.
 
 ## CI/CD (GitHub Actions)
