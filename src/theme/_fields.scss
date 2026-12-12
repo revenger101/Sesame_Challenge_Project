@@ -50,3 +50,61 @@ ion-input.input-fill-outline.has-focus ion-icon[slot='start'] {
 ion-input.input-fill-outline ion-input-password-toggle {
   --color: var(--ink-500);
 }
+
+/* Outlined textarea: same box as the input. */
+ion-textarea.textarea-fill-outline.sc-ion-textarea-md-h {
+  --background: #ffffff;
+  --border-color: var(--ink-400);
+  --border-radius: 10px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --highlight-color-focused: var(--navy-600);
+  --placeholder-color: var(--app-placeholder);
+  --placeholder-opacity: 1;
+  font-size: 0.95rem;
+
+  .label-text {
+    color: var(--ink-600);
+    font-weight: 500;
+  }
+}
+
+ion-textarea.textarea-fill-outline.sc-ion-textarea-md-h:hover {
+  --border-color: var(--ink-500);
+}
+
+ion-textarea.textarea-fill-outline.has-focus.sc-ion-textarea-md-h {
+  --border-color: var(--navy-600);
+
+  .label-text {
+    color: var(--navy-600);
+  }
+}
+
+/* Outlined select (shadow DOM: custom properties and ::part only). */
+ion-select.select-fill-outline {
+  --background: #ffffff;
+  --border-color: var(--ink-400);
+  --border-radius: 10px;
+  --padding-start: 14px;
+  --padding-end: 12px;
+  --highlight-color-focused: var(--navy-600);
+  --placeholder-color: var(--app-placeholder);
+  --placeholder-opacity: 1;
+  min-height: 52px;
+  font-size: 0.95rem;
+}
+
+ion-select.select-fill-outline::part(label) {
+  color: var(--ink-600);
+  font-weight: 500;
+}
+
+ion-select.select-fill-outline:hover {
+  --border-color: var(--ink-500);
+}
+
+ion-select.select-fill-outline.has-focus,
+ion-select.select-fill-outline.select-expanded {
+  --border-color: var(--navy-600);
+}

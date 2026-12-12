@@ -84,7 +84,7 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
                   }
                 </p>
               </div>
-              <div class="row">
+              <div class="filters">
                 <ion-select
                   label="Phase"
                   interface="popover"

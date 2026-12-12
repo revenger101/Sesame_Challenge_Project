@@ -162,7 +162,7 @@ interface ExpertRow {
             }
           }
           @default {
-            <div class="row">
+            <div class="filters">
               <ion-select
                 label="Expert"
                 interface="popover"

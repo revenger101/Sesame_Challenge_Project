@@ -159,20 +159,6 @@ ion-button[fill='outline'] {
   --background-hover-opacity: 1;
 }
 
-ion-badge {
-  --padding-top: 4px;
-  --padding-bottom: 4px;
-  --padding-start: 8px;
-  --padding-end: 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-ion-chip {
-  font-weight: 500;
-}
-
 ion-segment-button {
   --indicator-height: 3px;
   --color: var(--ink-500);
@@ -198,12 +184,6 @@ ion-card {
   border: 1px solid var(--app-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-}
-
-ion-searchbar {
-  --border-radius: 10px;
-  --box-shadow: none;
-  --background: var(--app-surface);
 }
 
 ion-skeleton-text {
@@ -472,7 +452,6 @@ table.data tr.clickable:hover td {
   background: var(--navy-50);
 }
 
-/* Auth screens */
 /* Score inputs of the grading form */
 .score-input {
   max-width: 110px;
@@ -485,10 +464,6 @@ table.data tr.clickable:hover td {
   gap: 8px;
   justify-content: flex-end;
   margin-top: 16px;
-}
-
-.alert-danger {
-  color: var(--status-danger) !important;
 }
 
 .display-contents {
@@ -726,3 +701,4 @@ table.data tr.clickable:hover td {
 @include meta.load-css('theme/fields');
 @include meta.load-css('theme/shell');
 @include meta.load-css('theme/auth');
+@include meta.load-css('theme/components');

@@ -221,6 +221,7 @@ function cloneForm(ev: Evaluation): FormState {
             <div class="form-actions">
               @if (session.isStaff() && !session.readOnly()) {
                 <ion-select
+                  class="pill"
                   interface="popover"
                   label="Statut"
                   [value]="f.status"

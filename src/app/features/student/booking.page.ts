@@ -54,6 +54,7 @@ type Tab = 'book' | 'mine';
           }
           @if (experts().length > 1) {
             <ion-select
+              class="pill"
               label="Expert"
               interface="popover"
               [value]="expertFilter()"

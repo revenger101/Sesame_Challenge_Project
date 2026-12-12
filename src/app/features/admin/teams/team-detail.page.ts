@@ -174,6 +174,7 @@ function toForm(t: Team): TeamForm {
               </ion-list>
               <div class="row ion-margin-top">
                 <ion-select
+                  fill="outline"
                   style="flex: 1; min-width: 220px"
                   label="Ajouter un étudiant"
                   labelPlacement="stacked"

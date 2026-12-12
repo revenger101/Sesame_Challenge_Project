@@ -60,8 +60,10 @@ const LINKS: readonly { value: string; label: string }[] = [
           @if (studentGroupSelected()) {
             <div class="grid">
               <ion-select
-                label="Formations (vide = toutes)"
+                fill="outline"
+                label="Formations"
                 labelPlacement="stacked"
+                placeholder="Toutes les formations"
                 [multiple]="true"
                 [value]="programs()"
                 (ionChange)="programs.set($event.detail.value ?? [])"
@@ -71,8 +73,10 @@ const LINKS: readonly { value: string; label: string }[] = [
                 }
               </ion-select>
               <ion-select
-                label="Équipes (vide = toutes)"
+                fill="outline"
+                label="Équipes"
                 labelPlacement="stacked"
+                placeholder="Toutes les équipes"
                 [multiple]="true"
                 [value]="teamIds()"
                 (ionChange)="teamIds.set($event.detail.value ?? [])"

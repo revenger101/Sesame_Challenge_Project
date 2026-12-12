@@ -407,6 +407,7 @@ function minutesText(m: number): string {
                     </div>
                     <div class="editor-actions">
                       <ion-select
+                        class="pill"
                         interface="popover"
                         [value]="programMode(d, p.id)"
                         (ionChange)="setProgramMode(d, p.id, $event.detail.value)"

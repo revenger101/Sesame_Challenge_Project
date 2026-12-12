@@ -43,19 +43,18 @@ interface TeamRow {
           /></ion-button>
         </ion-buttons>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Équipe, membre, encadrant"
-          [debounce]="200"
-          (ionInput)="search.set($event.detail.value ?? '')"
-        />
-      </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
       <div class="page stack">
-        <div class="row">
+        <div class="filters">
+          <ion-searchbar
+            placeholder="Équipe, membre, encadrant"
+            [debounce]="200"
+            [value]="search()"
+            (ionInput)="search.set($event.detail.value ?? '')"
+          />
           <ion-select
             label="Afficher"
             interface="popover"
@@ -69,7 +68,7 @@ interface TeamRow {
             <ion-select-option value="noSupervisor">Sans encadrant</ion-select-option>
             <ion-select-option value="noSheet">Fiche incomplète</ion-select-option>
           </ion-select>
-          <span class="muted small"
+          <span class="filters__count"
             >{{ filtered().length }} / {{ rows().length }} équipe(s) · {{ studentsWithoutTeam() }} étudiant(s) sans
             équipe</span
           >

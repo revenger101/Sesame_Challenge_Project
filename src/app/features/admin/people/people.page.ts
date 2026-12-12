@@ -51,20 +51,18 @@ const emptyForm = (): PersonForm => ({
           /></ion-button>
         </ion-buttons>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Nom, prénom ou e-mail"
-          [debounce]="200"
-          [value]="search()"
-          (ionInput)="search.set($event.detail.value ?? '')"
-        />
-      </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
       <div class="page stack">
-        <div class="row">
+        <div class="filters">
+          <ion-searchbar
+            placeholder="Nom, prénom ou e-mail"
+            [debounce]="200"
+            [value]="search()"
+            (ionInput)="search.set($event.detail.value ?? '')"
+          />
           <ion-select
             label="Rôle"
             interface="popover"
@@ -98,7 +96,7 @@ const emptyForm = (): PersonForm => ({
             <ion-select-option value="notActivated">Compte non activé</ion-select-option>
             <ion-select-option value="disabled">Accès désactivé</ion-select-option>
           </ion-select>
-          <span class="muted small">{{ filtered().length }} / {{ (roster() ?? []).length }} personne(s)</span>
+          <span class="filters__count">{{ filtered().length }} / {{ (roster() ?? []).length }} personne(s)</span>
         </div>
 
         @if (roster() === undefined) {

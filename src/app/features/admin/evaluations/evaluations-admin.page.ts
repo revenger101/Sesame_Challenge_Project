@@ -75,19 +75,19 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
           <ion-segment-button value="list">Liste</ion-segment-button>
         </ion-segment>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Équipe ou évaluateur"
-          [debounce]="200"
-          [value]="search()"
-          (ionInput)="search.set($event.detail.value ?? '')"
-        />
-      </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
       <div class="page stack">
+        <div class="filters">
+          <ion-searchbar
+            placeholder="Équipe ou évaluateur"
+            [debounce]="200"
+            [value]="search()"
+            (ionInput)="search.set($event.detail.value ?? '')"
+          />
+        </div>
         <div class="row">
           @for (s of statuses; track s) {
             <ion-chip [color]="statusColors[s]" (click)="toggleStatus(s)" [outline]="statusFilter() !== s"
@@ -163,7 +163,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
             </div>
           }
         } @else {
-          <div class="row">
+          <div class="filters">
             <ion-select
               label="Étape"
               interface="popover"
@@ -175,7 +175,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                 <ion-select-option [value]="s">{{ stageLabels[s] }}</ion-select-option>
               }
             </ion-select>
-            <span class="small muted">{{ filtered().length }} évaluation(s)</span>
+            <span class="filters__count">{{ filtered().length }} évaluation(s)</span>
           </div>
           @if (filtered().length === 0) {
             <div class="empty"><ion-icon name="clipboard-outline" />Aucune évaluation.</div>

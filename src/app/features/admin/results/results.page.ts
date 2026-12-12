@@ -167,13 +167,12 @@ function signature(r: StudentResult): string {
               </table>
             </div>
           } @else {
-            <div class="row">
+            <div class="filters">
               <ion-searchbar
                 placeholder="Nom, e-mail ou équipe"
                 [debounce]="200"
                 [value]="search()"
                 (ionInput)="search.set($event.detail.value ?? '')"
-                style="max-width: 360px"
               />
               <ion-select
                 label="Formation"
@@ -196,7 +195,7 @@ function signature(r: StudentResult): string {
                 <ion-select-option value="complete">Complets</ion-select-option>
                 <ion-select-option value="incomplete">Incomplets</ion-select-option>
               </ion-select>
-              <span class="small muted">{{ rows().length }} ligne(s)</span>
+              <span class="filters__count">{{ rows().length }} ligne(s)</span>
             </div>
             @if (rows().length === 0) {
               <div class="empty">

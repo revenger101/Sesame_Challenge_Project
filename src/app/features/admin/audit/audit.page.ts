@@ -58,20 +58,18 @@ const PAGE = 200;
           /></ion-button>
         </ion-buttons>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
-          placeholder="Auteur, action, motif…"
-          [debounce]="200"
-          [value]="search()"
-          (ionInput)="search.set($event.detail.value ?? '')"
-        />
-      </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
       <div class="page stack">
-        <div class="row">
+        <div class="filters">
+          <ion-searchbar
+            placeholder="Auteur, action, motif…"
+            [debounce]="200"
+            [value]="search()"
+            (ionInput)="search.set($event.detail.value ?? '')"
+          />
           <ion-select
             label="Domaine"
             interface="popover"
@@ -86,7 +84,9 @@ const PAGE = 200;
           <ion-toggle [checked]="withReason()" (ionChange)="withReason.set($event.detail.checked)"
             >Avec motif seulement</ion-toggle
           >
-          <span class="small muted">{{ filtered().length }} / {{ (entries() ?? []).length }} entrée(s) chargée(s)</span>
+          <span class="filters__count"
+            >{{ filtered().length }} / {{ (entries() ?? []).length }} entrée(s) chargée(s)</span
+          >
         </div>
 
         @if (entries() === undefined) {
