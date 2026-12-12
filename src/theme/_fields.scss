@@ -1,0 +1,52 @@
+/*
+ * Outlined fields (fill="outline"): white box, 10px radius, label in the
+ * notch. Border ink-400 = 3.04:1 on white (WCAG 1.4.11 needs 3:1).
+ * Selectors carry the element name so they outrank Ionic's scoped rules
+ * (.input-fill-outline.sc-ion-input-md-h); focus comes after hover.
+ */
+
+ion-input.input-fill-outline.sc-ion-input-md-h {
+  --background: #ffffff;
+  --border-color: var(--ink-400);
+  --border-radius: 10px;
+  --padding-start: 14px;
+  --padding-end: 10px;
+  --highlight-color-focused: var(--navy-600);
+  --placeholder-color: var(--app-placeholder);
+  --placeholder-opacity: 1;
+  min-height: 52px;
+  font-size: 0.95rem;
+
+  .label-text {
+    color: var(--ink-600);
+    font-weight: 500;
+  }
+}
+
+ion-input.input-fill-outline.sc-ion-input-md-h:hover {
+  --border-color: var(--ink-500);
+}
+
+ion-input.input-fill-outline.has-focus.sc-ion-input-md-h {
+  --border-color: var(--navy-600);
+
+  .label-text {
+    color: var(--navy-600);
+  }
+}
+
+/* Slotted children are moved into Ionic's wrappers: descendant selectors. */
+ion-input.input-fill-outline ion-icon[slot='start'] {
+  margin-inline-end: 10px;
+  font-size: 20px;
+  color: var(--ink-500);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+ion-input.input-fill-outline.has-focus ion-icon[slot='start'] {
+  color: var(--navy-600);
+}
+
+ion-input.input-fill-outline ion-input-password-toggle {
+  --color: var(--ink-500);
+}

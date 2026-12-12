@@ -5,6 +5,8 @@
  * (panels, callouts, tables, data viz) are defined once here.
  */
 
+@use 'sass:meta';
+
 /* Core CSS required for Ionic components to work properly */
 @import '@ionic/angular/css/core.css';
 
@@ -471,30 +473,6 @@ table.data tr.clickable:hover td {
 }
 
 /* Auth screens */
-.auth-card {
-  max-width: 440px;
-  margin: 6vh auto 0;
-  padding: 0 16px;
-}
-
-.auth-card h1 {
-  font-size: 1.6rem;
-  margin: 0 0 4px;
-}
-
-.auth-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: var(--navy-600);
-  color: #ffffff;
-  font-family: var(--font-display);
-  font-weight: 600;
-  margin-bottom: 16px;
-}
-
 /* Score inputs of the grading form */
 .score-input {
   max-width: 110px;
@@ -743,3 +721,8 @@ table.data tr.clickable:hover td {
   color: var(--app-text-muted);
   white-space: nowrap;
 }
+
+/* App frame, sign-in screens and fields (UI phases 2–3) */
+@include meta.load-css('theme/fields');
+@include meta.load-css('theme/shell');
+@include meta.load-css('theme/auth');

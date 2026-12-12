@@ -6,35 +6,46 @@ import { errorMessage } from '../../core/i18n/fr';
 import { SessionService } from '../../core/session/session.service';
 import { IONIC } from '../../shared/ionic';
 
+import { AuthLayoutComponent } from './auth-layout.component';
+
 const RESEND_COOLDOWN_S = 60;
 
 @Component({
   selector: 'app-verify',
-  imports: [...IONIC],
+  imports: [AuthLayoutComponent, ...IONIC],
   template: `
     <ion-content>
-      <div class="auth-card">
-        <div class="auth-logo"><ion-icon name="mail-outline" /></div>
-        <h1>Vérifiez votre adresse</h1>
-        <p>
-          Un lien de vérification a été envoyé à <strong>{{ session.email() }}</strong>. Ouvrez-le, puis revenez ici.
+      <app-auth-layout>
+        <div class="auth__icon"><ion-icon name="mail-unread-outline" aria-hidden="true" /></div>
+        <h1 class="auth__h1">Vérifiez votre adresse</h1>
+        <p class="auth__sub">
+          Un lien de vérification a été envoyé à <strong>{{ session.email() }}</strong>. Ouvrez-le, puis revenez ici. Le
+          message peut arriver dans les indésirables.
         </p>
-        <p class="muted small">Le message peut arriver dans les indésirables.</p>
 
         @if (message()) {
-          <div class="callout" [class.callout--danger]="isError()" [class.callout--info]="!isError()">
+          <div
+            class="callout"
+            [class.callout--danger]="isError()"
+            [class.callout--info]="!isError()"
+            [attr.role]="isError() ? 'alert' : 'status'"
+          >
             {{ message() }}
           </div>
         }
 
-        <ion-button expand="block" (click)="check()" [disabled]="pending()">J’ai cliqué sur le lien</ion-button>
-        <ion-button expand="block" fill="outline" (click)="resend()" [disabled]="cooldown() > 0 || pending()">
-          Renvoyer le lien{{ cooldown() > 0 ? ' (' + cooldown() + ' s)' : '' }}
-        </ion-button>
-        <ion-button expand="block" fill="clear" color="medium" (click)="session.signOut()"
-          >Utiliser une autre adresse</ion-button
-        >
-      </div>
+        <div class="auth__actions">
+          <ion-button expand="block" size="large" (click)="check()" [disabled]="pending()"
+            >J’ai cliqué sur le lien</ion-button
+          >
+          <ion-button expand="block" fill="outline" (click)="resend()" [disabled]="cooldown() > 0 || pending()">
+            Renvoyer le lien{{ cooldown() > 0 ? ' (' + cooldown() + ' s)' : '' }}
+          </ion-button>
+          <ion-button expand="block" fill="clear" color="medium" (click)="session.signOut()"
+            >Utiliser une autre adresse</ion-button
+          >
+        </div>
+      </app-auth-layout>
     </ion-content>
   `,
 })

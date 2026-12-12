@@ -6,50 +6,53 @@ import { AUTH } from '../../core/firebase/firebase.providers';
 import { errorMessage } from '../../core/i18n/fr';
 import { IONIC } from '../../shared/ionic';
 
+import { AuthLayoutComponent } from './auth-layout.component';
+
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, ...IONIC],
+  imports: [FormsModule, AuthLayoutComponent, ...IONIC],
   template: `
     <ion-content>
-      <div class="auth-card">
-        <div class="auth-logo">CE</div>
-        <h1>Challenge d’Entreprendre</h1>
-        <p class="muted">Université SESAME — connectez-vous avec votre adresse institutionnelle.</p>
+      <app-auth-layout>
+        <h1 class="auth__h1">Connexion</h1>
+        <p class="auth__sub">Avec votre adresse institutionnelle SESAME.</p>
 
-        <form (ngSubmit)="submit()" #f="ngForm">
-          <ion-list lines="full">
-            <ion-item>
-              <ion-input
-                label="Adresse e-mail"
-                labelPlacement="stacked"
-                type="email"
-                name="email"
-                autocomplete="email"
-                inputmode="email"
-                required
-                [(ngModel)]="email"
-              />
-            </ion-item>
-            <ion-item>
-              <ion-input
-                label="Mot de passe"
-                labelPlacement="stacked"
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                required
-                [(ngModel)]="password"
-              >
-                <ion-input-password-toggle slot="end" />
-              </ion-input>
-            </ion-item>
-          </ion-list>
+        <form class="auth__form" (ngSubmit)="submit()" #f="ngForm">
+          <ion-input
+            fill="outline"
+            label="Adresse e-mail"
+            labelPlacement="stacked"
+            type="email"
+            name="email"
+            autocomplete="email"
+            inputmode="email"
+            required
+            [(ngModel)]="email"
+          >
+            <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
+          </ion-input>
+          <ion-input
+            fill="outline"
+            label="Mot de passe"
+            labelPlacement="stacked"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            [(ngModel)]="password"
+          >
+            <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true" />
+            <ion-input-password-toggle slot="end" />
+          </ion-input>
+          <div class="auth__row-end">
+            <a class="link" routerLink="/auth/forgot">Mot de passe oublié ?</a>
+          </div>
 
           @if (error()) {
-            <div class="callout callout--danger">{{ error() }}</div>
+            <div class="callout callout--danger" role="alert">{{ error() }}</div>
           }
 
-          <ion-button expand="block" type="submit" class="ion-margin-top" [disabled]="pending() || !f.valid">
+          <ion-button expand="block" size="large" type="submit" [disabled]="pending() || !f.valid">
             @if (pending()) {
               <ion-spinner name="crescent" />
             } @else {
@@ -58,15 +61,12 @@ import { IONIC } from '../../shared/ionic';
           </ion-button>
         </form>
 
-        <div class="row row--between ion-margin-top">
-          <ion-button fill="clear" size="small" routerLink="/auth/forgot">Mot de passe oublié ?</ion-button>
-          <ion-button fill="clear" size="small" routerLink="/auth/register">Créer mon compte</ion-button>
-        </div>
-        <p class="muted small">
-          Première connexion ? Créez votre compte avec l’adresse transmise par la coordination : vos rôles et votre
-          équipe apparaîtront automatiquement.
+        <div class="divider">Première visite ?</div>
+        <ion-button expand="block" size="large" fill="outline" routerLink="/auth/register">Créer mon compte</ion-button>
+        <p class="auth__note">
+          Utilisez l’adresse transmise par la coordination : vos rôles et votre équipe apparaîtront automatiquement.
         </p>
-      </div>
+      </app-auth-layout>
     </ion-content>
   `,
 })

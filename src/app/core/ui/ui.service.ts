@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular';
 
 import { errorMessage } from '../i18n/fr';
@@ -11,6 +11,7 @@ export class UiService {
   private readonly toasts = inject(ToastController);
   private readonly alerts = inject(AlertController);
   private readonly loading = inject(LoadingController);
+  private readonly document = inject(DOCUMENT);
 
   async toast(message: string, color: ToastColor = 'dark', duration = 2800): Promise<void> {
     const t = await this.toasts.create({
@@ -18,9 +19,16 @@ export class UiService {
       color,
       duration,
       position: 'bottom',
+      positionAnchor: this.visibleTabBar(),
       buttons: [{ icon: 'close', role: 'cancel' }],
     });
     await t.present();
+  }
+
+  /** On phones the shell shows a tab bar: toasts sit above it, not on it. */
+  private visibleTabBar(): HTMLElement | undefined {
+    const bar = this.document.getElementById('app-tabbar');
+    return bar && bar.offsetParent !== null ? bar : undefined;
   }
 
   success(message: string): Promise<void> {

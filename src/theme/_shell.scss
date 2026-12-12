@@ -1,0 +1,433 @@
+/*
+ * App frame: navy sidebar (split pane from 992px, overlay menu below) and the
+ * phone tab bar of students, experts, supervisors and evaluators.
+ * Colors on navy are checked for WCAG AA (4.5:1 text, 3:1 icons).
+ */
+
+ion-split-pane {
+  --side-min-width: 268px;
+  --side-max-width: 268px;
+  --border: 0;
+}
+
+ion-menu.side-menu {
+  --width: 288px;
+  --background: var(--navy-800);
+}
+
+.side-menu__content {
+  --background: var(--navy-800);
+  --color: #ffffff;
+}
+
+ion-menu-toggle {
+  display: block;
+}
+
+.side {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(18px + var(--ion-safe-area-top, 0px)) 12px calc(16px + var(--ion-safe-area-bottom, 0px));
+  overflow: hidden;
+  color: #ffffff;
+
+  /* The diagonal strokes of the logo, as a quiet corner motif */
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -70px;
+    bottom: -70px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: repeating-linear-gradient(135deg, transparent 0 12px, rgba(57, 193, 187, 0.13) 12px 14px);
+    pointer-events: none;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.side__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 6px 20px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  text-decoration: none;
+
+  img {
+    display: block;
+    height: 30px;
+    width: auto;
+  }
+}
+
+.side__product {
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #d5def0;
+}
+
+.side__edition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 8px);
+  margin: 0 4px 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+
+  small {
+    display: block;
+    margin-top: 1px;
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: #b9c6e4;
+  }
+
+  ion-icon {
+    flex: none;
+    margin-left: auto;
+    font-size: 16px;
+    color: #b9c6e4;
+  }
+}
+
+.side__edition--button {
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.side__edition-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The select only provides the popover; the edition card is the control. */
+.side__edition-select {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal-400);
+  box-shadow: 0 0 0 4px rgba(57, 193, 187, 0.2);
+}
+
+/* Viewing an edition that is not the active one */
+.live--off {
+  background: var(--ink-400);
+  box-shadow: 0 0 0 4px rgba(138, 148, 170, 0.2);
+}
+
+.side__title {
+  margin: 18px 12px 6px;
+  font-family: var(--font-ui);
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8fa3cc;
+}
+
+.nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  color: #d5def0;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+
+  ion-icon {
+    flex: none;
+    font-size: 19px;
+    color: #93a6cf;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+  }
+}
+
+.nav--on {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 600;
+
+  ion-icon {
+    color: var(--teal-300);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--teal-400);
+  }
+}
+
+.nav__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav__badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  background: var(--ion-color-danger);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.side__me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Pushes the person card to the bottom, with a gap when the menu is long */
+.side__spacer {
+  flex: 1 0 20px;
+}
+
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--teal-400);
+  color: var(--navy-900);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.side__me-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.74rem;
+    color: #b9c6e4;
+  }
+}
+
+.side__me-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.side__signout {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #b9c6e4;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+
+  ion-icon {
+    font-size: 19px;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+}
+
+.side__foot {
+  margin: 12px 12px 0;
+  font-size: 0.72rem;
+  color: #9aacd2;
+}
+
+/* Edition picker opened from the sidebar card */
+.edition-popover {
+  --width: 260px;
+}
+
+/* ── Main area and phone tab bar ─────────────────────────────────────── */
+
+.app-main > ion-router-outlet {
+  position: relative;
+  flex: 1 1 auto;
+  contain: layout size style;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .tabbar {
+    flex: none;
+    z-index: 10;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 4px 4px calc(4px + var(--ion-safe-area-bottom, 0px));
+    background: #ffffff;
+    border-top: 1px solid var(--app-border);
+    box-shadow: 0 -4px 16px rgba(16, 27, 51, 0.05);
+  }
+}
+
+.tabbar__tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 2px 4px;
+  border-radius: 10px;
+  color: var(--ink-500);
+  font-size: 0.69rem;
+  font-weight: 500;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
+.tabbar__tab--on {
+  color: var(--navy-600);
+  font-weight: 700;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    margin-left: -14px;
+    border-radius: 0 0 3px 3px;
+    background: var(--teal-400);
+  }
+}
+
+.tabbar__icon {
+  position: relative;
+  display: block;
+  font-size: 23px;
+  line-height: 0;
+}
+
+.tabbar__badge {
+  position: absolute;
+  top: -5px;
+  left: calc(100% - 8px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid #ffffff;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  background: var(--ion-color-danger);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabbar__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

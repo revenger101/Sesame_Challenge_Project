@@ -8,33 +8,44 @@ import { SessionService } from '../../core/session/session.service';
 import { UiService } from '../../core/ui/ui.service';
 import { IONIC } from '../../shared/ionic';
 
+import { AuthLayoutComponent } from './auth-layout.component';
+
 @Component({
   selector: 'app-not-allowed',
-  imports: [...IONIC],
+  imports: [AuthLayoutComponent, ...IONIC],
   template: `
     <ion-content>
-      <div class="auth-card">
-        <div class="auth-logo"><ion-icon name="lock-closed-outline" /></div>
+      <app-auth-layout>
+        <div class="auth__icon auth__icon--warning">
+          <ion-icon
+            [name]="session.status() === 'noEdition' ? 'hourglass-outline' : 'lock-closed-outline'"
+            aria-hidden="true"
+          />
+        </div>
         @if (session.status() === 'noEdition') {
-          <h1>Aucune édition en cours</h1>
-          <p>Le Challenge n’est pas encore ouvert. Vous recevrez un e-mail dès l’ouverture des inscriptions.</p>
+          <h1 class="auth__h1">Aucune édition en cours</h1>
+          <p class="auth__sub">
+            Le Challenge n’est pas encore ouvert. Vous recevrez un e-mail dès l’ouverture des inscriptions.
+          </p>
         } @else {
-          <h1>Accès non autorisé</h1>
-          <p>
+          <h1 class="auth__h1">Accès non autorisé</h1>
+          <p class="auth__sub">
             L’adresse <strong>{{ session.email() }}</strong> n’est pas inscrite à l’édition en cours du Challenge, ou
             son accès a été désactivé.
           </p>
-          <p class="muted small">
+          <div class="callout callout--info">
             Vérifiez que vous utilisez votre adresse institutionnelle. Si le problème persiste, contactez la
             coordination du Challenge.
-          </p>
+          </div>
         }
-        <ion-button expand="block" (click)="retry()" [disabled]="pending()">Réessayer</ion-button>
-        <ion-button expand="block" fill="outline" (click)="session.signOut()">Se déconnecter</ion-button>
-        <ion-button expand="block" fill="clear" color="danger" (click)="deleteAccount()"
-          >Supprimer mon compte</ion-button
-        >
-      </div>
+        <div class="auth__actions">
+          <ion-button expand="block" size="large" (click)="retry()" [disabled]="pending()">Réessayer</ion-button>
+          <ion-button expand="block" fill="outline" (click)="session.signOut()">Se déconnecter</ion-button>
+          <ion-button expand="block" fill="clear" color="danger" (click)="deleteAccount()"
+            >Supprimer mon compte</ion-button
+          >
+        </div>
+      </app-auth-layout>
     </ion-content>
   `,
 })
