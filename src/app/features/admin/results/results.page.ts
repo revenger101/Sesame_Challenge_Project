@@ -9,12 +9,14 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { computeResults, rankTeams, type ResultIssue } from '../../../domain/grading';
 import type { StudentResult, Team } from '../../../domain/models';
+import { counted, pluralOf } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { mean } from '../../../domain/stats';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI, type Stat } from '../../../shared/ui';
 
 type View = 'preview' | 'published' | 'ranking';
 
@@ -35,17 +37,17 @@ function signature(r: StudentResult): string {
 
 @Component({
   selector: 'app-results',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Résultats</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
-          <ion-button (click)="exportPdf()" title="Exporter en PDF"
+          <ion-button (click)="exportPdf()" title="Exporter en PDF" aria-label="Exporter en PDF"
             ><ion-icon slot="icon-only" name="document-text-outline"
           /></ion-button>
         </ion-buttons>
@@ -65,22 +67,28 @@ function signature(r: StudentResult): string {
         @if (loading()) {
           <ion-progress-bar type="indeterminate" />
         } @else {
-          <div class="panel row row--between">
-            <div class="row">
-              <ion-chip color="primary">{{ preview().length }} étudiant(s)</ion-chip>
-              <ion-chip color="success">{{ completeCount() }} complet(s)</ion-chip>
-              <ion-chip [color]="preview().length - completeCount() ? 'warning' : 'medium'"
-                >{{ preview().length - completeCount() }} incomplet(s)</ion-chip
-              >
-              <ion-chip color="tertiary">Moyenne {{ average() | grade: decimals() }}</ion-chip>
+          <app-stats [items]="counts()" />
+
+          <div class="panel publish">
+            <div class="publish__state">
               @if (!everPublished()) {
-                <ion-chip color="medium"><ion-icon name="cloud-offline-outline" />Jamais publié</ion-chip>
+                <ion-icon class="row-icon" name="cloud-offline-outline" aria-hidden="true" />
+                <div>
+                  <strong>Jamais publié</strong>
+                  <p class="hint">Le calcul en direct n’est visible que dans le backoffice.</p>
+                </div>
               } @else if (changes() > 0) {
-                <ion-chip color="danger"
-                  ><ion-icon name="sync-outline" />{{ changes() }} changement(s) non publié(s)</ion-chip
-                >
+                <ion-icon class="row-icon row-icon--warning" name="sync-outline" aria-hidden="true" />
+                <div>
+                  <strong>{{ changes() | counted: 'changement non publié' : 'changements non publiés' }}</strong>
+                  <p class="hint">Les résultats publiés ne correspondent plus au calcul en direct.</p>
+                </div>
               } @else {
-                <ion-chip color="success"><ion-icon name="cloud-done-outline" />Publication à jour</ion-chip>
+                <ion-icon class="row-icon row-icon--success" name="cloud-done-outline" aria-hidden="true" />
+                <div>
+                  <strong>Publication à jour</strong>
+                  <p class="hint">Les résultats publiés correspondent au calcul en direct.</p>
+                </div>
               }
             </div>
             <ion-button
@@ -92,18 +100,24 @@ function signature(r: StudentResult): string {
           </div>
 
           @if (issueCounts().length > 0 && view() !== 'ranking') {
-            <div class="row">
+            <div class="row" role="group" aria-label="Filtrer par problème">
               @for (i of issueCounts(); track i.code) {
-                <ion-chip [outline]="issueFilter() !== i.code" color="warning" (click)="toggleIssue(i.code)"
-                  >{{ issueLabels[i.code] }} : {{ i.count }}</ion-chip
+                <button
+                  type="button"
+                  class="chip-btn"
+                  data-color="warning"
+                  [attr.aria-pressed]="issueFilter() === i.code"
+                  (click)="toggleIssue(i.code)"
                 >
+                  {{ issueLabels[i.code] }} <b>{{ i.count }}</b>
+                </button>
               }
             </div>
           }
 
           @if (view() === 'ranking') {
-            <div class="row row--between">
-              <p class="small muted ion-no-margin">
+            <div class="intro-row">
+              <p class="hint">
                 Classement indicatif par note de groupe du mini-jury (validée), puis de la semaine. Le bonus de prix
                 s’ajoute à la note finale de chaque membre (plafonnée à {{ maxGrade() }}).
               </p>
@@ -112,11 +126,10 @@ function signature(r: StudentResult): string {
               </ion-button>
             </div>
             <div class="table-wrap">
-              <table class="data">
+              <table class="data data--cards">
                 <thead>
                   <tr>
-                    <th class="num">#</th>
-                    <th>Équipe</th>
+                    <th>Rang et équipe</th>
                     <th class="num">Mini-jury (groupe)</th>
                     <th class="num">Semaine (groupe)</th>
                     <th class="num">Jurys validés</th>
@@ -128,14 +141,16 @@ function signature(r: StudentResult): string {
                   @for (r of ranking(); track r.teamId; let i = $index) {
                     @let team = teamById().get(r.teamId);
                     <tr>
-                      <td class="num">{{ i + 1 }}</td>
                       <td>
-                        <a [routerLink]="['/app/admin/teams', r.teamId]">{{ r.teamName }}</a>
+                        <div class="who">
+                          <span class="rank" [class.rank--top]="i < finalistsCount()">{{ i + 1 }}</span>
+                          <a class="who__name" [routerLink]="['/app/admin/teams', r.teamId]">{{ r.teamName }}</a>
+                        </div>
                       </td>
-                      <td class="num">{{ r.juryGroup | grade: decimals() }}</td>
-                      <td class="num">{{ r.weekGroup | grade: decimals() }}</td>
-                      <td class="num">{{ r.validatedJury }}</td>
-                      <td>
+                      <td class="num" data-label="Mini-jury (groupe)">{{ r.juryGroup | grade: decimals() }}</td>
+                      <td class="num" data-label="Semaine (groupe)">{{ r.weekGroup | grade: decimals() }}</td>
+                      <td class="num" data-label="Jurys validés">{{ r.validatedJury }}</td>
+                      <td data-label="Finaliste">
                         @if (team) {
                           <ion-toggle
                             [checked]="team.finalist"
@@ -145,9 +160,10 @@ function signature(r: StudentResult): string {
                           />
                         }
                       </td>
-                      <td>
+                      <td class="span" data-label="Prix">
                         @if (team) {
                           <ion-select
+                            class="prize"
                             interface="popover"
                             [value]="team.prizeRank"
                             [disabled]="session.readOnly()"
@@ -195,7 +211,7 @@ function signature(r: StudentResult): string {
                 <ion-select-option value="complete">Complets</ion-select-option>
                 <ion-select-option value="incomplete">Incomplets</ion-select-option>
               </ion-select>
-              <span class="filters__count">{{ rows().length }} ligne(s)</span>
+              <span class="filters__count">{{ rows().length | counted: 'étudiant' }}</span>
             </div>
             @if (rows().length === 0) {
               <div class="empty">
@@ -208,15 +224,14 @@ function signature(r: StudentResult): string {
               </div>
             } @else {
               <div class="table-wrap">
-                <table class="data">
+                <table class="data data--cards">
                   <thead>
                     <tr>
-                      <th>Nom</th>
-                      <th>Formation</th>
+                      <th>Étudiant</th>
                       <th>Équipe</th>
                       <th class="num">Semaine</th>
                       <th class="num">Mini-jury</th>
-                      <th class="num">Avant bonus</th>
+                      <th class="num col-wide">Avant bonus</th>
                       <th class="num">Bonus</th>
                       <th class="num">Finale</th>
                       <th>Statut</th>
@@ -225,20 +240,27 @@ function signature(r: StudentResult): string {
                   <tbody>
                     @for (r of rows(); track r.email) {
                       <tr>
-                        <td class="nowrap">
-                          {{ r.lastName }} {{ r.firstName }}
-                          <div class="small muted">{{ r.email }}</div>
+                        <td class="person-cell">
+                          <span class="who__name">{{ r.lastName }} {{ r.firstName }}</span>
+                          <div class="small muted break">
+                            {{ r.program }}<span class="row-email">{{ r.program ? ' · ' : '' }}{{ r.email }}</span>
+                          </div>
                         </td>
-                        <td>{{ r.program || '—' }}</td>
-                        <td>{{ r.teamName }}</td>
-                        <td class="num" [title]="weekDetail(r)">{{ r.weekAvg | grade: decimals() }}</td>
-                        <td class="num">{{ r.juryGrade | grade: decimals() }}</td>
-                        <td class="num">{{ r.finalBeforeBonus | grade: decimals() }}</td>
-                        <td class="num">{{ r.bonus ? '+' + r.bonus : '—' }}</td>
-                        <td class="num">
+                        <td data-label="Équipe">{{ r.teamName }}</td>
+                        <td class="num" data-label="Semaine" [title]="weekDetail(r)">
+                          {{ r.weekAvg | grade: decimals() }}
+                        </td>
+                        <td class="num" data-label="Mini-jury">{{ r.juryGrade | grade: decimals() }}</td>
+                        <td class="num col-wide" data-label="Avant bonus">
+                          {{ r.finalBeforeBonus | grade: decimals() }}
+                        </td>
+                        <td class="num" data-label="Bonus" [class.td-empty]="!r.bonus">
+                          {{ r.bonus ? '+' + r.bonus : '—' }}
+                        </td>
+                        <td class="num" data-label="Finale">
                           <strong>{{ r.final | grade: decimals() }}</strong>
                         </td>
-                        <td>
+                        <td class="status-cell span">
                           <ion-badge [color]="r.status === 'complete' ? 'success' : 'warning'">{{
                             r.status === 'complete' ? 'Complet' : 'Incomplet'
                           }}</ion-badge>
@@ -246,7 +268,9 @@ function signature(r: StudentResult): string {
                             <div class="small muted">{{ issuesText(r) }}</div>
                           }
                           @if (view() === 'preview' && everPublished() && isChanged(r)) {
-                            <div class="small"><ion-icon name="sync-outline" /> modifié depuis la publication</div>
+                            <div class="small">
+                              <ion-icon name="sync-outline" aria-hidden="true" /> Modifié depuis la publication
+                            </div>
                           }
                         </td>
                       </tr>
@@ -320,6 +344,18 @@ export class ResultsPage {
   protected readonly completeCount = computed(() => this.preview().filter((r) => r.status === 'complete').length);
   protected readonly average = computed(() => mean(this.preview().flatMap((r) => (r.final === null ? [] : [r.final]))));
 
+  protected readonly counts = computed<Stat[]>(() => {
+    const total = this.preview().length;
+    const complete = this.completeCount();
+    const left = total - complete;
+    return [
+      { value: total, label: pluralOf(total, 'étudiant') },
+      { value: complete, label: pluralOf(complete, 'complet'), tone: complete ? 'success' : 'neutral' },
+      { value: left, label: pluralOf(left, 'incomplet'), tone: left ? 'warning' : 'neutral' },
+      { value: formatGrade(this.average(), this.decimals()), label: 'de moyenne' },
+    ];
+  });
+
   protected readonly issueCounts = computed(() => {
     const source = this.view() === 'published' ? (this.published() ?? []) : this.preview();
     const counts = new Map<ResultIssue, number>();
@@ -378,9 +414,9 @@ export class ResultsPage {
     const preview = this.preview();
     const incomplete = preview.length - this.completeCount();
     const ok = await this.ui.confirm({
-      header: `Publier ${preview.length} résultat(s) ?`,
+      header: `Publier ${counted(preview.length, 'résultat')} ?`,
       message: incomplete
-        ? `${incomplete} résultat(s) sont incomplets (évaluations manquantes ou non validées) et seront publiés comme tels.`
+        ? `${counted(incomplete, 'résultat incomplet', 'résultats incomplets')} (évaluations manquantes ou non validées) : publication en l’état.`
         : 'Tous les résultats sont complets.',
       confirmText: 'Publier',
     });
@@ -440,7 +476,7 @@ export class ResultsPage {
     }
     const ok = await this.ui.confirm({
       header: `Marquer les ${n} premières équipes finalistes ?`,
-      message: `${changes.length} équipe(s) changent de statut. Les prix déjà attribués ne changent pas.`,
+      message: `${counted(changes.length, 'équipe change', 'équipes changent')} de statut. Les prix déjà attribués ne changent pas.`,
       confirmText: 'Appliquer',
     });
     if (!ok) return;

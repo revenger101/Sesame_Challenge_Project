@@ -1,6 +1,7 @@
 import { checkComposition } from './composition';
 import { sameValue as same } from './json';
 import type { Edition, Evaluation, RosterEntry, StudentResult, Team } from './models';
+import { counted } from './plural';
 import { normalizeKey } from './roster-import';
 
 export type ImpactLevel = 'danger' | 'warning' | 'info';
@@ -43,7 +44,10 @@ export function settingsImpact(
     if (programIds.has(p.id)) continue;
     const people = ctx.roster.filter((r) => r.program === p.id).length;
     if (people > 0)
-      add('danger', `La formation ${p.id} est retirée alors que ${people} personne(s) y sont rattachées.`);
+      add(
+        'danger',
+        `La formation ${p.id} est retirée alors que ${counted(people, 'personne y est rattachée', 'personnes y sont rattachées')}.`,
+      );
   }
 
   // Team rules: compliance before / after
@@ -55,7 +59,7 @@ export function settingsImpact(
     if (teams.length > 0) {
       add(
         compliantAfter < compliantBefore ? 'warning' : 'info',
-        `Règles d’équipe modifiées : ${compliantAfter}/${teams.length} équipe(s) conformes avec les nouvelles règles (actuellement ${compliantBefore}).`,
+        `Règles d’équipe modifiées : ${counted(compliantAfter, 'équipe conforme', 'équipes conformes')} sur ${teams.length} avec les nouvelles règles (actuellement ${compliantBefore}).`,
       );
     }
     if (before.teamRules.enforcement === 'flag' && after.teamRules.enforcement === 'block') {
@@ -82,7 +86,7 @@ export function settingsImpact(
       if (scored > 0)
         add(
           'danger',
-          `Le critère ${kind} « ${c.label} » est retiré : ses notes dans ${scored} évaluation(s) ne compteront plus.`,
+          `Le critère ${kind} « ${c.label} » est retiré : ses notes dans ${counted(scored, 'évaluation')} ne compteront plus.`,
         );
     }
   }
@@ -106,14 +110,20 @@ export function settingsImpact(
     if (statusIds.has(s.id)) continue;
     const used = ctx.teams.filter((t) => t.depositStatus === s.id).length;
     if (used > 0)
-      add('warning', `Le statut de dépôt « ${s.label} » est retiré alors que ${used} équipe(s) l’utilisent.`);
+      add(
+        'warning',
+        `Le statut de dépôt « ${s.label} » est retiré alors que ${counted(used, 'équipe l’utilise', 'équipes l’utilisent')}.`,
+      );
   }
 
   // Domains: people already imported with another domain keep their access.
   if (!same(before.allowedEmailDomains, after.allowedEmailDomains) && after.allowedEmailDomains.length > 0) {
     const outside = ctx.roster.filter((r) => !after.allowedEmailDomains.includes(r.email.split('@')[1] ?? '')).length;
     if (outside > 0)
-      add('info', `${outside} personne(s) déjà inscrites ont un autre domaine : leur accès est conservé.`);
+      add(
+        'info',
+        `${counted(outside, 'personne déjà inscrite a', 'personnes déjà inscrites ont')} un autre domaine : l’accès est conservé.`,
+      );
   }
 
   // Booking switched off while meetings are planned

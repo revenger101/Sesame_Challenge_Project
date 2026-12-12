@@ -14,6 +14,7 @@ import { isValidEmail, normalizeKey } from '../../../domain/roster-import';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI } from '../../../shared/ui';
 
 type StatusFilter = 'all' | 'noTeam' | 'notActivated' | 'disabled';
 
@@ -33,22 +34,33 @@ const emptyForm = (): PersonForm => ({
 
 @Component({
   selector: 'app-people',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Personnes</ion-title>
         <ion-buttons slot="end">
-          <ion-button routerLink="/app/admin/people/import" [disabled]="session.readOnly()"
-            ><ion-icon slot="start" name="cloud-upload-outline" />Importer</ion-button
+          <ion-button
+            routerLink="/app/admin/people/import"
+            [disabled]="session.readOnly()"
+            title="Importer depuis Excel"
+            aria-label="Importer depuis Excel"
+            ><ion-icon slot="start" name="cloud-upload-outline" /><span class="btn-label">Importer</span></ion-button
           >
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
-          <ion-button (click)="openNew()" [disabled]="session.readOnly()" title="Ajouter une personne"
-            ><ion-icon slot="icon-only" name="person-add-outline"
-          /></ion-button>
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="openNew()"
+            [disabled]="session.readOnly()"
+            title="Ajouter une personne"
+            aria-label="Ajouter une personne"
+            ><ion-icon slot="start" name="person-add-outline" /><span class="btn-label">Ajouter</span></ion-button
+          >
         </ion-buttons>
       </ion-toolbar>
       <app-status-banner />
@@ -96,7 +108,10 @@ const emptyForm = (): PersonForm => ({
             <ion-select-option value="notActivated">Compte non activé</ion-select-option>
             <ion-select-option value="disabled">Accès désactivé</ion-select-option>
           </ion-select>
-          <span class="filters__count">{{ filtered().length }} / {{ (roster() ?? []).length }} personne(s)</span>
+          <span class="filters__count"
+            >{{ filtered().length === (roster() ?? []).length ? '' : filtered().length + ' / '
+            }}{{ (roster() ?? []).length | counted: 'personne' }}</span
+          >
         </div>
 
         @if (roster() === undefined) {
@@ -104,15 +119,18 @@ const emptyForm = (): PersonForm => ({
         } @else if (filtered().length === 0) {
           <div class="empty">
             <ion-icon name="people-outline" />
-            Aucune personne. Importez la liste des étudiants depuis Excel.
+            {{
+              (roster() ?? []).length
+                ? 'Aucune personne ne correspond à ces filtres.'
+                : 'Aucune personne. Importez la liste des étudiants depuis Excel.'
+            }}
           </div>
         } @else {
           <div class="table-wrap">
-            <table class="data">
+            <table class="data data--cards">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>E-mail</th>
+                  <th>Personne</th>
                   <th>Formation</th>
                   <th>Rôles</th>
                   <th>Équipe</th>
@@ -122,19 +140,24 @@ const emptyForm = (): PersonForm => ({
               <tbody>
                 @for (p of filtered(); track p.email) {
                   <tr class="clickable" tabindex="0" (click)="openEdit(p)" (keydown.enter)="openEdit(p)">
-                    <td class="nowrap">
-                      {{ p.lastName }} {{ p.firstName }}
-                      @if (!p.active) {
-                        <ion-badge color="medium">désactivé</ion-badge>
-                      }
-                    </td>
-                    <td>{{ p.email }}</td>
-                    <td>{{ p.program || '—' }}</td>
-                    <td>{{ rolesText(p.roles) }}</td>
-                    <td>{{ teamName(p.teamId) }}</td>
                     <td>
+                      <div class="who">
+                        <app-avatar [name]="p | fullName" />
+                        <div class="who__text">
+                          <span class="who__name">{{ p.lastName }} {{ p.firstName }}</span>
+                          @if (!p.active) {
+                            <ion-badge color="danger">désactivé</ion-badge>
+                          }
+                          <div class="small muted break">{{ p.email }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Formation" [class.td-empty]="!p.program">{{ p.program || '—' }}</td>
+                    <td data-label="Rôles">{{ rolesText(p.roles) }}</td>
+                    <td data-label="Équipe" [class.td-empty]="!p.teamId">{{ teamName(p.teamId) }}</td>
+                    <td data-label="Compte">
                       <ion-badge [color]="p.uid ? 'success' : 'medium'">{{
-                        p.uid ? 'activé' : 'en attente'
+                        p.uid ? 'Activé' : 'En attente'
                       }}</ion-badge>
                     </td>
                   </tr>
@@ -157,8 +180,8 @@ const emptyForm = (): PersonForm => ({
           <ion-content class="ion-padding">
             @if (form(); as f) {
               <!-- ionInput/ionChange bubble here after ngModel has updated the form: re-run validation. -->
-              <ion-list lines="full" (ionInput)="touch()" (ionChange)="touch()">
-                <ion-item>
+              <div class="form-grid" (ionInput)="touch()" (ionChange)="touch()">
+                <ion-item class="span">
                   <ion-input
                     label="Adresse e-mail"
                     labelPlacement="stacked"
@@ -169,7 +192,7 @@ const emptyForm = (): PersonForm => ({
                 </ion-item>
                 <ion-item><ion-input label="Prénom" labelPlacement="stacked" [(ngModel)]="f.firstName" /></ion-item>
                 <ion-item><ion-input label="Nom" labelPlacement="stacked" [(ngModel)]="f.lastName" /></ion-item>
-                <ion-item>
+                <ion-item [class.span]="!f.roles.includes('student')">
                   <ion-select label="Formation" labelPlacement="stacked" [(ngModel)]="f.program" interface="popover">
                     <ion-select-option [value]="null">—</ion-select-option>
                     @for (p of programs(); track p.id) {
@@ -177,18 +200,6 @@ const emptyForm = (): PersonForm => ({
                     }
                   </ion-select>
                 </ion-item>
-                <ion-item>
-                  <ion-label>Rôles</ion-label>
-                </ion-item>
-                @for (r of roles; track r) {
-                  <ion-item>
-                    <ion-checkbox
-                      [checked]="f.roles.includes(r)"
-                      (ionChange)="toggleRole(f, r, $event.detail.checked)"
-                      >{{ roleLabels[r] }}</ion-checkbox
-                    >
-                  </ion-item>
-                }
                 @if (f.roles.includes('student')) {
                   <ion-item>
                     <ion-select label="Équipe" labelPlacement="stacked" [(ngModel)]="f.teamId" interface="popover">
@@ -199,19 +210,40 @@ const emptyForm = (): PersonForm => ({
                     </ion-select>
                   </ion-item>
                 }
-                <ion-item>
+                <div class="span">
+                  <div class="field-label">Rôles</div>
+                  <div class="check-grid">
+                    @for (r of roles; track r) {
+                      <ion-item>
+                        <ion-checkbox
+                          [checked]="f.roles.includes(r)"
+                          (ionChange)="toggleRole(f, r, $event.detail.checked)"
+                          >{{ roleLabels[r] }}</ion-checkbox
+                        >
+                      </ion-item>
+                    }
+                  </div>
+                </div>
+                <ion-item class="field-toggle span">
                   <ion-toggle [(ngModel)]="f.active">Accès autorisé</ion-toggle>
                 </ion-item>
-              </ion-list>
+              </div>
 
-              @for (problem of problems(); track problem) {
-                <div class="callout callout--danger">{{ problem }}</div>
+              @if (problems().length > 0) {
+                <div class="callout callout--warning">
+                  <strong>Avant d’enregistrer :</strong>
+                  <ul>
+                    @for (problem of problems(); track problem) {
+                      <li>{{ problem }}</li>
+                    }
+                  </ul>
+                </div>
               }
               @for (w of warnings(); track w) {
                 <div class="callout callout--warning">{{ w }}</div>
               }
               @if (editing(); as before) {
-                <p class="muted small">
+                <p class="hint">
                   Compte {{ before.uid ? 'activé le ' + (before.linkedAt | frDate) : 'pas encore activé' }} · créé le
                   {{ before.createdAt | frDate }}
                 </p>
@@ -435,7 +467,7 @@ export class PeoplePage {
         }
         return true;
       },
-      { success: before ? 'Modifications enregistrées.' : `${fullName(input)} ajouté(e).` },
+      { success: before ? 'Modifications enregistrées.' : `Personne ajoutée : ${fullName(input)}.` },
     );
     if (done) this.close();
   }

@@ -5,6 +5,7 @@ import { catchError, of, startWith, switchMap } from 'rxjs';
 import { EditionsRepository } from '../../../core/data/editions.repository';
 import { auditSheet } from '../../../core/export/export-sheets';
 import { ExportService, stamp } from '../../../core/export/export.service';
+import { AUDIT_ACTION_LABELS } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { AuditEntry } from '../../../domain/models';
@@ -33,18 +34,32 @@ const PAGE = 200;
   selector: 'app-audit',
   imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
-    pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 0.75rem;
-      margin: 4px 0;
-      max-height: 240px;
-      overflow: auto;
+    .entry {
+      padding: 10px 0;
     }
     .diff {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .diff strong {
+      font-size: 0.82rem;
+      color: var(--ink-700);
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--ink-800);
+      margin: 4px 0 0;
+      padding: 10px 12px;
+      max-height: 280px;
+      overflow: auto;
+      border-radius: 8px;
+      background: var(--ink-50);
+      border: 1px solid var(--ink-100);
     }
   `,
   template: `
@@ -53,7 +68,7 @@ const PAGE = 200;
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Journal d’audit</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
@@ -85,7 +100,8 @@ const PAGE = 200;
             >Avec motif seulement</ion-toggle
           >
           <span class="filters__count"
-            >{{ filtered().length }} / {{ (entries() ?? []).length }} entrée(s) chargée(s)</span
+            >{{ filtered().length === (entries() ?? []).length ? '' : filtered().length + ' / '
+            }}{{ (entries() ?? []).length | counted: 'entrée' }}</span
           >
         </div>
 
@@ -96,24 +112,27 @@ const PAGE = 200;
         } @else {
           <ion-list lines="full" class="panel ion-no-padding">
             @for (a of filtered(); track a.id) {
-              <ion-item button [detail]="false" (click)="toggle(a.id)">
-                <ion-label class="ion-text-wrap">
-                  <h3>
-                    {{ a.action }} <span class="muted small">· {{ groupOf(a) }}</span>
-                  </h3>
-                  <p>{{ a.at | frDate }} · {{ a.actorEmail }}</p>
+              <ion-item
+                button
+                [detail]="true"
+                [detailIcon]="open().has(a.id) ? 'chevron-up-outline' : 'chevron-down-outline'"
+                (click)="toggle(a.id)"
+              >
+                <ion-label class="ion-text-wrap entry">
+                  <h3>{{ actionText(a) }}</h3>
+                  <p class="break">{{ a.at | frDate }} · {{ a.actorEmail }}</p>
                   @if (a.reason) {
-                    <p><strong>Motif :</strong> {{ a.reason }}</p>
+                    <p class="row-text">Motif : {{ a.reason }}</p>
                   }
                   @if (open().has(a.id)) {
-                    <p class="small muted">{{ a.path }}</p>
+                    <p class="small break">{{ a.action }} · {{ a.path }}</p>
                     <div class="diff">
                       <div>
-                        <strong class="small">Avant</strong>
+                        <strong>Avant</strong>
                         <pre>{{ pretty(a.before) }}</pre>
                       </div>
                       <div>
-                        <strong class="small">Après</strong>
+                        <strong>Après</strong>
                         <pre>{{ pretty(a.after) }}</pre>
                       </div>
                     </div>
@@ -168,6 +187,10 @@ export class AuditPage {
     return ACTION_GROUPS[a.action.split('.')[0]] ?? 'Autres';
   }
 
+  protected actionText(a: AuditEntry): string {
+    return AUDIT_ACTION_LABELS[a.action] ?? a.action;
+  }
+
   protected readonly filtered = computed(() => {
     const q = normalizeKey(this.search());
     const group = this.group();
@@ -176,7 +199,7 @@ export class AuditPage {
       (a) =>
         (!group || this.groupOf(a) === group) &&
         (!withReason || !!a.reason) &&
-        (!q || normalizeKey(`${a.action}${a.actorEmail}${a.reason ?? ''}${a.path}`).includes(q)),
+        (!q || normalizeKey(`${this.actionText(a)}${a.action}${a.actorEmail}${a.reason ?? ''}${a.path}`).includes(q)),
     );
   });
 

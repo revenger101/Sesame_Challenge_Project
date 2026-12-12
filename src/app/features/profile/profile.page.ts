@@ -8,6 +8,7 @@ import { UiService } from '../../core/ui/ui.service';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 const PUSH_LABELS: Record<PushState, string> = {
   unsupported: 'Non disponibles sur ce navigateur (installez l’application ou utilisez Chrome).',
@@ -19,7 +20,7 @@ const PUSH_LABELS: Record<PushState, string> = {
 
 @Component({
   selector: 'app-profile',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -31,19 +32,19 @@ const PUSH_LABELS: Record<PushState, string> = {
     <ion-content>
       <div class="page page--narrow stack">
         <div class="panel">
-          <h3>{{ session.displayName() }}</h3>
-          <p class="muted ion-no-margin">{{ session.email() }}</p>
-          @if (session.me(); as me) {
-            <p class="small">
-              Formation : {{ me.program || '—' }}
-              @if (me.teamId) {
-                · membre d’une équipe
-              }
-            </p>
-          }
-          <div class="row">
+          <div class="who">
+            <app-avatar class="initials--lg" [name]="session.displayName()" />
+            <div class="who__text">
+              <h2 class="ion-no-margin">{{ session.displayName() }}</h2>
+              <p class="muted ion-no-margin break">{{ session.email() }}</p>
+            </div>
+          </div>
+          <div class="row profile-roles">
             @for (role of session.roles(); track role) {
-              <ion-chip color="primary">{{ role | label: 'role' }}</ion-chip>
+              <ion-badge color="primary">{{ role | label: 'role' }}</ion-badge>
+            }
+            @if (session.me()?.program; as program) {
+              <ion-badge color="medium">{{ program }}</ion-badge>
             }
           </div>
           <p class="muted small">Vos rôles sont gérés par la coordination du Challenge.</p>
@@ -75,12 +76,14 @@ const PUSH_LABELS: Record<PushState, string> = {
 
         <div class="panel">
           <h3>Sécurité</h3>
-          <ion-button size="small" fill="outline" (click)="resetPassword()"
-            ><ion-icon slot="start" name="key-outline" />Changer mon mot de passe</ion-button
-          >
-          <ion-button size="small" fill="outline" color="danger" (click)="signOut()"
-            ><ion-icon slot="start" name="log-out-outline" />Se déconnecter</ion-button
-          >
+          <div class="row">
+            <ion-button fill="outline" (click)="resetPassword()"
+              ><ion-icon slot="start" name="key-outline" />Changer mon mot de passe</ion-button
+            >
+            <ion-button fill="outline" color="danger" (click)="signOut()"
+              ><ion-icon slot="start" name="log-out-outline" />Se déconnecter</ion-button
+            >
+          </div>
         </div>
       </div>
     </ion-content>

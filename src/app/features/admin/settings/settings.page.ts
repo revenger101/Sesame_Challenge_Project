@@ -28,7 +28,15 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
 type Section = 'general' | 'calendar' | 'teams' | 'grading' | 'tracking';
 type Draft = Omit<Edition, 'id'>;
 
-const COLORS: readonly ColorName[] = ['medium', 'primary', 'secondary', 'tertiary', 'success', 'warning', 'danger'];
+const COLORS: readonly { value: ColorName; label: string }[] = [
+  { value: 'medium', label: 'Gris' },
+  { value: 'primary', label: 'Bleu' },
+  { value: 'secondary', label: 'Turquoise' },
+  { value: 'tertiary', label: 'Violet' },
+  { value: 'success', label: 'Vert' },
+  { value: 'warning', label: 'Orange' },
+  { value: 'danger', label: 'Rouge' },
+];
 const DATE_FIELDS: readonly { key: keyof EditionDates; label: string; hint: string }[] = [
   {
     key: 'registrationOpensAt',
@@ -136,27 +144,51 @@ function minutesText(m: number): string {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 8px;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--app-border);
+      align-items: start;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--ink-100);
     }
-    .editor-row:last-child {
+    .panel__head + .editor-row {
+      padding-top: 4px;
+    }
+    .editor-row:last-child,
+    .editor-row:has(+ .hint),
+    .editor-row:has(+ .form-grid) {
       border-bottom: 0;
+      padding-bottom: 0;
     }
     .editor-fields {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px;
+      gap: 14px 12px;
       align-items: center;
     }
     .editor-actions {
       display: flex;
       gap: 0;
     }
-    .hint {
-      font-size: 0.8rem;
-      color: var(--ion-color-medium);
-      margin: 4px 0 0;
+    .editor-fields--criterion {
+      grid-template-columns: minmax(0, 1fr) 96px;
+    }
+    .editor-fields ion-badge {
+      justify-self: start;
+    }
+    .program {
+      margin: 0 0 12px;
+    }
+    .program:has(+ .hint) {
+      margin: 0;
+    }
+    .na {
+      margin: 14px 0 4px;
+    }
+    @media (max-width: 640px) {
+      .editor-row--many {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .editor-row--many .editor-actions {
+        justify-content: flex-end;
+      }
     }
     .sum {
       font-variant-numeric: tabular-nums;
@@ -195,12 +227,12 @@ function minutesText(m: number): string {
             @case ('general') {
               <div class="panel">
                 <div class="section-title">Édition</div>
-                <ion-list lines="full">
+                <div class="form-grid">
                   <ion-item
                     ><ion-input label="Nom" labelPlacement="stacked" [(ngModel)]="d.name" [maxlength]="120"
                   /></ion-item>
                   <ion-item
-                    ><ion-input label="Année" labelPlacement="stacked" type="number" [(ngModel)]="d.year"
+                    ><ion-input label="Année" labelPlacement="stacked" type="number" min="0" [(ngModel)]="d.year"
                   /></ion-item>
                   <ion-item>
                     <ion-select label="Phase" labelPlacement="stacked" interface="popover" [(ngModel)]="d.phase">
@@ -209,7 +241,7 @@ function minutesText(m: number): string {
                       }
                     </ion-select>
                   </ion-item>
-                </ion-list>
+                </div>
                 <p class="hint">
                   La phase pilote ce que chacun peut faire : inscriptions et équipes en « Inscriptions ouvertes »,
                   rendez-vous et évaluations ensuite. Le changement est immédiat pour tous.
@@ -217,7 +249,7 @@ function minutesText(m: number): string {
               </div>
 
               <div class="panel">
-                <div class="row row--between">
+                <div class="panel__head">
                   <div class="section-title">Formations</div>
                   <ion-button size="small" fill="clear" (click)="addProgram(d)"
                     ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
@@ -237,7 +269,12 @@ function minutesText(m: number): string {
                       <ion-input fill="outline" label="Libellé" labelPlacement="stacked" [(ngModel)]="p.label" />
                     </div>
                     <div class="editor-actions">
-                      <ion-button fill="clear" color="danger" (click)="removeProgram(d, $index)" title="Retirer"
+                      <ion-button
+                        fill="clear"
+                        color="danger"
+                        (click)="removeProgram(d, $index)"
+                        title="Retirer"
+                        aria-label="Retirer"
                         ><ion-icon slot="icon-only" name="trash-outline"
                       /></ion-button>
                     </div>
@@ -251,20 +288,20 @@ function minutesText(m: number): string {
 
               <div class="panel">
                 <div class="section-title">Accès</div>
-                <ion-list lines="full">
+                <div class="form-grid">
                   <ion-item>
                     <ion-input
-                      label="Domaines e-mail autorisés (séparés par des virgules)"
+                      label="Domaines e-mail autorisés"
                       labelPlacement="stacked"
                       placeholder="sesame.com.tn"
                       [value]="d.allowedEmailDomains.join(', ')"
                       (ionInput)="setDomains(d, $event.detail.value)"
                     />
                   </ion-item>
-                </ion-list>
+                </div>
                 <p class="hint">
-                  Vide = tout domaine accepté à l’import. Seules les personnes de la liste de l’édition peuvent se
-                  connecter.
+                  Séparés par des virgules. Vide = tout domaine accepté à l’import. Seules les personnes de la liste de
+                  l’édition peuvent se connecter.
                 </p>
               </div>
             }
@@ -272,7 +309,7 @@ function minutesText(m: number): string {
             @case ('calendar') {
               <div class="panel">
                 <div class="section-title">Dates clés</div>
-                <ion-list lines="full">
+                <div class="form-grid">
                   @for (f of dateFields; track f.key) {
                     <ion-item>
                       <ion-input
@@ -282,19 +319,17 @@ function minutesText(m: number): string {
                         [value]="localDate(d.dates[f.key])"
                         (ionInput)="setDate(d, f.key, $event.detail.value)"
                         [clearInput]="true"
+                        [helperText]="f.hint || undefined"
                       />
                     </ion-item>
-                    @if (f.hint) {
-                      <p class="hint ion-padding-start">{{ f.hint }}</p>
-                    }
                   }
-                </ion-list>
+                </div>
               </div>
 
               <div class="panel">
                 <div class="section-title">Rendez-vous avec les experts</div>
-                <ion-list lines="full">
-                  <ion-item
+                <div class="form-grid">
+                  <ion-item class="field-toggle span"
                     ><ion-toggle [(ngModel)]="d.booking.enabled"
                       >Réservations ouvertes aux équipes</ion-toggle
                     ></ion-item
@@ -304,49 +339,57 @@ function minutesText(m: number): string {
                       label="Durée d’un créneau (minutes)"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.booking.slotMinutes"
                   /></ion-item>
                   <ion-item>
                     <ion-input
-                      label="Rendez-vous à venir max. par équipe (vide = illimité)"
+                      label="Rendez-vous à venir max. par équipe"
+                      helperText="Vide = illimité"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.booking.maxActivePerTeam"
                     />
                   </ion-item>
                   <ion-item>
                     <ion-input
-                      label="Délai minimum avant un créneau pour réserver (minutes)"
+                      label="Délai de réservation (minutes)"
+                      helperText="Temps minimum avant le début du créneau"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.booking.minLeadMinutes"
                     />
                   </ion-item>
                   <ion-item>
                     <ion-input
-                      label="Marge avec les autres activités de l’équipe (minutes)"
+                      label="Marge entre activités (minutes)"
+                      helperText="Entre le rendez-vous et les autres activités de l’équipe"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.booking.bufferMinutes"
                     />
                   </ion-item>
-                </ion-list>
+                </div>
               </div>
 
               <div class="panel">
                 <div class="section-title">Rappels sur le téléphone</div>
-                <ion-list lines="full">
+                <div class="form-grid">
                   <ion-item>
                     <ion-input
-                      label="Délais avant chaque activité, en minutes (séparés par des virgules)"
+                      label="Délais avant chaque activité (minutes)"
                       labelPlacement="stacked"
                       [value]="d.reminderOffsetsMinutes.join(', ')"
                       (ionInput)="setOffsets(d, $event.detail.value)"
                     />
                   </ion-item>
-                </ion-list>
+                </div>
                 <p class="hint">
-                  Actuellement : {{ offsetsText(d) }} avant. Exemple : 1440, 60 = la veille et une heure avant.
+                  Séparés par des virgules. Actuellement : {{ offsetsText(d) }} avant. Exemple : 1440, 60 = la veille et
+                  une heure avant.
                 </p>
               </div>
             }
@@ -360,6 +403,7 @@ function minutesText(m: number): string {
                     label="Minimum"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [(ngModel)]="d.teamRules.minSize"
                   />
                   <ion-input
@@ -367,6 +411,7 @@ function minutesText(m: number): string {
                     label="Maximum"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [(ngModel)]="d.teamRules.maxSize"
                   />
                 </div>
@@ -378,7 +423,12 @@ function minutesText(m: number): string {
                   @let rule = d.teamRules.composition[p.id];
                   <div class="editor-row">
                     <div>
-                      <strong>{{ p.id }}</strong> <span class="muted small">{{ p.label }}</span>
+                      <p class="program">
+                        <strong>{{ p.id }}</strong>
+                        @if (p.label !== p.id) {
+                          <span class="soft"> · {{ p.label }}</span>
+                        }
+                      </p>
                       @if (d.teamRules.isolatedPrograms.includes(p.id)) {
                         <p class="hint">
                           Équipes séparées ({{ d.teamRules.isolatedTeamSize.min }} à
@@ -391,6 +441,7 @@ function minutesText(m: number): string {
                             label="Min. par équipe"
                             labelPlacement="stacked"
                             type="number"
+                            min="0"
                             [(ngModel)]="d.teamRules.composition[p.id].min"
                           />
                           <ion-input
@@ -398,6 +449,7 @@ function minutesText(m: number): string {
                             label="Max. par équipe"
                             labelPlacement="stacked"
                             type="number"
+                            min="0"
                             [(ngModel)]="d.teamRules.composition[p.id].max"
                           />
                         </div>
@@ -433,6 +485,7 @@ function minutesText(m: number): string {
                     label="Taille minimum"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [(ngModel)]="d.teamRules.isolatedTeamSize.min"
                   />
                   <ion-input
@@ -440,6 +493,7 @@ function minutesText(m: number): string {
                     label="Taille maximum"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [(ngModel)]="d.teamRules.isolatedTeamSize.max"
                   />
                 </div>
@@ -447,7 +501,7 @@ function minutesText(m: number): string {
 
               <div class="panel">
                 <div class="section-title">Application des règles</div>
-                <ion-list lines="none">
+                <div class="form-grid">
                   <ion-item>
                     <ion-select
                       label="Quand une adhésion dépasse un maximum"
@@ -459,7 +513,7 @@ function minutesText(m: number): string {
                       <ion-select-option value="block">Refuser l’adhésion</ion-select-option>
                     </ion-select>
                   </ion-item>
-                </ion-list>
+                </div>
                 <p class="hint">Les minimums ne bloquent jamais : une équipe incomplète peut toujours recruter.</p>
               </div>
             }
@@ -473,6 +527,7 @@ function minutesText(m: number): string {
                     label="Semaine (%)"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [value]="pct(d.grading.weights.week)"
                     (ionInput)="setWeight(d, 'week', $event.detail.value)"
                   />
@@ -481,6 +536,7 @@ function minutesText(m: number): string {
                     label="Mini-jury (%)"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [value]="pct(d.grading.weights.jury)"
                     [readonly]="true"
                   />
@@ -489,6 +545,7 @@ function minutesText(m: number): string {
                     label="Individuel (%)"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [value]="pct(d.grading.weights.individual)"
                     (ionInput)="setWeight(d, 'individual', $event.detail.value)"
                   />
@@ -497,6 +554,7 @@ function minutesText(m: number): string {
                     label="Groupe (%)"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [value]="pct(d.grading.weights.group)"
                     [readonly]="true"
                   />
@@ -509,7 +567,7 @@ function minutesText(m: number): string {
               </div>
 
               <div class="panel">
-                <div class="row row--between">
+                <div class="panel__head">
                   <div class="section-title">Critères de groupe</div>
                   <ion-button size="small" fill="clear" (click)="addCriterion(d.grading.groupCriteria)"
                     ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
@@ -519,7 +577,7 @@ function minutesText(m: number): string {
               </div>
 
               <div class="panel">
-                <div class="row row--between">
+                <div class="panel__head">
                   <div class="section-title">Critères individuels</div>
                   <ion-button size="small" fill="clear" (click)="addCriterion(d.grading.individualCriteria)"
                     ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
@@ -532,12 +590,13 @@ function minutesText(m: number): string {
 
               <div class="panel">
                 <div class="section-title">Barème et règles</div>
-                <ion-list lines="full">
+                <div class="form-grid">
                   <ion-item
                     ><ion-input
                       label="Note maximale"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.grading.maxGrade"
                   /></ion-item>
                   <ion-item
@@ -573,11 +632,11 @@ function minutesText(m: number): string {
                       }
                     </ion-select>
                   </ion-item>
-                </ion-list>
+                </div>
               </div>
 
               <div class="panel">
-                <div class="row row--between">
+                <div class="panel__head">
                   <div class="section-title">Prix et bonus</div>
                   <ion-button size="small" fill="clear" (click)="addPrize(d)"
                     ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
@@ -591,6 +650,7 @@ function minutesText(m: number): string {
                         label="Rang"
                         labelPlacement="stacked"
                         type="number"
+                        min="0"
                         [(ngModel)]="p.rank"
                       />
                       <ion-input fill="outline" label="Libellé" labelPlacement="stacked" [(ngModel)]="p.label" />
@@ -599,6 +659,7 @@ function minutesText(m: number): string {
                         label="Bonus (points)"
                         labelPlacement="stacked"
                         type="number"
+                        min="0"
                         [(ngModel)]="p.bonus"
                       />
                     </div>
@@ -608,33 +669,35 @@ function minutesText(m: number): string {
                         color="danger"
                         (click)="removeAt(d.grading.prizes, $index)"
                         title="Retirer"
+                        aria-label="Retirer"
                         ><ion-icon slot="icon-only" name="trash-outline"
                       /></ion-button>
                     </div>
                   </div>
                 }
-                <ion-list lines="none">
+                <div class="form-grid">
                   <ion-item
                     ><ion-input
                       label="Nombre d’équipes finalistes"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [(ngModel)]="d.finalistsCount"
                   /></ion-item>
-                </ion-list>
+                </div>
               </div>
             }
 
             @case ('tracking') {
               <div class="panel">
-                <div class="row row--between">
+                <div class="panel__head">
                   <div class="section-title">Statuts de dépôt Moodle</div>
                   <ion-button size="small" fill="clear" (click)="addStatus(d)"
                     ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
                   >
                 </div>
                 @for (s of d.depositStatuses; track $index; let first = $first, last = $last) {
-                  <div class="editor-row">
+                  <div class="editor-row editor-row--many">
                     <div class="editor-fields">
                       <ion-input
                         fill="outline"
@@ -650,8 +713,8 @@ function minutesText(m: number): string {
                         interface="popover"
                         [(ngModel)]="s.color"
                       >
-                        @for (c of colors; track c) {
-                          <ion-select-option [value]="c">{{ c }}</ion-select-option>
+                        @for (c of colors; track c.value) {
+                          <ion-select-option [value]="c.value">{{ c.label }}</ion-select-option>
                         }
                       </ion-select>
                       <ion-badge [color]="s.color">{{ s.label || '—' }}</ion-badge>
@@ -662,6 +725,7 @@ function minutesText(m: number): string {
                         (click)="move(d.depositStatuses, $index, -1)"
                         [disabled]="first"
                         title="Monter"
+                        aria-label="Monter"
                         ><ion-icon slot="icon-only" name="arrow-up-outline"
                       /></ion-button>
                       <ion-button
@@ -669,6 +733,7 @@ function minutesText(m: number): string {
                         (click)="move(d.depositStatuses, $index, 1)"
                         [disabled]="last"
                         title="Descendre"
+                        aria-label="Descendre"
                         ><ion-icon slot="icon-only" name="arrow-down-outline"
                       /></ion-button>
                       <ion-button
@@ -676,6 +741,7 @@ function minutesText(m: number): string {
                         color="danger"
                         (click)="removeAt(d.depositStatuses, $index)"
                         title="Retirer"
+                        aria-label="Retirer"
                         ><ion-icon slot="icon-only" name="trash-outline"
                       /></ion-button>
                     </div>
@@ -685,17 +751,18 @@ function minutesText(m: number): string {
 
               <div class="panel">
                 <div class="section-title">Assiduité</div>
-                <ion-list lines="none">
+                <div class="form-grid">
                   <ion-item>
                     <ion-input
                       label="Seuil d’alerte (% de présence)"
                       labelPlacement="stacked"
                       type="number"
+                      min="0"
                       [value]="pct(d.attendanceAlertThreshold)"
                       (ionInput)="setThreshold(d, $event.detail.value)"
                     />
                   </ion-item>
-                </ion-list>
+                </div>
                 <p class="hint">Les étudiants sous ce taux sont signalés sur le tableau de bord.</p>
               </div>
             }
@@ -722,9 +789,9 @@ function minutesText(m: number): string {
 
         <ng-template #criteriaEditor let-list>
           @for (c of list; track $index; let first = $first, last = $last) {
-            <div class="editor-row">
+            <div class="editor-row editor-row--many">
               <div>
-                <div class="editor-fields">
+                <div class="editor-fields editor-fields--criterion">
                   <ion-input
                     fill="outline"
                     label="Libellé"
@@ -737,27 +804,45 @@ function minutesText(m: number): string {
                     label="Poids"
                     labelPlacement="stacked"
                     type="number"
+                    min="0"
                     [(ngModel)]="c.weight"
                   />
-                  <ion-toggle [(ngModel)]="c.optional">Peut être « non applicable »</ion-toggle>
                 </div>
                 <ion-input
                   fill="outline"
-                  label="Description (aide pour l’évaluateur)"
+                  label="Aide pour l’évaluateur"
                   labelPlacement="stacked"
                   [(ngModel)]="c.description"
                   class="ion-margin-top"
                 />
+                <ion-toggle class="na" labelPlacement="end" [(ngModel)]="c.optional"
+                  >Peut être « non applicable »</ion-toggle
+                >
                 <p class="hint">Identifiant : {{ c.id }} · {{ weightShare(list, c) | pct }} de la note</p>
               </div>
               <div class="editor-actions">
-                <ion-button fill="clear" (click)="move(list, $index, -1)" [disabled]="first" title="Monter"
+                <ion-button
+                  fill="clear"
+                  (click)="move(list, $index, -1)"
+                  [disabled]="first"
+                  title="Monter"
+                  aria-label="Monter"
                   ><ion-icon slot="icon-only" name="arrow-up-outline"
                 /></ion-button>
-                <ion-button fill="clear" (click)="move(list, $index, 1)" [disabled]="last" title="Descendre"
+                <ion-button
+                  fill="clear"
+                  (click)="move(list, $index, 1)"
+                  [disabled]="last"
+                  title="Descendre"
+                  aria-label="Descendre"
                   ><ion-icon slot="icon-only" name="arrow-down-outline"
                 /></ion-button>
-                <ion-button fill="clear" color="danger" (click)="removeAt(list, $index)" title="Retirer"
+                <ion-button
+                  fill="clear"
+                  color="danger"
+                  (click)="removeAt(list, $index)"
+                  title="Retirer"
+                  aria-label="Retirer"
                   ><ion-icon slot="icon-only" name="trash-outline"
                 /></ion-button>
               </div>
@@ -772,15 +857,15 @@ function minutesText(m: number): string {
     @if (draft()) {
       <ion-footer>
         <ion-toolbar>
-          <div class="row row--between ion-padding-horizontal">
-            <span class="small muted">
+          <div class="action-bar">
+            <span class="action-bar__info">
               @if (dirty()) {
                 Modifications non enregistrées
               } @else {
                 Aucune modification
               }
             </span>
-            <div class="row">
+            <div class="action-bar__buttons">
               <ion-button fill="clear" (click)="reset()" [disabled]="!dirty()"
                 ><ion-icon slot="start" name="arrow-undo-outline" />Annuler</ion-button
               >

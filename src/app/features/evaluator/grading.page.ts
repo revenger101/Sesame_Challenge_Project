@@ -24,6 +24,7 @@ import { toNumber } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 interface FormState {
   status: EvaluationStatus;
@@ -48,7 +49,7 @@ function cloneForm(ev: Evaluation): FormState {
 
 @Component({
   selector: 'app-grading',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -58,7 +59,7 @@ function cloneForm(ev: Evaluation): FormState {
         <ion-title>{{ ev()?.teamName || 'Évaluation' }}</ion-title>
         @if (ev(); as e) {
           <ion-buttons slot="end">
-            <ion-button [routerLink]="['/app/supervision', e.teamId]" title="Voir l’équipe"
+            <ion-button [routerLink]="['/app/supervision', e.teamId]" title="Voir l’équipe" aria-label="Voir l’équipe"
               ><ion-icon slot="icon-only" name="eye-outline"
             /></ion-button>
           </ion-buttons>
@@ -74,14 +75,14 @@ function cloneForm(ev: Evaluation): FormState {
         } @else if (ev(); as e) {
           <!-- Summary -->
           <div class="panel">
-            <div class="row row--between">
-              <h3 class="ion-no-margin">{{ e.stage | label: 'stage' }}</h3>
+            <div class="panel__head">
+              <h3>{{ e.stage | label: 'stage' }}</h3>
               <div class="row">
                 <ion-badge [color]="statusColors[form()?.status ?? e.status]">{{
                   form()?.status ?? e.status | label: 'evaluationStatus'
                 }}</ion-badge>
                 @if (e.locked) {
-                  <ion-badge color="dark"><ion-icon name="lock-closed-outline" /> Validée</ion-badge>
+                  <ion-badge color="primary">Validée et verrouillée</ion-badge>
                 }
               </div>
             </div>
@@ -90,8 +91,11 @@ function cloneForm(ev: Evaluation): FormState {
               Évaluateur :
               {{ e.evaluatorName || e.evaluatorEmail }}
             </p>
-            <p class="small">
-              <ion-icon [name]="doc()?.pendingWrites ? 'cloud-upload-outline' : 'cloud-done-outline'" />
+            <p class="small sync">
+              <ion-icon
+                aria-hidden="true"
+                [name]="doc()?.pendingWrites ? 'cloud-upload-outline' : 'cloud-done-outline'"
+              />
               {{ doc()?.pendingWrites ? 'Enregistré sur l’appareil, synchronisation en attente' : 'Synchronisé' }}
             </p>
             @if (e.locked && !correcting()) {
@@ -108,7 +112,7 @@ function cloneForm(ev: Evaluation): FormState {
 
           @if (form(); as f) {
             @if (canEdit()) {
-              <ion-item lines="none" class="panel">
+              <ion-item lines="none" class="field-toggle ion-no-margin">
                 <ion-toggle [checked]="f.status === 'team_absent'" (ionChange)="setTeamAbsent($event.detail.checked)"
                   >Équipe absente</ion-toggle
                 >
@@ -120,10 +124,10 @@ function cloneForm(ev: Evaluation): FormState {
               <div class="section-title">Critères de groupe ({{ weights().group * 100 }} %)</div>
               <div class="panel">
                 @for (c of groupCriteria(); track c.id) {
-                  <div class="row row--between ion-padding-vertical" style="border-bottom: 1px solid var(--app-border)">
-                    <div style="flex: 1; min-width: 180px">
+                  <div class="criterion">
+                    <div class="criterion__text">
                       {{ c.label }}
-                      <span class="muted small">(coef. {{ c.weight }})</span>
+                      <small>Coef. {{ c.weight }}{{ c.description ? ' · ' + c.description : '' }}</small>
                     </div>
                     @if (c.optional && canEdit()) {
                       <ion-checkbox
@@ -142,15 +146,16 @@ function cloneForm(ev: Evaluation): FormState {
                         [min]="0"
                         [max]="maxGrade()"
                         step="0.25"
-                        [placeholder]="'/ ' + maxGrade()"
+                        [attr.aria-label]="c.label"
                         [value]="f.group[c.id] ?? ''"
                         [readonly]="!canEdit()"
                         (ionInput)="setGroup(c.id, $event.detail.value)"
-                      />
+                        ><span slot="end" class="unit">/ {{ maxGrade() }}</span></ion-input
+                      >
                     }
                   </div>
                 }
-                <p class="small">
+                <p class="subtotal">
                   Note de groupe : <strong>{{ groupScore() | grade }}</strong> / {{ maxGrade() }}
                 </p>
               </div>
@@ -159,25 +164,31 @@ function cloneForm(ev: Evaluation): FormState {
               <div class="section-title">Critères individuels ({{ weights().individual * 100 }} %)</div>
               @for (m of members(); track m.email) {
                 <div class="panel">
-                  <div class="row row--between">
-                    <strong>{{ m.name }}</strong>
-                    <span class="muted small">{{ m.program || '' }}</span>
+                  <div class="panel__head">
+                    <div class="who">
+                      <app-avatar [name]="m.name" />
+                      <div class="who__text">
+                        <div class="who__name">{{ m.name }}</div>
+                        <div class="muted small">{{ m.program || '—' }}</div>
+                      </div>
+                    </div>
+                    @if (canEdit()) {
+                      <ion-checkbox
+                        [checked]="f.individual[m.email]?.absent"
+                        (ionChange)="setAbsent(m.email, $event.detail.checked)"
+                        labelPlacement="end"
+                        >Absent</ion-checkbox
+                      >
+                    } @else if (f.individual[m.email]?.absent) {
+                      <ion-badge color="danger">Absent</ion-badge>
+                    }
                   </div>
-                  @if (canEdit()) {
-                    <ion-checkbox
-                      [checked]="f.individual[m.email]?.absent"
-                      (ionChange)="setAbsent(m.email, $event.detail.checked)"
-                      labelPlacement="end"
-                      >Absent(e)</ion-checkbox
-                    >
-                  } @else if (f.individual[m.email]?.absent) {
-                    <ion-badge color="danger">Absent(e)</ion-badge>
-                  }
                   @if (!f.individual[m.email]?.absent) {
                     @for (c of individualCriteria(); track c.id) {
-                      <div class="row row--between ion-padding-vertical">
-                        <div style="flex: 1; min-width: 180px">
-                          {{ c.label }} <span class="muted small">(coef. {{ c.weight }})</span>
+                      <div class="criterion">
+                        <div class="criterion__text">
+                          {{ c.label }}
+                          <small>Coef. {{ c.weight }}{{ c.description ? ' · ' + c.description : '' }}</small>
                         </div>
                         <ion-input
                           class="score-input"
@@ -187,14 +198,15 @@ function cloneForm(ev: Evaluation): FormState {
                           [min]="0"
                           [max]="maxGrade()"
                           step="0.25"
-                          [placeholder]="'/ ' + maxGrade()"
+                          [attr.aria-label]="c.label + ' — ' + m.name"
                           [value]="f.individual[m.email]?.criteria?.[c.id] ?? ''"
                           [readonly]="!canEdit()"
                           (ionInput)="setIndividual(m.email, c.id, $event.detail.value)"
-                        />
+                          ><span slot="end" class="unit">/ {{ maxGrade() }}</span></ion-input
+                        >
                       </div>
                     }
-                    <p class="small ion-no-margin">
+                    <p class="subtotal">
                       Individuel : <strong>{{ preview()[m.email]?.individual | grade }}</strong> · Note de l’étape :
                       <strong>{{ preview()[m.email]?.stage | grade }}</strong> / {{ maxGrade() }}
                     </p>
@@ -211,46 +223,11 @@ function cloneForm(ev: Evaluation): FormState {
                     <li>{{ i }}</li>
                   }
                   @if (issues().length > 8) {
-                    <li>… et {{ issues().length - 8 }} autre(s)</li>
+                    <li>… et {{ issues().length - 8 | counted: 'autre' }}</li>
                   }
                 </ul>
               </div>
             }
-
-            <!-- Actions -->
-            <div class="form-actions">
-              @if (session.isStaff() && !session.readOnly()) {
-                <ion-select
-                  class="pill"
-                  interface="popover"
-                  label="Statut"
-                  [value]="f.status"
-                  (ionChange)="staffStatus($event.detail.value)"
-                  [disabled]="e.locked && !correcting()"
-                >
-                  @for (s of statuses; track s) {
-                    <ion-select-option [value]="s">{{ s | label: 'evaluationStatus' }}</ion-select-option>
-                  }
-                </ion-select>
-                @if (e.locked && !correcting()) {
-                  <ion-button fill="outline" (click)="correcting.set(true)"
-                    ><ion-icon slot="start" name="create-outline" />Corriger</ion-button
-                  >
-                  <ion-button fill="outline" color="warning" (click)="reopen()"
-                    ><ion-icon slot="start" name="lock-open-outline" />Rouvrir</ion-button
-                  >
-                }
-                @if (correcting()) {
-                  <ion-button fill="clear" (click)="cancelCorrection()">Annuler</ion-button>
-                  <ion-button color="warning" (click)="saveCorrection()">Enregistrer la correction</ion-button>
-                }
-              }
-              @if (!e.locked && canEdit()) {
-                <ion-button (click)="validate()" [disabled]="issues().length > 0 || f.status === 'evaluator_absent'">
-                  <ion-icon slot="start" name="lock-closed-outline" />Valider et verrouiller
-                </ion-button>
-              }
-            </div>
           }
 
           <!-- Private notes -->
@@ -290,7 +267,7 @@ function cloneForm(ev: Evaluation): FormState {
               </div>
               @for (a of myAdvice(); track a.id) {
                 <div class="callout callout--info">
-                  <p class="ion-no-margin" style="white-space: pre-line">{{ a.text }}</p>
+                  <p class="prewrap ion-no-margin">{{ a.text }}</p>
                   <div class="row row--between">
                     <span class="muted small">{{ a.at | frDate }}</span>
                     <ion-button size="small" fill="clear" color="danger" (click)="deleteAdvice(a.id)"
@@ -309,6 +286,62 @@ function cloneForm(ev: Evaluation): FormState {
         }
       </div>
     </ion-content>
+
+    @if (ev(); as e) {
+      @if (form(); as f) {
+        @if (canEdit() || (session.isStaff() && !session.readOnly())) {
+          <ion-footer>
+            <ion-toolbar>
+              <div class="action-bar">
+                <div class="action-bar__info">
+                  @if (f.status === 'team_absent' || f.status === 'evaluator_absent') {
+                    {{ f.status | label: 'evaluationStatus' }}
+                  } @else {
+                    <strong>{{ progress().filled }} / {{ progress().total }}</strong> notes saisies
+                  }
+                </div>
+                <div class="action-bar__buttons">
+                  @if (session.isStaff() && !session.readOnly()) {
+                    <ion-select
+                      class="pill"
+                      interface="popover"
+                      label="Statut"
+                      [value]="f.status"
+                      (ionChange)="staffStatus($event.detail.value)"
+                      [disabled]="e.locked && !correcting()"
+                    >
+                      @for (s of statuses; track s) {
+                        <ion-select-option [value]="s">{{ s | label: 'evaluationStatus' }}</ion-select-option>
+                      }
+                    </ion-select>
+                    @if (e.locked && !correcting()) {
+                      <ion-button fill="outline" (click)="correcting.set(true)"
+                        ><ion-icon slot="start" name="create-outline" />Corriger</ion-button
+                      >
+                      <ion-button fill="outline" color="warning" (click)="reopen()"
+                        ><ion-icon slot="start" name="lock-open-outline" />Rouvrir</ion-button
+                      >
+                    }
+                    @if (correcting()) {
+                      <ion-button fill="clear" (click)="cancelCorrection()">Annuler</ion-button>
+                      <ion-button color="warning" (click)="saveCorrection()">Enregistrer la correction</ion-button>
+                    }
+                  }
+                  @if (!e.locked && canEdit()) {
+                    <ion-button
+                      (click)="validate()"
+                      [disabled]="issues().length > 0 || f.status === 'evaluator_absent'"
+                    >
+                      <ion-icon slot="start" name="lock-closed-outline" />Valider et verrouiller
+                    </ion-button>
+                  }
+                </div>
+              </div>
+            </ion-toolbar>
+          </ion-footer>
+        }
+      }
+    }
   `,
 })
 export class GradingPage implements OnDestroy {
@@ -402,6 +435,24 @@ export class GradingPage implements OnDestroy {
   protected readonly groupScore = computed(() => {
     const f = this.form();
     return f ? weightedScore(f.group, this.groupCriteria()) : null;
+  });
+
+  /** Scores entered so far; "not applicable" counts as entered, absent students are left out. */
+  protected readonly progress = computed(() => {
+    const f = this.form();
+    let filled = 0;
+    let total = 0;
+    if (!f) return { filled, total };
+    const add = (scores: ScoreMap, criteria: readonly Criterion[]) => {
+      for (const c of criteria) {
+        const score = scores[c.id];
+        total += 1;
+        if (score !== undefined && (score !== null || c.optional)) filled += 1;
+      }
+    };
+    add(f.group, this.groupCriteria());
+    for (const s of Object.values(f.individual)) if (!s.absent) add(s.criteria, this.individualCriteria());
+    return { filled, total };
   });
 
   protected readonly preview = computed(() => {

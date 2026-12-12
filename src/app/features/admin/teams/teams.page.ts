@@ -8,11 +8,13 @@ import { compositionIssueLabel } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { checkComposition, type CompositionReport } from '../../../domain/composition';
-import { fullName, type Team } from '../../../domain/models';
+import { fullName, type DepositStatusDef, type Team } from '../../../domain/models';
+import { counted } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI } from '../../../shared/ui';
 
 type ComplianceFilter = 'all' | 'compliant' | 'incomplete' | 'nonCompliant' | 'noSupervisor' | 'noSheet';
 
@@ -25,22 +27,33 @@ interface TeamRow {
 
 @Component({
   selector: 'app-teams-admin',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Équipes</ion-title>
         <ion-buttons slot="end">
-          <ion-button routerLink="/app/admin/teams/auto" [disabled]="session.readOnly()"
-            ><ion-icon slot="start" name="shuffle-outline" />Affectation auto</ion-button
+          <ion-button
+            routerLink="/app/admin/teams/auto"
+            [disabled]="session.readOnly()"
+            title="Affectation automatique"
+            aria-label="Affectation automatique"
+            ><ion-icon slot="start" name="shuffle-outline" /><span class="btn-label">Affectation auto</span></ion-button
           >
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
-          <ion-button (click)="create()" [disabled]="session.readOnly()" title="Créer une équipe"
-            ><ion-icon slot="icon-only" name="add-outline"
-          /></ion-button>
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="create()"
+            [disabled]="session.readOnly()"
+            title="Créer une équipe"
+            aria-label="Créer une équipe"
+            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Créer</span></ion-button
+          >
         </ion-buttons>
       </ion-toolbar>
       <app-status-banner />
@@ -68,13 +81,16 @@ interface TeamRow {
             <ion-select-option value="noSupervisor">Sans encadrant</ion-select-option>
             <ion-select-option value="noSheet">Fiche incomplète</ion-select-option>
           </ion-select>
-          <span class="filters__count"
-            >{{ filtered().length }} / {{ rows().length }} équipe(s) · {{ studentsWithoutTeam() }} étudiant(s) sans
-            équipe</span
-          >
           <ion-button size="small" fill="outline" (click)="balanceSupervisors()" [disabled]="session.readOnly()">
             <ion-icon slot="start" name="color-wand-outline" />Répartir les encadrants
           </ion-button>
+          <span class="filters__count"
+            >{{ filtered().length === rows().length ? '' : filtered().length + ' / '
+            }}{{ rows().length | counted: 'équipe' }}
+            @if (studentsWithoutTeam(); as n) {
+              · {{ n | counted: 'étudiant' }} sans équipe
+            }
+          </span>
         </div>
 
         @if (teams() === undefined) {
@@ -82,15 +98,14 @@ interface TeamRow {
         } @else if (filtered().length === 0) {
           <div class="empty">
             <ion-icon name="people-outline" />
-            Aucune équipe.
+            {{ rows().length ? 'Aucune équipe ne correspond à ces filtres.' : 'Aucune équipe pour le moment.' }}
           </div>
         } @else {
           <div class="table-wrap">
-            <table class="data">
+            <table class="data data--cards">
               <thead>
                 <tr>
                   <th>Équipe</th>
-                  <th class="num">Membres</th>
                   <th>Composition</th>
                   <th>Conformité</th>
                   <th>Encadrant</th>
@@ -102,26 +117,49 @@ interface TeamRow {
                 @for (r of filtered(); track r.team.id) {
                   <tr class="clickable" tabindex="0" (click)="open(r.team)" (keydown.enter)="open(r.team)">
                     <td>
-                      {{ r.team.name }}
-                      @if (r.team.finalist) {
-                        <ion-badge color="tertiary">finaliste</ion-badge>
-                      }
-                      @if (r.team.prizeRank) {
-                        <ion-badge color="warning">prix {{ r.team.prizeRank }}</ion-badge>
-                      }
+                      <div class="who">
+                        <app-avatar [name]="r.team.name" [team]="true" />
+                        <div class="who__text">
+                          <span class="who__name">{{ r.team.name }}</span>
+                          @if (r.team.finalist) {
+                            <ion-badge color="tertiary">Finaliste</ion-badge>
+                          }
+                          @if (r.team.prizeRank) {
+                            <ion-badge color="warning">Prix {{ r.team.prizeRank }}</ion-badge>
+                          }
+                          <div class="small muted">{{ r.team.memberEmails.length | counted: 'membre' }}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td class="num">{{ r.team.memberEmails.length }}</td>
-                    <td>{{ r.composition }}</td>
-                    <td [title]="issuesText(r.report)">
+                    <td data-label="Composition" [class.td-empty]="!r.composition">{{ r.composition || '—' }}</td>
+                    <td data-label="Conformité" [title]="issuesText(r.report)">
                       <ion-badge
                         [color]="r.report.compliant ? 'success' : r.report.incompleteOnly ? 'warning' : 'danger'"
                       >
                         {{ r.report.compliant ? 'Conforme' : r.report.incompleteOnly ? 'Incomplète' : 'Non conforme' }}
                       </ion-badge>
                     </td>
-                    <td>{{ r.team.supervisorName || '—' }}</td>
-                    <td>{{ depositLabel(r.team.depositStatus) }}</td>
-                    <td>{{ r.sheetComplete ? 'Complète' : 'Incomplète' }}</td>
+                    <td data-label="Encadrant">
+                      @if (r.team.supervisorName) {
+                        {{ r.team.supervisorName }}
+                      } @else {
+                        <span class="soft">À affecter</span>
+                      }
+                    </td>
+                    <td data-label="Dépôt">
+                      @if (deposit(r.team.depositStatus); as d) {
+                        <ion-badge [color]="d.color">{{ d.label }}</ion-badge>
+                      } @else {
+                        <span class="soft">—</span>
+                      }
+                    </td>
+                    <td data-label="Fiche projet">
+                      @if (r.sheetComplete) {
+                        Complète
+                      } @else {
+                        <ion-badge color="warning">Incomplète</ion-badge>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -211,9 +249,10 @@ export class TeamsAdminPage {
     return report.issues.map(compositionIssueLabel).join(' · ');
   }
 
-  protected depositLabel(id: string | null): string {
+  /** A team without a status is at the first one of the list. */
+  protected deposit(id: string | null): DepositStatusDef | null {
     const statuses = this.session.edition()?.depositStatuses ?? [];
-    return statuses.find((s) => s.id === (id ?? statuses[0]?.id))?.label ?? '—';
+    return statuses.find((s) => s.id === (id ?? statuses[0]?.id)) ?? null;
   }
 
   protected open(team: Team): void {
@@ -252,8 +291,8 @@ export class TeamsAdminPage {
       return { team, supervisor: pick };
     });
     const ok = await this.ui.confirm({
-      header: `Affecter ${plan.length} équipe(s) ?`,
-      message: `Répartition équilibrée entre ${supervisors.length} encadrant(s). Les équipes déjà encadrées ne changent pas.`,
+      header: `Affecter ${counted(plan.length, 'équipe')} ?`,
+      message: `Répartition équilibrée entre ${counted(supervisors.length, 'encadrant')}. Les équipes déjà encadrées ne changent pas.`,
       confirmText: 'Affecter',
     });
     if (!ok) return;
@@ -282,7 +321,7 @@ export class TeamsAdminPage {
       Problèmes: this.issuesText(r.report),
       Encadrant: r.team.supervisorName ?? '',
       'E-mail encadrant': r.team.supervisorEmail ?? '',
-      Dépôt: this.depositLabel(r.team.depositStatus),
+      Dépôt: this.deposit(r.team.depositStatus)?.label ?? '—',
       'Titre du projet': r.team.sheet.title,
       Besoin: r.team.sheet.need,
       Solution: r.team.sheet.solution,

@@ -53,6 +53,41 @@ export const EVALUATION_STATUS_COLORS: Record<EvaluationStatus, string> = {
   evaluator_absent: 'tertiary',
 };
 
+/** Actions of the audit log; an action without a label is shown by its code. */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'edition.create': 'Édition créée',
+  'edition.update': 'Paramètres modifiés',
+  'edition.phase': 'Phase changée',
+  'edition.booking': 'Réservations ouvertes ou fermées',
+  'edition.archive': 'Édition archivée',
+  'edition.unarchive': 'Édition désarchivée',
+  'roster.create': 'Personne ajoutée',
+  'roster.roles': 'Rôles modifiés',
+  'roster.delete': 'Personne retirée',
+  'roster.import': 'Liste importée',
+  'team.create': 'Équipe créée',
+  'team.update': 'Équipe modifiée',
+  'team.delete': 'Équipe supprimée',
+  'team.autoAssign': 'Affectation automatique',
+  'team.member.add': 'Membre ajouté',
+  'team.member.move': 'Membre changé d’équipe',
+  'team.member.remove': 'Membre retiré',
+  'workshop.create': 'Atelier créé',
+  'workshop.update': 'Atelier modifié',
+  'workshop.delete': 'Atelier supprimé',
+  'booking.move': 'Rendez-vous déplacé',
+  'booking.cancel': 'Rendez-vous annulé',
+  'evaluation.assign': 'Évaluateurs affectés',
+  'evaluation.unassign': 'Évaluateur retiré',
+  'evaluation.schedule': 'Évaluation replanifiée',
+  'evaluation.status': 'Statut d’évaluation changé',
+  'evaluation.correct': 'Notes corrigées',
+  'evaluation.reopen': 'Évaluation rouverte',
+  'evaluation.syncMembers': 'Membres mis à jour dans une évaluation',
+  'results.publish': 'Résultats publiés',
+  'notification.broadcast': 'Message diffusé',
+};
+
 export const STAGE_LABELS: Record<EvaluationStage, string> = {
   week: 'Évaluation de la semaine',
   jury: 'Mini-jury final',

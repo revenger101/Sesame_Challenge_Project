@@ -1,0 +1,1377 @@
+/*
+ * Page patterns (UI phase 6): headings, list rows, people and time tiles,
+ * counts, forms, tables that become cards on phones, home page.
+ * Loaded after the components; markup in shared/ui.ts where it repeats.
+ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Text ────────────────────────────────────────────────────────────────── */
+
+.page p,
+.page li,
+.page dd,
+ion-modal p,
+ion-modal li {
+  line-height: 1.5;
+}
+
+.prewrap {
+  white-space: pre-line;
+}
+
+.break {
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+
+/* Last paragraph of a card: the card padding is the bottom space. */
+.panel > p:last-child,
+.panel > .form-actions:last-child {
+  margin-bottom: 0;
+}
+
+/* ── Headings ────────────────────────────────────────────────────────────── */
+
+/* On the page background: a quiet group label, its space coming from .stack. */
+.stack > .section-title {
+  margin: 12px 2px -6px;
+}
+
+.stack > .section-title:first-child {
+  margin-top: 0;
+}
+
+.page > .section-title:first-child {
+  margin-top: 0;
+}
+
+/* Inside a card: the card's heading. */
+.panel .section-title,
+.panel > h2,
+.panel > h3 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--ink-900);
+}
+
+.panel > .section-title:not(:first-child) {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ink-100);
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 32px;
+  margin-bottom: 14px;
+
+  .section-title,
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 1.02rem;
+  }
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+/* Day heading with an action on the right. */
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin: 8px 0;
+
+  .section-title {
+    margin: 0 2px;
+  }
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+/* ── Primary action of a page, in its toolbar ────────────────────────────── */
+
+ion-toolbar ion-buttons ion-button.act {
+  --background: var(--navy-600);
+  --background-hover: var(--navy-700);
+  --background-hover-opacity: 1;
+  --color: #ffffff;
+  --border-radius: 10px;
+  --padding-start: 14px;
+  --padding-end: 16px;
+  height: 38px;
+  margin-inline: 6px 4px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* The button's own toolbar styles win over the variables above. */
+ion-button.act::part(native) {
+  border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  /* Icon only: the page title needs the room. The button keeps its aria-label. */
+  ion-toolbar ion-button .btn-label {
+    display: none;
+  }
+
+  ion-toolbar ion-button:has(.btn-label) ion-icon {
+    margin: 0;
+    font-size: 1.5em;
+  }
+
+  ion-toolbar ion-buttons ion-button.act {
+    --padding-start: 10px;
+    --padding-end: 10px;
+    margin-inline: 4px 2px;
+  }
+
+  ion-toolbar ion-buttons ion-button.act ion-icon {
+    font-size: 1.3em;
+  }
+
+  /* Material leaves 48px between the menu button and the title. */
+  ion-toolbar ion-title {
+    padding-inline: 8px;
+  }
+}
+
+/* ── Initials ────────────────────────────────────────────────────────────── */
+
+.initials {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--navy-100);
+  color: var(--navy-700);
+}
+
+.initials::before {
+  content: attr(data-initials);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.initials--team {
+  border-radius: 11px;
+}
+
+.initials[data-tint='1'] {
+  background: var(--teal-100);
+  color: var(--teal-800);
+}
+
+.initials[data-tint='2'] {
+  background: #e6e0f7;
+  color: #4a3896;
+}
+
+.initials[data-tint='3'] {
+  background: var(--ink-200);
+  color: var(--ink-700);
+}
+
+/* A person or a team in a table cell or a list: initials, name, detail. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.who__text {
+  min-width: 0;
+}
+
+.who__name {
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+a.who__name {
+  text-decoration: none;
+}
+
+a.who__name:hover {
+  color: var(--navy-600);
+  text-decoration: underline;
+}
+
+table.data .initials {
+  width: 34px;
+  height: 34px;
+}
+
+table.data .initials--team {
+  border-radius: 10px;
+}
+
+/* ── Date and time tiles ─────────────────────────────────────────────────── */
+
+.date-tile,
+.time-tile {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border-radius: 12px;
+  background: var(--navy-50);
+  color: var(--navy-700);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.date-tile {
+  width: 54px;
+  padding: 6px 0 7px;
+
+  b {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1.15;
+  }
+
+  small {
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+}
+
+.time-tile {
+  width: 62px;
+  padding: 7px 0;
+
+  b {
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+
+  small {
+    font-size: 0.76rem;
+    line-height: 1.3;
+    color: var(--ink-600);
+  }
+}
+
+.time-tile--on {
+  background: var(--navy-600);
+  color: #ffffff;
+
+  small {
+    color: #d5e0f5;
+  }
+}
+
+/* ── Counts ──────────────────────────────────────────────────────────────── */
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.stats__item {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 18px;
+  font-size: 0.86rem;
+  color: var(--ink-600);
+  /* Separators that survive wrapping: the first column's line is clipped. */
+  box-shadow:
+    -1px 0 0 var(--ink-100),
+    0 -1px 0 var(--ink-100);
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.stats__item[data-tone='success'] strong {
+  color: var(--status-success);
+}
+
+.stats__item[data-tone='warning'] strong {
+  color: var(--status-warning);
+}
+
+.stats__item[data-tone='danger'] strong {
+  color: var(--status-danger);
+}
+
+.panel .stats {
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stats__item {
+    padding: 10px 14px;
+  }
+
+  .stats__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ── List rows ───────────────────────────────────────────────────────────── */
+
+ion-list.panel.list-md {
+  padding: 0;
+}
+
+ion-list.panel > ion-item {
+  --padding-start: 18px;
+  --inner-padding-end: 14px;
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+}
+
+ion-item ion-label.sc-ion-label-md-h h2,
+ion-item ion-label.sc-ion-label-md-h h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+  color: var(--ink-900);
+}
+
+ion-item ion-label.sc-ion-label-md-h p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+
+ion-item ion-label p.row-text {
+  margin-top: 2px;
+  color: var(--ink-700);
+}
+
+@media (max-width: 640px) {
+  ion-item ion-label.sc-ion-label-md-h p.break {
+    font-size: 0.82rem;
+  }
+}
+
+/* Leading visual of a row. */
+ion-item > :is(.initials, .date-tile, .time-tile)[slot='start'] {
+  margin: 8px 14px 8px 0;
+}
+
+ion-list.panel > ion-item > ion-icon[slot='start'],
+.row-icon {
+  flex: none;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 9px;
+  margin: 8px 14px 8px 0;
+  font-size: 20px;
+  border-radius: 12px;
+  color: var(--navy-600);
+  background: var(--navy-50);
+}
+
+ion-list.panel > ion-item > ion-icon.row-icon--warning {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+ion-list.panel > ion-item > ion-icon.row-icon--read {
+  color: var(--ink-500);
+  background: var(--ink-100);
+}
+
+/*
+ * Text on the left, badges and buttons on the right. When both do not fit,
+ * the second block goes under the first instead of crushing it.
+ */
+.item-flex {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 0;
+}
+
+.item-flex > ion-label {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+
+.item-flex__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-flex__side ion-button {
+  margin: 0;
+}
+
+/* Icon buttons of a row: full touch target, quiet until hovered. */
+ion-item ion-button.icon-btn,
+table.data ion-button.icon-btn {
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 10px;
+  --background-hover: var(--navy-100);
+  --background-hover-opacity: 1;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+ion-item ion-button.icon-btn[color='danger'],
+table.data ion-button.icon-btn[color='danger'] {
+  --background-hover: var(--status-danger-bg);
+}
+
+ion-item ion-button.icon-btn ion-icon,
+table.data ion-button.icon-btn ion-icon {
+  font-size: 20px;
+}
+
+/* A list inside a card spans the card: no second indent. */
+.panel ion-list:not(.panel) > ion-item:not(:has(ion-input, ion-select, ion-textarea)),
+.panel > ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+.panel ion-list.list-md:not(.panel) {
+  padding: 0;
+}
+
+/* ── Chips that are buttons or links: filters, evaluators, teams ─────────── */
+
+.chip-btn {
+  --chip: var(--ink-700);
+  --chip-bg: var(--app-surface);
+  --chip-line: var(--ink-300);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 13px;
+  border: 1px solid var(--chip-line);
+  border-radius: var(--radius-pill);
+  background: var(--chip-bg);
+  color: var(--chip);
+  font: 500 0.84rem/1.3 var(--font-ui);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ion-icon {
+    flex: none;
+    font-size: 14px;
+  }
+}
+
+.chip-btn:hover {
+  border-color: var(--chip);
+  color: var(--chip);
+}
+
+.chip-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.chip-btn[data-color='primary'] {
+  --chip: var(--navy-600);
+  --chip-line: var(--navy-200);
+}
+
+.chip-btn[data-color='success'] {
+  --chip: var(--status-success);
+  --chip-line: var(--status-success-line);
+}
+
+.chip-btn[data-color='warning'] {
+  --chip: var(--status-warning);
+  --chip-line: var(--status-warning-line);
+}
+
+.chip-btn[data-color='danger'] {
+  --chip: var(--status-danger);
+  --chip-line: var(--status-danger-line);
+}
+
+.chip-btn[data-color='tertiary'] {
+  --chip: var(--ion-color-tertiary);
+  --chip-line: #cfc6ee;
+}
+
+/* Filter switched on. */
+.chip-btn[aria-pressed='true'] {
+  background: var(--chip);
+  border-color: var(--chip);
+  color: #ffffff;
+}
+
+/* Inside a table the colour is the status: tinted, not outlined. */
+table.data .chip-btn[data-color='success'] {
+  --chip-bg: var(--status-success-bg);
+}
+
+table.data .chip-btn[data-color='warning'] {
+  --chip-bg: var(--status-warning-bg);
+}
+
+table.data .chip-btn[data-color='danger'] {
+  --chip-bg: var(--status-danger-bg);
+}
+
+table.data .chip-btn[data-color='medium'] {
+  --chip-bg: var(--ink-100);
+  --chip-line: var(--ink-200);
+}
+
+/* ── Choice group (attendance) ───────────────────────────────────────────── */
+
+.choice {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 11px;
+  background: var(--ink-100);
+}
+
+.choice ion-button.choice__btn {
+  --border-radius: 8px;
+  --padding-start: 11px;
+  --padding-end: 11px;
+  --box-shadow: none;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.choice ion-button.choice__btn:not(.choice__btn--on) {
+  --background-hover: #ffffff;
+  --background-hover-opacity: 1;
+  --color: var(--ink-600);
+}
+
+@media (max-width: 640px) {
+  .choice {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+
+  .choice ion-button.choice__btn {
+    --padding-start: 2px;
+    --padding-end: 2px;
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .item-flex__side:has(> .choice) {
+    flex: 1 1 100%;
+  }
+}
+
+/* ── Definition lists ────────────────────────────────────────────────────── */
+
+.deflist {
+  margin: 0;
+
+  dt {
+    margin-bottom: 2px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--app-text-muted);
+  }
+
+  dd {
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+    color: var(--ink-900);
+  }
+
+  dd:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* ── Forms ───────────────────────────────────────────────────────────────── */
+
+/* Long labels wrap instead of ending in "…". */
+ion-toggle::part(label),
+ion-checkbox::part(label) {
+  white-space: normal;
+  line-height: 1.4;
+}
+
+/* Two columns when there is room; .span fields keep the full width. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  column-gap: 12px;
+}
+
+.form-grid > .span {
+  grid-column: 1 / -1;
+}
+
+/* Dialogs: two columns, never three. */
+@media (min-width: 641px) {
+  ion-modal .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hint + .callout {
+  margin-top: 12px;
+}
+
+/* A toggle on its own line of a form: boxed like the fields around it. */
+ion-item.md.field-toggle {
+  --background: var(--app-surface);
+  --border-color: var(--app-border);
+  --border-style: solid;
+  --border-width: 1px;
+  --border-radius: 10px;
+  --inner-border-width: 0;
+  --padding-start: 14px !important;
+  --inner-padding-end: 14px !important;
+  --min-height: 52px;
+  margin: 0 0 12px;
+}
+
+/* Options to tick: tiles, tinted when ticked. */
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.check-grid ion-item.md {
+  --background: var(--app-surface);
+  --border-color: var(--app-border);
+  --border-style: solid;
+  --border-width: 1px;
+  --border-radius: 10px;
+  --inner-border-width: 0;
+  --padding-start: 14px !important;
+  --inner-padding-end: 14px !important;
+  --min-height: 48px;
+}
+
+.check-grid ion-item.md:has(.checkbox-checked) {
+  --background: var(--navy-50);
+  --border-color: var(--navy-300);
+}
+
+.field-label {
+  margin: 4px 2px 8px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-600);
+}
+
+/* A counter inside a field box keeps clear of its border. */
+ion-item ion-input .input-bottom.sc-ion-input-md,
+ion-item ion-textarea .textarea-bottom.sc-ion-textarea-md {
+  padding: 2px 0 8px;
+  border-top: 0;
+}
+
+/* File picker: the native input covers the whole drop area. */
+.dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 28px 20px;
+  border: 1.5px dashed var(--ink-400);
+  border-radius: var(--radius-md);
+  background: var(--ink-50);
+  text-align: center;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  ion-icon {
+    margin-bottom: 6px;
+    font-size: 30px;
+    color: var(--navy-600);
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+    color: var(--navy-600);
+  }
+
+  small {
+    font-size: 0.84rem;
+    color: var(--app-text-muted);
+  }
+}
+
+.dropzone:hover,
+.dropzone--over {
+  border-color: var(--navy-600);
+  background: var(--navy-50);
+}
+
+.dropzone:has(input:focus-visible) {
+  border-color: var(--navy-600);
+  box-shadow: var(--focus-ring);
+}
+
+.dropzone:has(input:disabled) {
+  opacity: 0.6;
+
+  input {
+    cursor: not-allowed;
+  }
+}
+
+/* Bar of actions fixed under the content (settings, attendance, grading). */
+ion-footer ion-toolbar {
+  --min-height: 62px;
+}
+
+ion-footer.md::before {
+  display: none;
+}
+
+ion-footer {
+  border-top: 1px solid var(--app-border);
+  box-shadow: 0 -4px 16px rgba(0, 39, 106, 0.05);
+}
+
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 12px;
+}
+
+.action-bar--wide {
+  max-width: var(--app-page-max-width);
+}
+
+.action-bar__info {
+  flex: 1 1 96px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--app-text-muted);
+
+  strong {
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.action-bar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+/* ── Segments on phones: start at the first tab when they overflow ───────── */
+
+ion-toolbar > ion-segment {
+  justify-content: start;
+}
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+
+table.data ion-badge {
+  vertical-align: middle;
+}
+
+table.data td > ion-badge + ion-icon {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+
+table.data td ion-badge + ion-badge,
+table.data .who__name + ion-badge {
+  margin-inline-start: 6px;
+}
+
+table.data td.status-cell {
+  min-width: 210px;
+}
+
+@media (min-width: 641px) {
+  table.data--cards td:first-child {
+    min-width: 200px;
+  }
+
+  table.data--cards td.person-cell {
+    min-width: 270px;
+  }
+}
+
+/* Tablets: column names may wrap and cells tighten, so wide tables fit. */
+@media (min-width: 641px) and (max-width: 991.98px) {
+  .table-wrap table.data.data--cards thead th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
+
+  table.data--cards th,
+  table.data--cards td {
+    padding-inline: 10px;
+  }
+
+  table.data--cards td:first-child {
+    min-width: 150px;
+  }
+
+  /* Left out here: the address, and a column the others already give. */
+  table.data--cards .col-wide,
+  table.data--cards .row-email {
+    display: none;
+  }
+
+  table.data--cards td.status-cell {
+    min-width: 150px;
+  }
+
+  table.data.data--cards ion-select.prize {
+    min-width: 130px;
+  }
+}
+
+table.data .soft {
+  color: var(--app-text-muted);
+}
+
+table.data .row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+/*
+ * Phones: each row becomes a card. The first cell is its title; the others
+ * show their column name (data-label). Empty cells are dropped.
+ */
+@media (max-width: 640px) {
+  .table-wrap:has(> .data--cards) {
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  table.data--cards,
+  table.data--cards tbody {
+    display: block;
+  }
+
+  table.data--cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table.data--cards tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+    padding: 14px 16px;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xs);
+  }
+
+  table.data--cards tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  table.data--cards tbody tr:hover td {
+    background: none;
+  }
+
+  table.data--cards tbody tr.clickable:active {
+    background: var(--navy-50);
+  }
+
+  table.data--cards td,
+  table.data--cards td.num {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  table.data--cards td:first-child,
+  table.data--cards td.span {
+    grid-column: 1 / -1;
+  }
+
+  table.data--cards td.td-empty {
+    display: none;
+  }
+
+  table.data--cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 1px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--app-text-muted);
+  }
+
+  table.data--cards .row-actions {
+    justify-content: flex-start;
+    margin: 4px 0 -4px -10px;
+  }
+
+  .filters__count {
+    flex: 1 1 100%;
+    margin: 2px 2px 0;
+    white-space: normal;
+  }
+}
+
+/* ── Blocks: text on the left, its action on the right ───────────────────── */
+
+.intro-row h2 {
+  margin: 0 0 2px;
+  font-size: 1.02rem;
+}
+
+.intro-row,
+.publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+
+  > :first-child {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.publish__state {
+  display: flex;
+  align-items: center;
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.row-icon--success {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+}
+
+.row-icon.row-icon--warning {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+.badges {
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fields-gap {
+  margin-bottom: 16px;
+}
+
+.recipients {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 36px;
+
+  ion-button {
+    margin: 0 -8px 0 0;
+  }
+}
+
+.soft {
+  color: var(--app-text-muted);
+}
+
+/* Automatic assignment: prefix, seed, new draw. */
+.auto-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px 12px;
+  align-items: center;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+/* Ranking. */
+.rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink-100);
+  color: var(--ink-700);
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank--top {
+  background: var(--navy-600);
+  color: #ffffff;
+}
+
+table.data ion-select.prize {
+  min-width: 170px;
+  min-height: 40px;
+}
+
+/* ── Home ────────────────────────────────────────────────────────────────── */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  padding: 26px 28px;
+  border-radius: var(--radius-lg);
+  background: var(--motif-stripes), linear-gradient(120deg, var(--navy-800), var(--navy-600));
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.65rem;
+    color: #ffffff;
+  }
+
+  p {
+    margin: 0;
+    color: #d5e0f5;
+  }
+}
+
+.hero__intro {
+  flex: 1 1 260px;
+}
+
+.hero__next {
+  flex: 0 1 380px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 27, 77, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-decoration: none;
+
+  div small {
+    font-size: 0.78rem;
+    color: #d5e0f5;
+  }
+
+  strong {
+    display: block;
+    line-height: 1.35;
+  }
+}
+
+a.hero__next:hover {
+  color: #ffffff;
+  background: rgba(0, 27, 77, 0.65);
+}
+
+.home {
+  display: grid;
+  gap: 20px 24px;
+  align-items: start;
+}
+
+.home__cards {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 992px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .home__cards {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .home__agenda {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* A card that is a link: icon, title, line, chevron. */
+.link-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 14px 14px 16px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink-900);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+
+  .row-icon {
+    margin: 0;
+  }
+
+  small {
+    display: block;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--app-text-muted);
+  }
+
+  > ion-icon:last-child {
+    font-size: 18px;
+    color: var(--ink-400);
+  }
+}
+
+.link-card:hover {
+  color: var(--ink-900);
+  border-color: var(--navy-300);
+  box-shadow: var(--shadow-md);
+}
+
+.link-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+}
+
+/* ── Scores (grading) ────────────────────────────────────────────────────── */
+
+.criterion {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.criterion__text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.criterion__text small {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--app-text-muted);
+}
+
+ion-input.score-input.input-fill-outline.sc-ion-input-md-h {
+  flex: none;
+  width: 104px;
+  max-width: 104px;
+  min-height: 46px;
+  --padding-start: 10px;
+  --padding-end: 10px;
+  font-weight: 600;
+}
+
+.score-input .unit {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--app-text-muted);
+}
+
+.page p.subtotal {
+  margin: 0;
+  padding-top: 14px;
+  font-size: 0.92rem;
+  color: var(--ink-600);
+
+  strong {
+    font-size: 1.05rem;
+    color: var(--ink-900);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Read-only once validated. */
+.score-input:has(input:read-only) {
+  --background: var(--ink-50) !important;
+  --border-color: var(--app-border) !important;
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-700);
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--teal-700);
+  }
+}
+
+/* ── Profile ─────────────────────────────────────────────────────────────── */
+
+.initials--lg {
+  width: 56px;
+  height: 56px;
+}
+
+.initials--lg::before {
+  font-size: 1.1rem;
+}
+
+.profile-roles {
+  margin: 16px 0 10px;
+}
+
+.panel .who h2 {
+  font-size: 1.2rem;
+}
+
+/* ── Slot generator: one short line of fields, then the place ────────────── */
+
+.slot-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding-top: 4px;
+}
+
+.slot-form__place {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .slot-form {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  }
+}

@@ -35,7 +35,15 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Éditions</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="openCreate()"><ion-icon slot="start" name="add-outline" />Nouvelle édition</ion-button>
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="openCreate()"
+            title="Nouvelle édition"
+            aria-label="Nouvelle édition"
+            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Nouvelle édition</span></ion-button
+          >
         </ion-buttons>
       </ion-toolbar>
       <app-status-banner />
@@ -43,7 +51,7 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
 
     <ion-content>
       <div class="page page--narrow stack">
-        <p class="small muted ion-no-margin">
+        <p class="hint">
           L’édition <strong>active</strong> est celle que voient les étudiants et l’équipe pédagogique. Une édition
           <strong>archivée</strong> reste consultable mais n’est plus modifiable (sauf par un administrateur).
         </p>
@@ -59,38 +67,51 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
           <ion-list lines="full" class="panel ion-no-padding">
             @for (e of sorted(); track e.id) {
               <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h3>
-                    {{ e.name }}
-                    @if (e.id === session.activeEditionId()) {
-                      <ion-badge color="success">active</ion-badge>
+                <ion-icon slot="start" name="flag-outline" aria-hidden="true" />
+                <div class="item-flex">
+                  <ion-label class="ion-text-wrap">
+                    <h3>{{ e.name }}</h3>
+                    <p>{{ e.year }} · {{ phaseLabels[e.phase] }}</p>
+                    @if (e.id === session.activeEditionId() || e.archived || e.id === session.editionId()) {
+                      <div class="row badges">
+                        @if (e.id === session.activeEditionId()) {
+                          <ion-badge color="success">Active</ion-badge>
+                        }
+                        @if (e.archived) {
+                          <ion-badge color="medium">Archivée</ion-badge>
+                        }
+                        @if (e.id === session.editionId()) {
+                          <ion-badge color="primary">Affichée</ion-badge>
+                        }
+                      </div>
                     }
-                    @if (e.archived) {
-                      <ion-badge color="medium">archivée</ion-badge>
+                  </ion-label>
+                  <div class="item-flex__side">
+                    @if (e.id !== session.activeEditionId() && !e.archived) {
+                      <ion-button fill="outline" size="small" (click)="activate(e)">Rendre active</ion-button>
                     }
-                    @if (e.id === session.editionId()) {
-                      <ion-badge color="primary">affichée</ion-badge>
+                    @if (e.id !== session.editionId()) {
+                      <ion-button
+                        class="icon-btn"
+                        fill="clear"
+                        (click)="view(e)"
+                        title="Afficher cette édition"
+                        aria-label="Afficher cette édition"
+                        ><ion-icon slot="icon-only" name="eye-outline"
+                      /></ion-button>
                     }
-                  </h3>
-                  <p>{{ e.year }} · {{ phaseLabels[e.phase] }} · identifiant {{ e.id }}</p>
-                </ion-label>
-                @if (e.id !== session.editionId()) {
-                  <ion-button slot="end" fill="clear" (click)="view(e)" title="Afficher"
-                    ><ion-icon slot="icon-only" name="eye-outline"
-                  /></ion-button>
-                }
-                @if (e.id !== session.activeEditionId() && !e.archived) {
-                  <ion-button slot="end" fill="outline" size="small" (click)="activate(e)">Rendre active</ion-button>
-                }
-                <ion-button
-                  slot="end"
-                  fill="clear"
-                  [color]="e.archived ? 'primary' : 'medium'"
-                  (click)="toggleArchive(e)"
-                  [title]="e.archived ? 'Désarchiver' : 'Archiver'"
-                >
-                  <ion-icon slot="icon-only" [name]="e.archived ? 'lock-open-outline' : 'archive-outline'" />
-                </ion-button>
+                    <ion-button
+                      class="icon-btn"
+                      fill="clear"
+                      [color]="e.archived ? 'primary' : 'medium'"
+                      (click)="toggleArchive(e)"
+                      [title]="e.archived ? 'Désarchiver' : 'Archiver'"
+                      [attr.aria-label]="e.archived ? 'Désarchiver' : 'Archiver'"
+                    >
+                      <ion-icon slot="icon-only" [name]="e.archived ? 'lock-open-outline' : 'archive-outline'" />
+                    </ion-button>
+                  </div>
+                </div>
               </ion-item>
             }
           </ion-list>
@@ -107,7 +128,7 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
           </ion-header>
           <ion-content class="ion-padding">
             @if (form(); as f) {
-              <ion-list lines="full">
+              <div class="form-grid">
                 <ion-item
                   ><ion-input
                     label="Année"
@@ -117,7 +138,7 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
                     (ionChange)="yearChanged(f)"
                 /></ion-item>
                 <ion-item><ion-input label="Nom" labelPlacement="stacked" [(ngModel)]="f.name" /></ion-item>
-                <ion-item>
+                <ion-item class="span">
                   <ion-select
                     label="Paramètres de départ"
                     labelPlacement="stacked"
@@ -131,15 +152,17 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
                   </ion-select>
                 </ion-item>
                 @if (f.templateId) {
-                  <ion-item>
+                  <ion-item class="field-toggle span">
                     <ion-toggle [(ngModel)]="f.copyStaff"
                       >Reprendre l’équipe pédagogique (coordinateurs, encadrants, évaluateurs, experts)</ion-toggle
                     >
                   </ion-item>
                 }
-                <ion-item><ion-toggle [(ngModel)]="f.activate">Rendre active immédiatement</ion-toggle></ion-item>
-              </ion-list>
-              <p class="small muted">
+                <ion-item class="field-toggle span"
+                  ><ion-toggle [(ngModel)]="f.activate">Rendre active immédiatement</ion-toggle></ion-item
+                >
+              </div>
+              <p class="hint">
                 Les dates, la phase (Préparation) et les réservations repartent de zéro ; règles d’équipe, barème,
                 critères, prix et statuts sont repris. Tout reste modifiable dans Paramètres.
               </p>

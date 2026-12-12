@@ -8,6 +8,7 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { fullName, type Booking, type Slot } from '../../../domain/models';
 import { bookingWorkshopConflicts } from '../../../domain/overlap';
+import { counted, pluralOf } from '../../../domain/plural';
 import { BookingActions } from '../../../shared/booking-actions.service';
 import { clock } from '../../../shared/clock';
 import { formatDate, groupByDay } from '../../../shared/format';
@@ -15,6 +16,7 @@ import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { SlotGeneratorComponent, type SlotBatch } from '../../../shared/slot-generator.component';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI, type Stat } from '../../../shared/ui';
 
 type View = 'upcoming' | 'past' | 'experts' | 'issues';
 
@@ -29,14 +31,14 @@ interface ExpertRow {
 
 @Component({
   selector: 'app-slots-admin',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent, SlotGeneratorComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Créneaux experts</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
@@ -57,32 +59,27 @@ interface ExpertRow {
     <ion-content>
       <div class="page stack">
         @if (session.edition(); as e) {
-          <div class="panel row row--between">
+          <div class="panel">
             <ion-toggle
+              justify="space-between"
               [checked]="e.booking.enabled"
               [disabled]="session.readOnly()"
               (ionChange)="setBookingEnabled($event.detail.checked)"
             >
-              Réservations ouvertes aux équipes
+              <strong>Réservations ouvertes aux équipes</strong>
             </ion-toggle>
-            <span class="small muted">
-              Créneaux de {{ e.booking.slotMinutes }} min · réservation ≥ {{ e.booking.minLeadMinutes }} min avant ·
+            <p class="hint">
+              Créneaux de {{ e.booking.slotMinutes }} min, à réserver au moins {{ e.booking.minLeadMinutes }} min avant,
               {{
                 e.booking.maxActivePerTeam === null
                   ? 'sans limite par équipe'
-                  : e.booking.maxActivePerTeam + ' rendez-vous à venir max. par équipe'
-              }}
-              · <a routerLink="/app/admin/settings">modifier</a>
-            </span>
+                  : e.booking.maxActivePerTeam + ' rendez-vous à venir au maximum par équipe'
+              }}. <a routerLink="/app/admin/settings">Modifier ces règles</a>
+            </p>
           </div>
         }
 
-        <div class="row">
-          <ion-chip color="primary">{{ stats().upcoming }} créneau(x) à venir</ion-chip>
-          <ion-chip color="success">{{ stats().booked }} réservé(s)</ion-chip>
-          <ion-chip color="medium">{{ stats().free }} libre(s)</ion-chip>
-          <ion-chip color="tertiary">{{ stats().teamsMet }}/{{ stats().teams }} équipes ont un rendez-vous</ion-chip>
-        </div>
+        <app-stats [items]="counts()" />
 
         @switch (view()) {
           @case ('experts') {
@@ -93,7 +90,7 @@ interface ExpertRow {
               </div>
             } @else {
               <div class="table-wrap">
-                <table class="data">
+                <table class="data data--cards">
                   <thead>
                     <tr>
                       <th>Expert</th>
@@ -112,13 +109,18 @@ interface ExpertRow {
                         (keydown.enter)="focusExpert(r.email)"
                       >
                         <td>
-                          {{ r.name }}
-                          <div class="small muted">{{ r.email }}</div>
+                          <div class="who">
+                            <app-avatar [name]="r.name" />
+                            <div class="who__text">
+                              <span class="who__name">{{ r.name }}</span>
+                              <div class="small muted break">{{ r.email }}</div>
+                            </div>
+                          </div>
                         </td>
-                        <td class="num">{{ r.upcoming }}</td>
-                        <td class="num">{{ r.booked }}</td>
-                        <td class="num">{{ r.free }}</td>
-                        <td class="num">{{ r.past }}</td>
+                        <td class="num" data-label="À venir">{{ r.upcoming }}</td>
+                        <td class="num" data-label="Réservés">{{ r.booked }}</td>
+                        <td class="num" data-label="Libres">{{ r.free }}</td>
+                        <td class="num" data-label="Passés">{{ r.past }}</td>
                       </tr>
                     }
                   </tbody>
@@ -129,34 +131,41 @@ interface ExpertRow {
           @case ('issues') {
             <div class="section-title">Rendez-vous en conflit avec un atelier ({{ conflicts().length }})</div>
             @if (conflicts().length === 0) {
-              <p class="muted small">Aucun conflit.</p>
+              <p class="hint">Aucun conflit.</p>
             } @else {
               <ion-list lines="full" class="panel ion-no-padding">
                 @for (c of conflicts(); track c.booking.slotId + c.workshop.id) {
                   <ion-item>
-                    <ion-icon slot="start" name="warning-outline" color="warning" />
-                    <ion-label class="ion-text-wrap">
-                      <h3>{{ c.booking.teamName }} — {{ c.booking.start | frDate: 'range' : c.booking.end }}</h3>
-                      <p>
-                        Chevauche « {{ c.workshop.title }} » ({{ c.workshop.start | frDate: 'range' : c.workshop.end }})
-                      </p>
-                    </ion-label>
-                    @if (!session.readOnly()) {
-                      <ion-button slot="end" fill="clear" (click)="actions.move(c.booking, slots() ?? [])"
-                        >Déplacer</ion-button
-                      >
-                    }
+                    <ion-icon slot="start" name="warning-outline" class="row-icon--warning" aria-hidden="true" />
+                    <div class="item-flex">
+                      <ion-label class="ion-text-wrap">
+                        <h3>{{ c.booking.teamName }}</h3>
+                        <p>Rendez-vous : {{ c.booking.start | frDate: 'range' : c.booking.end }}</p>
+                        <p>
+                          Chevauche « {{ c.workshop.title }} » ({{
+                            c.workshop.start | frDate: 'range' : c.workshop.end
+                          }})
+                        </p>
+                      </ion-label>
+                      @if (!session.readOnly()) {
+                        <div class="item-flex__side">
+                          <ion-button fill="outline" size="small" (click)="actions.move(c.booking, slots() ?? [])"
+                            >Déplacer</ion-button
+                          >
+                        </div>
+                      }
+                    </div>
                   </ion-item>
                 }
               </ion-list>
             }
             <div class="section-title">Équipes sans rendez-vous ({{ teamsWithoutMeeting().length }})</div>
             @if (teamsWithoutMeeting().length === 0) {
-              <p class="muted small">Toutes les équipes ont au moins un rendez-vous.</p>
+              <p class="hint">Toutes les équipes ont au moins un rendez-vous.</p>
             } @else {
               <div class="row">
                 @for (t of teamsWithoutMeeting(); track t.id) {
-                  <ion-chip [routerLink]="['/app/admin/teams', t.id]">{{ t.name }}</ion-chip>
+                  <a class="chip-btn" [routerLink]="['/app/admin/teams', t.id]">{{ t.name }}</a>
                 }
               </div>
             }
@@ -194,7 +203,7 @@ interface ExpertRow {
                   (generate)="create(x, $event)"
                 />
               } @else {
-                <p class="small muted">Choisissez un expert pour lui ajouter des créneaux.</p>
+                <p class="hint">Choisissez un expert pour lui ajouter des créneaux.</p>
               }
             }
 
@@ -206,7 +215,7 @@ interface ExpertRow {
 
             @for (day of days(); track day.day.getTime()) {
               <div>
-                <div class="row row--between">
+                <div class="day-head">
                   <div class="section-title">{{ day.day | frDate: 'day' }}</div>
                   @if (view() === 'upcoming' && freeIn(day.items).length > 1 && !session.readOnly()) {
                     <ion-button size="small" fill="clear" color="danger" (click)="actions.deleteFree(day.items)"
@@ -217,52 +226,78 @@ interface ExpertRow {
                 <ion-list lines="full" class="panel ion-no-padding">
                   @for (slot of day.items; track slot.id) {
                     <ion-item>
-                      <ion-label class="ion-text-wrap">
-                        <h3>
-                          {{ slot.start | frDate: 'time' }} – {{ slot.end | frDate: 'time' }} · {{ slot.expertName }}
-                        </h3>
-                        <p>{{ slot.location || 'Lieu à préciser' }}</p>
-                        @if (bookingOf(slot); as b) {
-                          <p>
-                            <strong>{{ b.teamName }}</strong>{{ b.topic ? ' — ' + b.topic : '' }}
-                          </p>
-                        }
-                      </ion-label>
-                      @if (bookingOf(slot); as b) {
-                        <ion-badge slot="end" color="success">Réservé</ion-badge>
-                        @if (view() === 'past') {
-                          <ion-button
-                            slot="end"
-                            fill="clear"
-                            [routerLink]="['/app/admin/attendance', 'booking', b.slotId]"
-                            title="Présence"
-                          >
-                            <ion-icon slot="icon-only" name="clipboard-outline" />
-                          </ion-button>
-                        } @else if (!session.readOnly()) {
-                          <ion-button slot="end" fill="clear" (click)="actions.move(b, slots() ?? [])" title="Déplacer"
-                            ><ion-icon slot="icon-only" name="swap-horizontal-outline"
-                          /></ion-button>
-                          <ion-button slot="end" fill="clear" color="danger" (click)="actions.cancel(b)" title="Annuler"
-                            ><ion-icon slot="icon-only" name="close-circle-outline"
-                          /></ion-button>
-                        }
-                      } @else if (view() === 'upcoming' && !session.readOnly()) {
-                        <ion-button slot="end" fill="clear" (click)="bookFor(slot)" title="Réserver pour une équipe"
-                          ><ion-icon slot="icon-only" name="people-outline"
-                        /></ion-button>
-                        <ion-button slot="end" fill="clear" (click)="actions.editLocation(slot)" title="Lieu"
-                          ><ion-icon slot="icon-only" name="location-outline"
-                        /></ion-button>
-                        <ion-button
-                          slot="end"
-                          fill="clear"
-                          color="danger"
-                          (click)="actions.deleteFree([slot])"
-                          title="Supprimer"
-                          ><ion-icon slot="icon-only" name="trash-outline"
-                        /></ion-button>
-                      }
+                      <app-time-tile slot="start" [start]="slot.start" [end]="slot.end" [on]="slot.booked" />
+                      <div class="item-flex">
+                        <ion-label class="ion-text-wrap">
+                          <h3>{{ slot.expertName }}</h3>
+                          @if (bookingOf(slot); as b) {
+                            <p class="row-text">
+                              <strong>{{ b.teamName }}</strong>{{ b.topic ? ' · ' + b.topic : '' }}
+                            </p>
+                          }
+                          <p>{{ slot.location || 'Lieu à préciser' }}</p>
+                        </ion-label>
+                        <div class="item-flex__side">
+                          @if (bookingOf(slot); as b) {
+                            <ion-badge color="success">Réservé</ion-badge>
+                            @if (view() === 'past') {
+                              <ion-button
+                                class="icon-btn"
+                                fill="clear"
+                                [routerLink]="['/app/admin/attendance', 'booking', b.slotId]"
+                                title="Présence"
+                                aria-label="Présence"
+                              >
+                                <ion-icon slot="icon-only" name="clipboard-outline" />
+                              </ion-button>
+                            } @else if (!session.readOnly()) {
+                              <ion-button
+                                class="icon-btn"
+                                fill="clear"
+                                (click)="actions.move(b, slots() ?? [])"
+                                title="Déplacer"
+                                aria-label="Déplacer"
+                                ><ion-icon slot="icon-only" name="swap-horizontal-outline"
+                              /></ion-button>
+                              <ion-button
+                                class="icon-btn"
+                                fill="clear"
+                                color="danger"
+                                (click)="actions.cancel(b)"
+                                title="Annuler"
+                                aria-label="Annuler"
+                                ><ion-icon slot="icon-only" name="close-circle-outline"
+                              /></ion-button>
+                            }
+                          } @else if (view() === 'upcoming' && !session.readOnly()) {
+                            <ion-button
+                              class="icon-btn"
+                              fill="clear"
+                              (click)="bookFor(slot)"
+                              title="Réserver pour une équipe"
+                              aria-label="Réserver pour une équipe"
+                              ><ion-icon slot="icon-only" name="people-outline"
+                            /></ion-button>
+                            <ion-button
+                              class="icon-btn"
+                              fill="clear"
+                              (click)="actions.editLocation(slot)"
+                              title="Modifier le lieu"
+                              aria-label="Modifier le lieu"
+                              ><ion-icon slot="icon-only" name="location-outline"
+                            /></ion-button>
+                            <ion-button
+                              class="icon-btn"
+                              fill="clear"
+                              color="danger"
+                              (click)="actions.deleteFree([slot])"
+                              title="Supprimer"
+                              aria-label="Supprimer"
+                              ><ion-icon slot="icon-only" name="trash-outline"
+                            /></ion-button>
+                          }
+                        </div>
+                      </div>
                     </ion-item>
                   }
                 </ion-list>
@@ -322,6 +357,16 @@ export class SlotsAdminPage {
       teams: teams.length,
       teamsMet: teams.filter((t) => met.has(t.id)).length,
     };
+  });
+
+  protected readonly counts = computed<Stat[]>(() => {
+    const s = this.stats();
+    return [
+      { value: s.upcoming, label: `${pluralOf(s.upcoming, 'créneau')} à venir` },
+      { value: s.booked, label: pluralOf(s.booked, 'réservé') },
+      { value: s.free, label: pluralOf(s.free, 'libre') },
+      { value: `${s.teamsMet} / ${s.teams}`, label: 'équipes avec un rendez-vous' },
+    ];
   });
 
   protected readonly expertRows = computed<ExpertRow[]>(() => {
@@ -398,7 +443,7 @@ export class SlotsAdminPage {
     const eid = this.session.editionId();
     if (!eid) return;
     await this.ui.busy(() => this.repo.createSlots(eid, expert, batch.intervals, batch.location), {
-      success: `${batch.intervals.length} créneau(x) créé(s) pour ${expert.name}.`,
+      success: `${counted(batch.intervals.length, 'créneau créé', 'créneaux créés')} pour ${expert.name}.`,
     });
   }
 

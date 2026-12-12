@@ -19,6 +19,7 @@ import { formatDate, fromLocalInput, groupByDay, toLocalInput } from '../../../s
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI } from '../../../shared/ui';
 
 interface WorkshopForm {
   title: string;
@@ -37,15 +38,22 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
 
 @Component({
   selector: 'app-workshops-admin',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Ateliers et planning</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="openNew()" [disabled]="session.readOnly()"
-            ><ion-icon slot="start" name="add-outline" />Ajouter</ion-button
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="openNew()"
+            [disabled]="session.readOnly()"
+            title="Ajouter un atelier"
+            aria-label="Ajouter un atelier"
+            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Ajouter</span></ion-button
           >
         </ion-buttons>
       </ion-toolbar>
@@ -75,25 +83,31 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
             <ion-list lines="full" class="panel ion-no-padding">
               @for (w of day.items; track w.id) {
                 <ion-item button (click)="openEdit(w)" [detail]="false">
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ w.start | frDate: 'time' }} – {{ w.end | frDate: 'time' }} · {{ w.title }}</h3>
-                    <p>{{ w.room || 'Salle à confirmer' }} · {{ audienceText(w.audience) }}</p>
-                    @if (w.description) {
-                      <p class="small">{{ w.description }}</p>
-                    }
-                  </ion-label>
-                  <ion-badge slot="end" color="tertiary">{{ w.kind | label: 'workshopKind' }}</ion-badge>
-                  @if (w.trackAttendance) {
-                    <ion-button
-                      slot="end"
-                      fill="clear"
-                      [routerLink]="['/app/admin/attendance', 'workshop', w.id]"
-                      (click)="$event.stopPropagation()"
-                      title="Feuille de présence"
-                    >
-                      <ion-icon slot="icon-only" name="clipboard-outline" />
-                    </ion-button>
-                  }
+                  <app-time-tile slot="start" [start]="w.start" [end]="w.end" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ w.title }}</h3>
+                      <p>{{ w.room || 'Salle à confirmer' }} · {{ audienceText(w.audience) }}</p>
+                      @if (w.description) {
+                        <p class="row-text">{{ w.description }}</p>
+                      }
+                    </ion-label>
+                    <div class="item-flex__side">
+                      <ion-badge color="primary">{{ w.kind | label: 'workshopKind' }}</ion-badge>
+                      @if (w.trackAttendance) {
+                        <ion-button
+                          class="icon-btn"
+                          fill="clear"
+                          [routerLink]="['/app/admin/attendance', 'workshop', w.id]"
+                          (click)="$event.stopPropagation()"
+                          title="Feuille de présence"
+                          aria-label="Feuille de présence"
+                        >
+                          <ion-icon slot="icon-only" name="clipboard-outline" />
+                        </ion-button>
+                      }
+                    </div>
+                  </div>
                 </ion-item>
               }
             </ion-list>
@@ -111,8 +125,8 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
           </ion-header>
           <ion-content class="ion-padding">
             @if (form(); as f) {
-              <ion-list lines="full" (ionInput)="touch()" (ionChange)="touch()">
-                <ion-item
+              <div class="form-grid" (ionInput)="touch()" (ionChange)="touch()">
+                <ion-item class="span"
                   ><ion-input label="Titre" labelPlacement="stacked" [(ngModel)]="f.title" [maxlength]="140"
                 /></ion-item>
                 <ion-item>
@@ -122,6 +136,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                     }
                   </ion-select>
                 </ion-item>
+                <ion-item><ion-input label="Salle / lieu" labelPlacement="stacked" [(ngModel)]="f.room" /></ion-item>
                 <ion-item
                   ><ion-input
                     label="Début"
@@ -133,8 +148,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                 <ion-item
                   ><ion-input label="Fin" labelPlacement="stacked" type="datetime-local" [(ngModel)]="f.end"
                 /></ion-item>
-                <ion-item><ion-input label="Salle / lieu" labelPlacement="stacked" [(ngModel)]="f.room" /></ion-item>
-                <ion-item>
+                <ion-item class="span">
                   <ion-textarea
                     label="Description"
                     labelPlacement="stacked"
@@ -143,7 +157,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                     [maxlength]="2000"
                   />
                 </ion-item>
-                <ion-item>
+                <ion-item class="span">
                   <ion-select label="Public" labelPlacement="stacked" interface="popover" [(ngModel)]="f.audienceType">
                     @for (a of audienceTypes; track a) {
                       <ion-select-option [value]="a">{{ audienceLabels[a] }}</ion-select-option>
@@ -151,7 +165,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                   </ion-select>
                 </ion-item>
                 @if (f.audienceType === 'programs') {
-                  <ion-item>
+                  <ion-item class="span">
                     <ion-select label="Formations" labelPlacement="stacked" [multiple]="true" [(ngModel)]="f.programs">
                       @for (p of programs(); track p.id) {
                         <ion-select-option [value]="p.id">{{ p.id }} — {{ p.label }}</ion-select-option>
@@ -160,7 +174,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                   </ion-item>
                 }
                 @if (f.audienceType === 'teams') {
-                  <ion-item>
+                  <ion-item class="span">
                     <ion-select label="Équipes" labelPlacement="stacked" [multiple]="true" [(ngModel)]="f.teamIds">
                       @for (t of sortedTeams(); track t.id) {
                         <ion-select-option [value]="t.id">{{ t.name }}</ion-select-option>
@@ -168,17 +182,24 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                     </ion-select>
                   </ion-item>
                 }
-                <ion-item>
+                <ion-item class="field-toggle span">
                   <ion-toggle [(ngModel)]="f.trackAttendance">Feuille de présence</ion-toggle>
                 </ion-item>
-              </ion-list>
+              </div>
 
-              <p class="small muted">
-                {{ expectedCount() }} étudiant(s) attendu(s). Toute création, modification d’horaire ou de salle, ou
-                suppression notifie les personnes concernées.
+              <p class="hint">
+                {{ expectedCount() | counted: 'étudiant attendu' : 'étudiants attendus' }}. Toute création, modification
+                d’horaire ou de salle, ou suppression notifie les personnes concernées.
               </p>
-              @for (p of problems(); track p) {
-                <div class="callout callout--danger">{{ p }}</div>
+              @if (problems().length > 0) {
+                <div class="callout callout--warning">
+                  <strong>Avant d’enregistrer :</strong>
+                  <ul>
+                    @for (p of problems(); track p) {
+                      <li>{{ p }}</li>
+                    }
+                  </ul>
+                </div>
               }
 
               <div class="form-actions">

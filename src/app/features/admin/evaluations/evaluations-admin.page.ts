@@ -16,12 +16,14 @@ import {
   type EvaluationStage,
   type EvaluationStatus,
 } from '../../../domain/models';
+import { counted } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { clock } from '../../../shared/clock';
 import { fromLocalInput, toLocalInput } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI } from '../../../shared/ui';
 
 interface AssignForm {
   stage: EvaluationStage;
@@ -43,16 +45,13 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
 
 @Component({
   selector: 'app-evaluations-admin',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   styles: `
     .cell {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
       align-items: center;
-    }
-    .cell ion-chip {
-      margin: 0;
     }
   `,
   template: `
@@ -61,11 +60,18 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Évaluations</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
-          <ion-button (click)="openAssign([], 'week')" [disabled]="session.readOnly()"
-            ><ion-icon slot="start" name="add-outline" />Affecter</ion-button
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="openAssign([], 'week')"
+            [disabled]="session.readOnly()"
+            title="Affecter des évaluateurs"
+            aria-label="Affecter des évaluateurs"
+            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Affecter</span></ion-button
           >
         </ion-buttons>
       </ion-toolbar>
@@ -88,16 +94,31 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
             (ionInput)="search.set($event.detail.value ?? '')"
           />
         </div>
-        <div class="row">
+        <div class="row" role="group" aria-label="Filtrer par statut">
           @for (s of statuses; track s) {
-            <ion-chip [color]="statusColors[s]" (click)="toggleStatus(s)" [outline]="statusFilter() !== s"
-              >{{ statusLabels[s] }} : {{ statusCounts()[s] }}</ion-chip
+            <button
+              type="button"
+              class="chip-btn"
+              [attr.data-color]="statusColors[s]"
+              [attr.aria-pressed]="statusFilter() === s"
+              (click)="toggleStatus(s)"
             >
+              {{ statusLabels[s] }} <b>{{ statusCounts()[s] }}</b>
+            </button>
           }
-          <ion-chip color="danger" (click)="toggleOverdue()" [outline]="!overdueOnly()"
-            >En retard : {{ overdue().length }}</ion-chip
+          <button
+            type="button"
+            class="chip-btn"
+            data-color="danger"
+            [attr.aria-pressed]="overdueOnly()"
+            (click)="toggleOverdue()"
           >
-          <ion-chip color="medium">Verrouillées : {{ lockedCount() }}</ion-chip>
+            En retard <b>{{ overdue().length }}</b>
+          </button>
+          <span class="small muted"
+            ><ion-icon name="lock-closed-outline" aria-hidden="true" />
+            {{ lockedCount() | counted: 'verrouillée' }}</span
+          >
         </div>
 
         @if (evaluations() === undefined || teams() === undefined) {
@@ -107,7 +128,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
             <div class="empty"><ion-icon name="people-outline" />Aucune équipe.</div>
           } @else {
             <div class="table-wrap">
-              <table class="data">
+              <table class="data data--cards">
                 <thead>
                   <tr>
                     <th>Équipe</th>
@@ -119,20 +140,28 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                 <tbody>
                   @for (row of matrix(); track row.team.id) {
                     <tr>
-                      <td class="nowrap">
-                        <a [routerLink]="['/app/admin/teams', row.team.id]">{{ row.team.name }}</a>
-                        <div class="small muted">
-                          {{ row.team.memberEmails.length }} membre(s){{
-                            row.team.supervisorName ? ' · ' + row.team.supervisorName : ''
-                          }}
+                      <td>
+                        <div class="who">
+                          <app-avatar [name]="row.team.name" [team]="true" />
+                          <div class="who__text">
+                            <a class="who__name" [routerLink]="['/app/admin/teams', row.team.id]">{{
+                              row.team.name
+                            }}</a>
+                            <div class="small muted">
+                              {{ row.team.memberEmails.length | counted: 'membre'
+                              }}{{ row.team.supervisorName ? ' · ' + row.team.supervisorName : '' }}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       @for (stage of stages; track stage) {
-                        <td>
+                        <td class="span" [attr.data-label]="stageLabels[stage]">
                           <div class="cell">
                             @for (ev of row.byStage[stage]; track ev.id) {
-                              <ion-chip
-                                [color]="statusColors[ev.status]"
+                              <button
+                                type="button"
+                                class="chip-btn"
+                                [attr.data-color]="statusColors[ev.status]"
                                 (click)="open(ev)"
                                 [title]="
                                   statusLabels[ev.status] + (ev.scheduledAt ? ' · ' + (ev.scheduledAt | frDate) : '')
@@ -141,15 +170,16 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                                 @if (ev.locked) {
                                   <ion-icon name="lock-closed-outline" />
                                 }
-                                {{ ev.evaluatorName }}
-                              </ion-chip>
+                                {{ ev.evaluatorName }}<span class="sr-only"> : {{ statusLabels[ev.status] }}</span>
+                              </button>
                             }
                             @if (!session.readOnly()) {
                               <ion-button
-                                size="small"
+                                class="icon-btn"
                                 fill="clear"
                                 (click)="openAssign([row.team.id], stage)"
                                 title="Affecter un évaluateur"
+                                aria-label="Affecter un évaluateur"
                                 ><ion-icon slot="icon-only" name="add-outline"
                               /></ion-button>
                             }
@@ -175,13 +205,13 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                 <ion-select-option [value]="s">{{ stageLabels[s] }}</ion-select-option>
               }
             </ion-select>
-            <span class="filters__count">{{ filtered().length }} évaluation(s)</span>
+            <span class="filters__count">{{ filtered().length | counted: 'évaluation' }}</span>
           </div>
           @if (filtered().length === 0) {
             <div class="empty"><ion-icon name="clipboard-outline" />Aucune évaluation.</div>
           } @else {
             <div class="table-wrap">
-              <table class="data">
+              <table class="data data--cards">
                 <thead>
                   <tr>
                     <th>Équipe</th>
@@ -190,41 +220,56 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                     <th>Horaire</th>
                     <th>Salle</th>
                     <th>Statut</th>
-                    <th></th>
+                    <th><span class="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (ev of filtered(); track ev.id) {
                     <tr>
-                      <td>{{ ev.teamName }}</td>
-                      <td class="nowrap">{{ ev.stage === 'week' ? 'Semaine' : 'Mini-jury' }}</td>
-                      <td>{{ ev.evaluatorName }}</td>
-                      <td class="nowrap">{{ ev.scheduledAt | frDate: 'short' }}</td>
-                      <td>{{ ev.room || '—' }}</td>
-                      <td class="nowrap">
+                      <td>
+                        <span class="who__name">{{ ev.teamName }}</span>
+                      </td>
+                      <td class="nowrap" data-label="Étape">{{ ev.stage === 'week' ? 'Semaine' : 'Mini-jury' }}</td>
+                      <td data-label="Évaluateur">{{ ev.evaluatorName }}</td>
+                      <td class="nowrap" data-label="Horaire">{{ ev.scheduledAt | frDate: 'short' }}</td>
+                      <td data-label="Salle" [class.td-empty]="!ev.room">{{ ev.room || '—' }}</td>
+                      <td class="nowrap" data-label="Statut">
                         <ion-badge [color]="statusColors[ev.status]">{{ statusLabels[ev.status] }}</ion-badge>
                         @if (ev.locked) {
-                          <ion-icon name="lock-closed-outline" title="Validée et verrouillée" />
+                          <ion-icon name="lock-closed-outline" role="img" aria-label="Validée et verrouillée" />
                         }
                       </td>
-                      <td class="nowrap">
-                        <ion-button size="small" fill="clear" (click)="open(ev)" title="Ouvrir"
-                          ><ion-icon slot="icon-only" name="eye-outline"
-                        /></ion-button>
-                        @if (!session.readOnly()) {
-                          <ion-button size="small" fill="clear" (click)="openSchedule(ev)" title="Replanifier"
-                            ><ion-icon slot="icon-only" name="time-outline"
-                          /></ion-button>
+                      <td class="span">
+                        <div class="row-actions">
                           <ion-button
-                            size="small"
+                            class="icon-btn"
                             fill="clear"
-                            color="danger"
-                            (click)="unassign(ev)"
-                            [disabled]="ev.locked"
-                            title="Retirer"
-                            ><ion-icon slot="icon-only" name="trash-outline"
+                            (click)="open(ev)"
+                            title="Ouvrir"
+                            aria-label="Ouvrir"
+                            ><ion-icon slot="icon-only" name="eye-outline"
                           /></ion-button>
-                        }
+                          @if (!session.readOnly()) {
+                            <ion-button
+                              class="icon-btn"
+                              fill="clear"
+                              (click)="openSchedule(ev)"
+                              title="Replanifier"
+                              aria-label="Replanifier"
+                              ><ion-icon slot="icon-only" name="time-outline"
+                            /></ion-button>
+                            <ion-button
+                              class="icon-btn"
+                              fill="clear"
+                              color="danger"
+                              (click)="unassign(ev)"
+                              [disabled]="ev.locked"
+                              title="Retirer"
+                              aria-label="Retirer"
+                              ><ion-icon slot="icon-only" name="trash-outline"
+                            /></ion-button>
+                          }
+                        </div>
                       </td>
                     </tr>
                   }
@@ -246,22 +291,22 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
           </ion-header>
           <ion-content class="ion-padding">
             @if (assign(); as f) {
-              <ion-list lines="full" (ionInput)="touch()" (ionChange)="touch()">
-                <ion-item>
+              <div class="form-grid" (ionInput)="touch()" (ionChange)="touch()">
+                <ion-item class="span">
                   <ion-select label="Étape" labelPlacement="stacked" interface="popover" [(ngModel)]="f.stage">
                     @for (s of stages; track s) {
                       <ion-select-option [value]="s">{{ stageLabels[s] }}</ion-select-option>
                     }
                   </ion-select>
                 </ion-item>
-                <ion-item>
+                <ion-item class="span">
                   <ion-select label="Équipes" labelPlacement="stacked" [multiple]="true" [(ngModel)]="f.teamIds">
                     @for (t of sortedTeams(); track t.id) {
                       <ion-select-option [value]="t.id">{{ t.name }}</ion-select-option>
                     }
                   </ion-select>
                 </ion-item>
-                <ion-item>
+                <ion-item class="span">
                   <ion-select
                     label="Évaluateurs"
                     labelPlacement="stacked"
@@ -282,29 +327,41 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
                 /></ion-item>
                 <ion-item>
                   <ion-input
-                    label="Minutes entre deux équipes (0 = même horaire)"
+                    label="Minutes entre deux équipes"
                     labelPlacement="stacked"
                     type="number"
                     min="0"
                     [(ngModel)]="f.stepMinutes"
+                    helperText="0 = même horaire pour toutes"
                   />
                 </ion-item>
-                <ion-item><ion-input label="Salle" labelPlacement="stacked" [(ngModel)]="f.room" /></ion-item>
-              </ion-list>
+                <ion-item class="span"
+                  ><ion-input label="Salle" labelPlacement="stacked" [(ngModel)]="f.room"
+                /></ion-item>
+              </div>
               @if (evaluators().length === 0) {
                 <div class="callout callout--warning">
                   Aucun évaluateur : donnez le rôle « Évaluateur » dans Personnes.
                 </div>
               }
               <div class="callout callout--info">
-                {{ assignPreview().create }} évaluation(s) à créer
+                {{ assignPreview().create | counted: 'évaluation' }} à créer.
                 @if (assignPreview().skipped > 0) {
-                  · {{ assignPreview().skipped }} déjà affectée(s), ignorée(s)
+                  {{ assignPreview().skipped | counted: 'affectation existe' : 'affectations existent' }} déjà et
+                  {{ assignPreview().skipped < 2 ? 'est ignorée' : 'sont ignorées' }}.
                 }
                 @if (assignPreview().supervising > 0) {
-                  · <strong>{{ assignPreview().supervising }} affectation(s) d’un encadrant à sa propre équipe</strong>
+                  <strong
+                    >Attention :
+                    {{
+                      assignPreview().supervising
+                        | counted
+                          : 'encadrant évaluerait sa propre équipe'
+                          : 'encadrants évalueraient leur propre équipe'
+                    }}.</strong
+                  >
                 }
-                . Les évaluateurs sont notifiés.
+                Les évaluateurs sont notifiés.
               </div>
               <div class="form-actions">
                 <ion-button (click)="saveAssign(f)" [disabled]="assignPreview().create === 0 || session.readOnly()"
@@ -328,15 +385,15 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
           <ion-content class="ion-padding">
             @if (schedule(); as s) {
               <p>
-                <strong>{{ s.evaluation.teamName }}</strong> — {{ s.evaluation.stage | label: 'stage' }} —
+                <strong>{{ s.evaluation.teamName }}</strong> · {{ s.evaluation.stage | label: 'stage' }} ·
                 {{ s.evaluation.evaluatorName }}
               </p>
-              <ion-list lines="full">
+              <div class="form-grid">
                 <ion-item
                   ><ion-input label="Horaire" labelPlacement="stacked" type="datetime-local" [(ngModel)]="s.at"
                 /></ion-item>
                 <ion-item><ion-input label="Salle" labelPlacement="stacked" [(ngModel)]="s.room" /></ion-item>
-              </ion-list>
+              </div>
               @if (s.evaluation.locked) {
                 <div class="callout callout--warning">
                   Évaluation validée : la modification est tracée dans le journal.
@@ -536,7 +593,7 @@ export class EvaluationsAdminPage {
       { message: 'Affectation…' },
     );
     if (done !== undefined) {
-      void this.ui.success(`${done} évaluation(s) créée(s).`);
+      void this.ui.success(`${counted(done, 'évaluation créée', 'évaluations créées')}.`);
       this.assign.set(null);
     }
   }

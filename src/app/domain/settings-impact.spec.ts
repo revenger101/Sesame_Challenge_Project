@@ -38,7 +38,7 @@ describe('settingsImpact', () => {
     const after = structuredClone(e);
     after.teamRules.minSize = 6;
     const impact = settingsImpact(e, after, { ...empty, teams: [compliant] });
-    expect(impact).toContainEqual({ level: 'warning', message: expect.stringContaining('0/1 équipe(s) conformes') });
+    expect(impact).toContainEqual({ level: 'warning', message: expect.stringContaining('0 équipe conforme sur 1') });
   });
 
   it('flags a removed criterion that already has scores', () => {

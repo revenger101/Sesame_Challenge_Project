@@ -16,6 +16,7 @@ import { fullName, type Evaluation, type ProjectSheet, type RosterEntry, type Te
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI } from '../../../shared/ui';
 
 interface TeamForm {
   name: string;
@@ -40,7 +41,7 @@ function toForm(t: Team): TeamForm {
 @Component({
   selector: 'app-team-detail',
   host: { '(window:beforeunload)': 'onUnload($event)' },
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -48,7 +49,12 @@ function toForm(t: Team): TeamForm {
         <ion-title>{{ team()?.name || 'Équipe' }}</ion-title>
         @if (team()) {
           <ion-buttons slot="end">
-            <ion-button color="danger" (click)="deleteTeam()" [disabled]="session.readOnly()" title="Supprimer l’équipe"
+            <ion-button
+              color="danger"
+              (click)="deleteTeam()"
+              [disabled]="session.readOnly()"
+              title="Supprimer l’équipe"
+              aria-label="Supprimer l’équipe"
               ><ion-icon slot="icon-only" name="trash-outline"
             /></ion-button>
           </ion-buttons>
@@ -70,8 +76,8 @@ function toForm(t: Team): TeamForm {
             <div class="panel">
               <h3>Informations</h3>
               @if (form(); as f) {
-                <ion-list lines="full">
-                  <ion-item
+                <div class="form-grid">
+                  <ion-item class="span"
                     ><ion-input label="Nom" labelPlacement="stacked" [maxlength]="60" [(ngModel)]="f.name"
                   /></ion-item>
                   <ion-item>
@@ -100,7 +106,9 @@ function toForm(t: Team): TeamForm {
                       }
                     </ion-select>
                   </ion-item>
-                  <ion-item><ion-toggle [(ngModel)]="f.finalist">Finaliste (pitch final)</ion-toggle></ion-item>
+                  <ion-item class="field-toggle"
+                    ><ion-toggle [(ngModel)]="f.finalist">Finaliste (pitch final)</ion-toggle></ion-item
+                  >
                   <ion-item>
                     <ion-select label="Prix" labelPlacement="stacked" interface="popover" [(ngModel)]="f.prizeRank">
                       <ion-select-option [value]="null">Aucun</ion-select-option>
@@ -109,23 +117,23 @@ function toForm(t: Team): TeamForm {
                       }
                     </ion-select>
                   </ion-item>
-                  <ion-item
+                  <ion-item class="span"
                     ><ion-input label="Titre du projet" labelPlacement="stacked" [(ngModel)]="f.sheet.title"
                   /></ion-item>
-                  <ion-item
+                  <ion-item class="span"
                     ><ion-textarea label="Besoin" labelPlacement="stacked" [autoGrow]="true" [(ngModel)]="f.sheet.need"
                   /></ion-item>
-                  <ion-item
+                  <ion-item class="span"
                     ><ion-textarea
                       label="Solution"
                       labelPlacement="stacked"
                       [autoGrow]="true"
                       [(ngModel)]="f.sheet.solution"
                   /></ion-item>
-                  <ion-item
+                  <ion-item class="span"
                     ><ion-input label="Lien Moodle" labelPlacement="stacked" type="url" [(ngModel)]="f.sheet.moodleUrl"
                   /></ion-item>
-                </ion-list>
+                </div>
                 <div class="form-actions">
                   <ion-button fill="clear" (click)="resetForm()">Annuler</ion-button>
                   <ion-button (click)="save()" [disabled]="session.readOnly() || !f.name.trim()"
@@ -137,8 +145,8 @@ function toForm(t: Team): TeamForm {
 
             <!-- Members -->
             <div class="panel">
-              <div class="row row--between">
-                <h3 class="ion-no-margin">Membres ({{ t.memberEmails.length }})</h3>
+              <div class="panel__head">
+                <h3>Membres ({{ t.memberEmails.length }})</h3>
                 <ion-badge [color]="report()?.compliant ? 'success' : report()?.incompleteOnly ? 'warning' : 'danger'">
                   {{ report()?.compliant ? 'Conforme' : report()?.incompleteOnly ? 'Incomplète' : 'Non conforme' }}
                 </ion-badge>
@@ -153,17 +161,25 @@ function toForm(t: Team): TeamForm {
               <ion-list lines="full">
                 @for (m of members(); track m.email) {
                   <ion-item>
-                    <ion-label>
-                      <h3>{{ m | fullName }}</h3>
-                      <p>{{ m.email }} · {{ m.program || '—' }}</p>
-                    </ion-label>
+                    <app-avatar slot="start" [name]="m | fullName" />
+                    <div class="item-flex">
+                      <ion-label class="ion-text-wrap">
+                        <h3>{{ m | fullName }}</h3>
+                        <p class="break">{{ m.email }}</p>
+                      </ion-label>
+                      <div class="item-flex__side">
+                        <ion-badge color="medium">{{ m.program || '—' }}</ion-badge>
+                      </div>
+                    </div>
                     <ion-button
                       slot="end"
+                      class="icon-btn"
                       fill="clear"
                       color="danger"
                       (click)="removeMember(m.email)"
                       [disabled]="session.readOnly()"
-                      title="Retirer"
+                      title="Retirer de l’équipe"
+                      aria-label="Retirer de l’équipe"
                     >
                       <ion-icon slot="icon-only" name="person-remove-outline" />
                     </ion-button>
@@ -200,19 +216,24 @@ function toForm(t: Team): TeamForm {
               <h3>Évaluations</h3>
               @for (ev of teamEvaluations(); track ev.id) {
                 <ion-item [routerLink]="['/app/evaluations', ev.id]" detail lines="full">
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ ev.stage | label: 'stage' }} — {{ ev.evaluatorName || ev.evaluatorEmail }}</h3>
-                    <p>
-                      {{ ev.scheduledAt ? (ev.scheduledAt | frDate) : 'horaire à confirmer'
-                      }}{{ ev.room ? ' · ' + ev.room : '' }}
-                    </p>
-                    @if (outdatedMembers(ev)) {
-                      <p><ion-text color="warning">Membres modifiés depuis l’affectation</ion-text></p>
-                    }
-                  </ion-label>
-                  <ion-badge slot="end" [color]="statusColors[ev.status]">{{
-                    ev.status | label: 'evaluationStatus'
-                  }}</ion-badge>
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ ev.evaluatorName || ev.evaluatorEmail }}</h3>
+                      <p>{{ ev.stage | label: 'stage' }}</p>
+                      <p>
+                        {{ ev.scheduledAt ? (ev.scheduledAt | frDate) : 'Horaire à confirmer'
+                        }}{{ ev.room ? ' · ' + ev.room : '' }}
+                      </p>
+                      @if (outdatedMembers(ev)) {
+                        <p><ion-text color="warning">Membres modifiés depuis l’affectation</ion-text></p>
+                      }
+                    </ion-label>
+                    <div class="item-flex__side">
+                      <ion-badge [color]="statusColors[ev.status]">{{
+                        ev.status | label: 'evaluationStatus'
+                      }}</ion-badge>
+                    </div>
+                  </div>
                 </ion-item>
               } @empty {
                 <p class="muted small">Aucune évaluation affectée.</p>
@@ -222,8 +243,8 @@ function toForm(t: Team): TeamForm {
                   <ion-icon slot="start" name="sync-outline" />Mettre à jour les membres ({{ outdatedCount() }})
                 </ion-button>
               }
-              <ion-button size="small" fill="clear" routerLink="/app/admin/evaluations"
-                >Affecter des évaluateurs</ion-button
+              <ion-button class="ion-margin-top" fill="outline" routerLink="/app/admin/evaluations"
+                ><ion-icon slot="start" name="clipboard-outline" />Affecter des évaluateurs</ion-button
               >
             </div>
 
@@ -232,7 +253,9 @@ function toForm(t: Team): TeamForm {
               <h3>Invitations en attente</h3>
               @for (inv of pendingInvitations(); track inv.id) {
                 <div class="row row--between small">
-                  <span>{{ inv.toEmail }} (par {{ inv.fromName }})</span>
+                  <span class="break"
+                    >{{ inv.toEmail }} <span class="muted">· par {{ inv.fromName }}</span></span
+                  >
                   <ion-button
                     size="small"
                     fill="clear"
@@ -256,7 +279,7 @@ function toForm(t: Team): TeamForm {
               <div class="section-title">Conseils des évaluateurs</div>
               @for (a of advice() ?? []; track a.id) {
                 <div class="callout callout--info">
-                  <p class="ion-no-margin" style="white-space: pre-line">{{ a.text }}</p>
+                  <p class="ion-no-margin prewrap">{{ a.text }}</p>
                   <div class="row row--between">
                     <span class="muted small">{{ a.evaluatorName }} · {{ a.at | frDate }}</span>
                     <ion-button
@@ -523,7 +546,7 @@ export class TeamDetailPage implements HasUnsavedChanges {
     const evals = this.teamEvaluations().length;
     const ok = await this.ui.confirm({
       header: `Supprimer « ${t.name} » ?`,
-      message: `Ses ${t.memberEmails.length} membre(s) redeviennent sans équipe et ses invitations sont annulées.${evals ? ` Attention : ${evals} évaluation(s) y sont rattachées.` : ''}`,
+      message: `${t.memberEmails.length < 2 ? 'Son membre redevient' : `Ses ${t.memberEmails.length} membres redeviennent`} sans équipe et ses invitations sont annulées.${evals ? ` Attention : ${evals === 1 ? 'une évaluation y est rattachée' : `${evals} évaluations y sont rattachées`}.` : ''}`,
       confirmText: 'Supprimer',
       destructive: true,
     });

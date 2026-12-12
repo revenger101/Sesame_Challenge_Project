@@ -27,7 +27,7 @@ function at(date: string, time: string): Date | null {
   template: `
     <div class="panel">
       <h3>Ajouter des créneaux</h3>
-      <div class="grid">
+      <div class="slot-form">
         <ion-input fill="outline" label="Jour" labelPlacement="stacked" type="date" [(ngModel)]="day" />
         <ion-input fill="outline" label="De" labelPlacement="stacked" type="time" [(ngModel)]="from" />
         <ion-input fill="outline" label="À" labelPlacement="stacked" type="time" [(ngModel)]="to" />
@@ -42,6 +42,7 @@ function at(date: string, time: string): Date | null {
           [(ngModel)]="minutes"
         />
         <ion-input
+          class="slot-form__place"
           fill="outline"
           label="Lieu"
           labelPlacement="stacked"
@@ -53,23 +54,26 @@ function at(date: string, time: string): Date | null {
         <div class="callout callout--danger">{{ error() }}</div>
       } @else if (preview().length > 0) {
         <p class="small muted">
-          {{ preview().length }} créneau(x) :
+          {{ preview().length | counted: 'créneau' }} :
           @for (i of preview().slice(0, 8); track i.start.getTime()) {
             {{ i.start | frDate: 'time' }}{{ $last ? '' : ',' }}
           }
           {{ preview().length > 8 ? '…' : '' }}
           @if (skipped() > 0) {
-            ({{ skipped() }} ignoré(s) : chevauchement avec vos créneaux)
+            ({{ skipped() | counted: 'ignoré' }} : chevauchement avec des créneaux existants)
           }
         </p>
       } @else if (all().length > 0) {
         <div class="callout callout--warning">
-          Ces {{ all().length }} créneau(x) existent déjà ou chevauchent des créneaux existants : rien à créer.
+          Rien à créer : {{ all().length | counted: 'créneau existe' : 'créneaux existent' }} déjà ou
+          {{ all().length > 1 ? 'chevauchent' : 'chevauche' }} un créneau existant.
         </div>
       }
       <div class="form-actions">
         <ion-button [disabled]="!!error() || preview().length === 0 || disabled()" (click)="submit()">
-          <ion-icon slot="start" name="add-outline" />Créer {{ preview().length || '' }} créneau(x)
+          <ion-icon slot="start" name="add-outline" />{{
+            preview().length ? 'Créer ' + (preview().length | counted: 'créneau') : 'Créer les créneaux'
+          }}
         </ion-button>
       </div>
     </div>

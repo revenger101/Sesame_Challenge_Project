@@ -51,10 +51,16 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Tableau de bord</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" [disabled]="!kpis()" title="Exporter en Excel"
+          <ion-button
+            (click)="exportExcel()"
+            [disabled]="!kpis()"
+            title="Exporter en Excel"
+            aria-label="Exporter en Excel"
             ><ion-icon slot="start" name="download-outline" />Excel</ion-button
           >
-          <ion-button (click)="exportPdf()" [disabled]="!kpis()" title="Exporter en PDF">PDF</ion-button>
+          <ion-button (click)="exportPdf()" [disabled]="!kpis()" title="Exporter en PDF" aria-label="Exporter en PDF"
+            >PDF</ion-button
+          >
         </ion-buttons>
       </ion-toolbar>
       <app-status-banner />

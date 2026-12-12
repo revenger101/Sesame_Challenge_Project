@@ -12,12 +12,13 @@ import { groupByDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 type Tab = 'book' | 'mine';
 
 @Component({
   selector: 'app-booking',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -34,7 +35,7 @@ type Tab = 'book' | 'mine';
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow">
+      <div class="page page--narrow stack">
         @if (!team()) {
           <div class="empty">
             <ion-icon name="people-outline" />
@@ -44,27 +45,28 @@ type Tab = 'book' | 'mine';
           @if (!bookingConfig()?.enabled) {
             <div class="callout callout--info">Les réservations ne sont pas ouvertes pour le moment.</div>
           } @else {
-            <p class="muted small">
-              Réservation pour l’équipe « {{ team()!.name }} ». Premier arrivé, premier servi : un créneau réservé
-              disparaît pour les autres équipes.
+            <div class="callout callout--info ion-no-margin">
+              Réservation pour l’équipe <strong>« {{ team()!.name }} »</strong>. Premier arrivé, premier servi : un
+              créneau réservé disparaît pour les autres équipes.
               @if (bookingConfig()!.maxActivePerTeam) {
                 Maximum {{ bookingConfig()!.maxActivePerTeam }} rendez-vous à venir par équipe.
               }
-            </p>
+            </div>
           }
           @if (experts().length > 1) {
-            <ion-select
-              class="pill"
-              label="Expert"
-              interface="popover"
-              [value]="expertFilter()"
-              (ionChange)="expertFilter.set($event.detail.value)"
-            >
-              <ion-select-option value="">Tous les experts</ion-select-option>
-              @for (e of experts(); track e.email) {
-                <ion-select-option [value]="e.email">{{ e.name }}</ion-select-option>
-              }
-            </ion-select>
+            <div class="filters">
+              <ion-select
+                label="Expert"
+                interface="popover"
+                [value]="expertFilter()"
+                (ionChange)="expertFilter.set($event.detail.value)"
+              >
+                <ion-select-option value="">Tous les experts</ion-select-option>
+                @for (e of experts(); track e.email) {
+                  <ion-select-option [value]="e.email">{{ e.name }}</ion-select-option>
+                }
+              </ion-select>
+            </div>
           }
           @if (slots() === undefined) {
             <ion-skeleton-text animated style="height: 80px" />
@@ -79,20 +81,26 @@ type Tab = 'book' | 'mine';
               <ion-list lines="full" class="panel ion-no-padding">
                 @for (slot of day.items; track slot.id) {
                   <ion-item>
-                    <ion-label class="ion-text-wrap">
-                      <h3>
-                        {{ slot.start | frDate: 'time' }} – {{ slot.end | frDate: 'time' }} · {{ slot.expertName }}
-                      </h3>
-                      <p>{{ slot.location || 'Lieu à confirmer' }}</p>
-                      @if (refusal(slot); as reason) {
-                        <p>
-                          <ion-text color="warning">{{ reason }}</ion-text>
-                        </p>
-                      }
-                    </ion-label>
-                    <ion-button slot="end" [disabled]="!!refusal(slot) || session.readOnly()" (click)="book(slot)"
-                      >Réserver</ion-button
-                    >
+                    <app-time-tile slot="start" [start]="slot.start" [end]="slot.end" />
+                    <div class="item-flex">
+                      <ion-label class="ion-text-wrap">
+                        <h3>{{ slot.expertName }}</h3>
+                        <p>{{ slot.location || 'Lieu à confirmer' }}</p>
+                        @if (refusal(slot); as reason) {
+                          <p>
+                            <ion-text color="warning">{{ reason }}</ion-text>
+                          </p>
+                        }
+                      </ion-label>
+                      <div class="item-flex__side">
+                        <ion-button
+                          size="default"
+                          [disabled]="!!refusal(slot) || session.readOnly()"
+                          (click)="book(slot)"
+                          >Réserver</ion-button
+                        >
+                      </div>
+                    </div>
                   </ion-item>
                 }
               </ion-list>
@@ -108,18 +116,26 @@ type Tab = 'book' | 'mine';
             <ion-list lines="full" class="panel ion-no-padding">
               @for (b of mine(); track b.id) {
                 <ion-item>
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ b.start | frDate: 'range' : b.end }}</h3>
-                    <p>{{ expertName(b) }} · {{ b.location || 'Lieu à confirmer' }}</p>
-                    <p>Sujet : {{ b.topic || '—' }}</p>
-                  </ion-label>
-                  @if (isFuture(b)) {
-                    <ion-button slot="end" fill="clear" (click)="editTopic(b)"
-                      ><ion-icon slot="icon-only" name="create-outline"
-                    /></ion-button>
-                  } @else {
-                    <ion-badge slot="end" color="medium">Passé</ion-badge>
-                  }
+                  <app-date-tile slot="start" [date]="b.start" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ expertName(b) }}</h3>
+                      <p>
+                        {{ b.start | frDate: 'time' }} – {{ b.end | frDate: 'time' }} ·
+                        {{ b.location || 'Lieu à confirmer' }}
+                      </p>
+                      <p class="row-text">{{ b.topic ? 'Sujet : ' + b.topic : 'Aucun sujet indiqué' }}</p>
+                    </ion-label>
+                    <div class="item-flex__side">
+                      @if (isFuture(b)) {
+                        <ion-button fill="outline" (click)="editTopic(b)"
+                          ><ion-icon slot="start" name="create-outline" />Sujet</ion-button
+                        >
+                      } @else {
+                        <ion-badge color="medium">Passé</ion-badge>
+                      }
+                    </div>
+                  </div>
                 </ion-item>
               }
             </ion-list>

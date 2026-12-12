@@ -5,18 +5,19 @@ import { groupByDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 type Range = 'upcoming' | 'past';
 
-const KIND: Record<AgendaKind, { icon: string; color: string; label: string }> = {
-  workshop: { icon: 'calendar-outline', color: 'primary', label: 'Atelier' },
-  booking: { icon: 'time-outline', color: 'secondary', label: 'Rendez-vous' },
-  evaluation: { icon: 'clipboard-outline', color: 'tertiary', label: 'Évaluation' },
+const KIND: Record<AgendaKind, { color: string; label: string }> = {
+  workshop: { color: 'primary', label: 'Atelier' },
+  booking: { color: 'secondary', label: 'Rendez-vous' },
+  evaluation: { color: 'tertiary', label: 'Évaluation' },
 };
 
 @Component({
   selector: 'app-calendar',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -46,23 +47,25 @@ const KIND: Record<AgendaKind, { icon: string; color: string; label: string }> =
             <div class="section-title">{{ day.day | frDate: 'day' }}</div>
             <ion-list lines="full" class="panel ion-no-padding">
               @for (item of day.items; track item.key) {
-                <ion-item
-                  [routerLink]="item.kind === 'workshop' ? null : item.link"
-                  [detail]="item.kind !== 'workshop'"
-                >
-                  <ion-icon slot="start" [name]="kinds[item.kind].icon" [color]="kinds[item.kind].color" />
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ item.title }}</h3>
-                    <p>
-                      {{ item.start | frDate: 'time' }} – {{ item.end | frDate: 'time'
-                      }}{{ item.location ? ' · ' + item.location : '' }}
-                    </p>
-                    <p>{{ item.subtitle }}</p>
-                    @if (item.description) {
-                      <p class="small">{{ item.description }}</p>
-                    }
-                  </ion-label>
-                  <ion-badge slot="end" [color]="kinds[item.kind].color">{{ kinds[item.kind].label }}</ion-badge>
+                <ion-item [routerLink]="item.kind === 'workshop' ? null : item.link" [detail]="false">
+                  <app-time-tile slot="start" [start]="item.start" [end]="item.end" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ item.title }}</h3>
+                      <p>{{ item.location || 'Lieu à confirmer' }}</p>
+                      @if (item.kind === 'booking') {
+                        <p>{{ item.subtitle }}</p>
+                      }
+                      @if (item.description) {
+                        <p class="row-text">{{ item.description }}</p>
+                      }
+                    </ion-label>
+                    <div class="item-flex__side">
+                      <ion-badge [color]="kinds[item.kind].color">{{
+                        item.kind === 'booking' ? kinds[item.kind].label : item.subtitle
+                      }}</ion-badge>
+                    </div>
+                  </div>
                 </ion-item>
               }
             </ion-list>

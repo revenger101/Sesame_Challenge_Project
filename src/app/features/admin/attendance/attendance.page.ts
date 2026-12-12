@@ -37,7 +37,7 @@ type Filter = 'toFill' | 'filled' | 'upcoming' | 'all';
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Présences</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel"
+          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
@@ -62,25 +62,33 @@ type Filter = 'toFill' | 'filled' | 'upcoming' | 'all';
         @if (loading()) {
           <ion-progress-bar type="indeterminate" />
         } @else if (visible().length === 0) {
-          <div class="empty"><ion-icon name="clipboard-outline" />Rien à afficher.</div>
+          <div class="empty"><ion-icon name="clipboard-outline" />{{ emptyText[filter()] }}</div>
         } @else {
           <ion-list lines="full" class="panel ion-no-padding">
             @for (a of visible(); track a.type + a.id) {
               <ion-item button [routerLink]="['/app/admin/attendance', a.type, a.id]" [detail]="true">
-                <ion-icon slot="start" [name]="a.type === 'workshop' ? 'school-outline' : 'chatbubbles-outline'" />
-                <ion-label class="ion-text-wrap">
-                  <h3>{{ a.title }}</h3>
-                  <p>{{ a.start | frDate: 'range' : a.end }} · {{ a.subtitle }}</p>
-                </ion-label>
-                @if (a.sheet) {
-                  <ion-badge slot="end" color="success"
-                    >{{ recordedCount(a.sheet) }}/{{ a.expected }} · {{ a.presentRate | pct }} présents</ion-badge
-                  >
-                } @else if (a.start.getTime() > now().getTime()) {
-                  <ion-badge slot="end" color="medium">à venir</ion-badge>
-                } @else {
-                  <ion-badge slot="end" color="warning">à remplir</ion-badge>
-                }
+                <ion-icon
+                  slot="start"
+                  [name]="a.type === 'workshop' ? 'easel-outline' : 'chatbubbles-outline'"
+                  aria-hidden="true"
+                />
+                <div class="item-flex">
+                  <ion-label class="ion-text-wrap">
+                    <h3>{{ a.title }}</h3>
+                    <p>{{ a.start | frDate: 'range' : a.end }}</p>
+                    <p>{{ a.subtitle }}</p>
+                  </ion-label>
+                  <div class="item-flex__side">
+                    @if (a.sheet) {
+                      <ion-badge color="success">{{ a.presentRate | pct }} présents</ion-badge>
+                      <span class="small muted">{{ recordedCount(a.sheet) }} / {{ a.expected }} saisis</span>
+                    } @else if (a.start.getTime() > now().getTime()) {
+                      <ion-badge color="medium">À venir</ion-badge>
+                    } @else {
+                      <ion-badge color="warning">À remplir</ion-badge>
+                    }
+                  </div>
+                </div>
               </ion-item>
             }
           </ion-list>
@@ -102,6 +110,12 @@ export class AttendancePage {
   private readonly teams = live(this.data.teams$);
 
   protected readonly filter = signal<Filter>('toFill');
+  protected readonly emptyText: Record<Filter, string> = {
+    toFill: 'Toutes les feuilles de présence sont remplies.',
+    filled: 'Aucune feuille remplie pour le moment.',
+    upcoming: 'Aucune activité à venir avec feuille de présence.',
+    all: 'Aucune activité avec feuille de présence.',
+  };
   protected readonly loading = computed(
     () =>
       this.workshops() === undefined ||

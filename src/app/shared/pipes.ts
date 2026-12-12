@@ -11,6 +11,7 @@ import {
   WORKSHOP_KIND_LABELS,
 } from '../core/i18n/fr';
 import { fullName } from '../domain/models';
+import { counted } from '../domain/plural';
 
 import { formatDate, formatGrade, formatPercent, type DateFormat } from './format';
 
@@ -42,6 +43,14 @@ export class FullNamePipe implements PipeTransform {
   }
 }
 
+/** `{{ n | counted: 'étudiant' }}` → `6 étudiants` */
+@Pipe({ name: 'counted' })
+export class CountedPipe implements PipeTransform {
+  transform(n: number, singular: string, plural?: string): string {
+    return counted(n, singular, plural);
+  }
+}
+
 const DICTIONARIES = {
   role: ROLE_LABELS,
   phase: PHASE_LABELS,
@@ -64,4 +73,4 @@ export class LabelPipe implements PipeTransform {
   }
 }
 
-export const SHARED_PIPES = [FrDatePipe, GradePipe, PctPipe, FullNamePipe, LabelPipe] as const;
+export const SHARED_PIPES = [FrDatePipe, GradePipe, PctPipe, FullNamePipe, LabelPipe, CountedPipe] as const;

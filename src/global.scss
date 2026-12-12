@@ -280,7 +280,7 @@ ion-alert {
 }
 
 .grid--wide {
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
 }
 
 .panel {
@@ -477,3 +477,4 @@ table.data tr.clickable:hover td {
 @include meta.load-css('theme/auth');
 @include meta.load-css('theme/components');
 @include meta.load-css('theme/viz');
+@include meta.load-css('theme/pages');

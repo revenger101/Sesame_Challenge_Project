@@ -25,6 +25,14 @@ export function formatDate(value: Date | null | undefined, format: DateFormat = 
   }
 }
 
+/** « aujourd’hui à 14:00 », « demain à 09:00 », « lundi 14 décembre à 09:00 ». */
+export function relativeDay(date: Date, now: Date): string {
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
+  const day = days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : dayFmt.format(date);
+  return `${capitalize(day)} à ${timeFmt.format(date)}`;
+}
+
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

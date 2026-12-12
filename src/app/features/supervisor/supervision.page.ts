@@ -7,10 +7,11 @@ import type { Team } from '../../domain/models';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 @Component({
   selector: 'app-supervision',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -32,19 +33,24 @@ import { StatusBannerComponent } from '../../shared/status-banner.component';
           <ion-list lines="full" class="panel ion-no-padding">
             @for (row of rows(); track row.team.id) {
               <ion-item [routerLink]="['/app/supervision', row.team.id]" detail>
-                <ion-label class="ion-text-wrap">
-                  <h3>{{ row.team.name }}</h3>
-                  <p>
-                    {{ row.team.memberEmails.length }} membre(s) ·
-                    {{ row.team.sheet.title || 'Fiche projet non renseignée' }}
-                  </p>
-                </ion-label>
-                <ion-badge slot="end" [color]="row.compliant ? 'success' : 'warning'">{{
-                  row.compliant ? 'Équipe conforme' : 'Équipe à compléter'
-                }}</ion-badge>
-                @if (row.deposit) {
-                  <ion-badge slot="end" [color]="row.deposit.color">Dépôt : {{ row.deposit.label }}</ion-badge>
-                }
+                <app-avatar slot="start" [name]="row.team.name" [team]="true" />
+                <div class="item-flex">
+                  <ion-label class="ion-text-wrap">
+                    <h3>{{ row.team.name }}</h3>
+                    <p>
+                      {{ row.team.memberEmails.length | counted: 'membre' }} ·
+                      {{ row.team.sheet.title || 'Fiche projet non renseignée' }}
+                    </p>
+                  </ion-label>
+                  <div class="item-flex__side">
+                    <ion-badge [color]="row.compliant ? 'success' : 'warning'">{{
+                      row.compliant ? 'Équipe conforme' : 'Équipe à compléter'
+                    }}</ion-badge>
+                    @if (row.deposit) {
+                      <ion-badge [color]="row.deposit.color">Dépôt : {{ row.deposit.label }}</ion-badge>
+                    }
+                  </div>
+                </div>
               </ion-item>
             }
           </ion-list>

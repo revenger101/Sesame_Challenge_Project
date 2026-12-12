@@ -9,9 +9,11 @@ import { type HasUnsavedChanges, warnOnUnload } from '../../../core/ui/unsaved-c
 import { expectedStudents } from '../../../domain/audience';
 import { attendanceId } from '../../../domain/ids';
 import type { ActivityType, AttendanceRecord, AttendanceStatus } from '../../../domain/models';
+import { counted, pluralOf } from '../../../domain/plural';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI, type Stat } from '../../../shared/ui';
 
 interface Attendee {
   email: string;
@@ -36,20 +38,7 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
 @Component({
   selector: 'app-attendance-sheet',
   host: { '(window:beforeunload)': 'onUnload($event)' },
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
-  styles: `
-    .status-buttons {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-    .status-buttons ion-button {
-      --padding-start: 8px;
-      --padding-end: 8px;
-      margin: 0;
-    }
-  `,
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -68,19 +57,16 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
               {{ a.start | frDate: 'range' : a.end }}{{ a.place ? ' · ' + a.place : '' }}
             </p>
             @if (sheet(); as s) {
-              <p class="small muted">Dernière saisie par {{ s.updatedByEmail }} le {{ s.updatedAt | frDate }}</p>
+              <p class="hint">Dernière saisie par {{ s.updatedByEmail }} le {{ s.updatedAt | frDate }}</p>
             }
           </div>
 
-          <div class="row row--between">
-            <div class="row">
-              @for (s of statuses; track s) {
-                <ion-chip [color]="colors[s]">{{ labels[s] }} : {{ summary()[s] }}</ion-chip>
-              }
-              <ion-chip color="medium">Non saisi : {{ summary().unset }}</ion-chip>
-            </div>
+          <app-stats [items]="counts()" />
+
+          <div class="day-head ion-no-margin">
+            <div class="section-title">{{ a.attendees.length | counted: 'étudiant' }}</div>
             <ion-button fill="outline" size="small" (click)="markAll('present')" [disabled]="session.readOnly()"
-              >Tous présents</ion-button
+              ><ion-icon slot="start" name="checkmark-outline" />Tous présents</ion-button
             >
           </div>
 
@@ -90,38 +76,37 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
             <ion-list lines="full" class="panel ion-no-padding">
               @for (p of a.attendees; track p.email) {
                 <ion-item>
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ p.lastName }} {{ p.firstName }}</h3>
-                    <p>{{ p.program || '—' }} · {{ teamName(p.teamId) }}</p>
-                    @if (p.extra) {
-                      <p class="small">N’est plus attendu(e) à cette activité</p>
-                    }
-                  </ion-label>
-                  <div class="status-buttons" slot="end">
-                    @for (s of statuses; track s) {
-                      <ion-button
-                        size="small"
-                        [fill]="records()[p.email]?.status === s ? 'solid' : 'outline'"
-                        [color]="colors[s]"
-                        [disabled]="session.readOnly()"
-                        (click)="set(p, s)"
-                        >{{ labels[s] }}</ion-button
-                      >
-                    }
+                  <app-avatar slot="start" [name]="p | fullName" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ p.lastName }} {{ p.firstName }}</h3>
+                      <p>{{ p.program || '—' }} · {{ teamName(p.teamId) }}</p>
+                      @if (p.extra) {
+                        <p>Plus attendu à cette activité</p>
+                      }
+                    </ion-label>
+                    <div class="item-flex__side">
+                      <div class="choice" role="group" [attr.aria-label]="'Présence de ' + (p | fullName)">
+                        @for (s of statuses; track s) {
+                          @let on = records()[p.email]?.status === s;
+                          <ion-button
+                            class="choice__btn"
+                            [class.choice__btn--on]="on"
+                            [fill]="on ? 'solid' : 'clear'"
+                            [color]="on ? colors[s] : undefined"
+                            [attr.aria-pressed]="on"
+                            [disabled]="session.readOnly()"
+                            (click)="set(p, s)"
+                            >{{ labels[s] }}</ion-button
+                          >
+                        }
+                      </div>
+                    </div>
                   </div>
                 </ion-item>
               }
             </ion-list>
           }
-
-          <div class="form-actions">
-            @if (dirty()) {
-              <span class="small muted">Modifications non enregistrées</span>
-            }
-            <ion-button (click)="save()" [disabled]="!dirty() || session.readOnly()"
-              ><ion-icon slot="start" name="checkmark-outline" />Enregistrer</ion-button
-            >
-          </div>
         } @else if (loading()) {
           <ion-progress-bar type="indeterminate" />
         } @else {
@@ -129,6 +114,23 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
         }
       </div>
     </ion-content>
+
+    @if (activity() && !session.readOnly()) {
+      <ion-footer>
+        <ion-toolbar>
+          <div class="action-bar">
+            <div class="action-bar__info">
+              {{ dirty() ? 'Modifications non enregistrées' : 'Aucune modification' }}
+            </div>
+            <div class="action-bar__buttons">
+              <ion-button (click)="save()" [disabled]="!dirty()"
+                ><ion-icon slot="start" name="checkmark-outline" />Enregistrer</ion-button
+              >
+            </div>
+          </div>
+        </ion-toolbar>
+      </ion-footer>
+    }
   `,
 })
 export class AttendanceSheetPage implements HasUnsavedChanges {
@@ -245,6 +247,17 @@ export class AttendanceSheetPage implements HasUnsavedChanges {
     return out;
   });
 
+  protected readonly counts = computed<Stat[]>(() => {
+    const s = this.summary();
+    return [
+      { value: s.present, label: pluralOf(s.present, 'présent'), tone: 'success' },
+      { value: s.late, label: 'en retard', tone: s.late ? 'warning' : 'neutral' },
+      { value: s.absent, label: pluralOf(s.absent, 'absent'), tone: s.absent ? 'danger' : 'neutral' },
+      { value: s.excused, label: pluralOf(s.excused, 'excusé') },
+      { value: s.unset, label: 'à saisir' },
+    ];
+  });
+
   protected teamName(teamId: string | null): string {
     return teamId ? (this.teamNames().get(teamId) ?? 'équipe supprimée') : 'sans équipe';
   }
@@ -271,7 +284,7 @@ export class AttendanceSheetPage implements HasUnsavedChanges {
     const unset = this.summary().unset;
     if (unset > 0) {
       const ok = await this.ui.confirm({
-        header: `${unset} étudiant(s) non saisi(s)`,
+        header: `${counted(unset, 'étudiant non saisi', 'étudiants non saisis')}`,
         message:
           'Ils ne comptent pas dans le taux d’assiduité tant qu’ils ne sont pas saisis. Enregistrer quand même ?',
         confirmText: 'Enregistrer',

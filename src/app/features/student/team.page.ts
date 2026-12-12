@@ -14,6 +14,7 @@ import { isValidEmail } from '../../domain/roster-import';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 type Tab = 'team' | 'sheet' | 'advice';
 
@@ -21,7 +22,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
 
 @Component({
   selector: 'app-team',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -48,20 +49,27 @@ const URL_RE = /^https?:\/\/\S+$/i;
           @switch (tab()) {
             @case ('team') {
               <div class="panel">
-                <div class="row row--between">
-                  <h2 class="ion-no-margin">{{ team.name }}</h2>
+                <div class="panel__head">
+                  <div class="who">
+                    <app-avatar [team]="true" class="initials--lg" [name]="team.name" />
+                    <div class="who__text">
+                      <h2>{{ team.name }}</h2>
+                      <p class="muted small ion-no-margin">
+                        Encadrant : {{ team.supervisorName || team.supervisorEmail || 'pas encore affecté' }}
+                      </p>
+                    </div>
+                  </div>
                   @if (canEditTeam()) {
-                    <ion-button size="small" fill="clear" (click)="rename()"
+                    <ion-button fill="clear" (click)="rename()" title="Renommer l’équipe" aria-label="Renommer l’équipe"
                       ><ion-icon slot="icon-only" name="create-outline"
                     /></ion-button>
                   }
                 </div>
-                <p class="muted small">
-                  Encadrant : {{ team.supervisorName || team.supervisorEmail || 'pas encore affecté' }}
-                  @if (depositStatus(); as status) {
-                    · Dépôt : <ion-text [color]="status.color">{{ status.label }}</ion-text>
-                  }
-                </p>
+                @if (depositStatus(); as status) {
+                  <p class="small row">
+                    Dépôt Moodle <ion-badge [color]="status.color">{{ status.label }}</ion-badge>
+                  </p>
+                }
                 @if (report(); as r) {
                   @if (r.compliant) {
                     <div class="callout callout--success">Composition conforme au règlement.</div>
@@ -89,12 +97,16 @@ const URL_RE = /^https?:\/\/\S+$/i;
               <ion-list lines="full" class="panel ion-no-padding">
                 @for (m of members(); track m.email) {
                   <ion-item>
-                    <ion-icon slot="start" name="person-outline" color="medium" />
-                    <ion-label>
-                      <h3>{{ m | fullName }}{{ m.email === session.email() ? ' (moi)' : '' }}</h3>
-                      <p>{{ m.email }}</p>
-                    </ion-label>
-                    <ion-badge slot="end" color="medium">{{ m.program || '—' }}</ion-badge>
+                    <app-avatar slot="start" [name]="m | fullName" />
+                    <div class="item-flex">
+                      <ion-label class="ion-text-wrap">
+                        <h3>{{ m | fullName }}{{ m.email === session.email() ? ' (moi)' : '' }}</h3>
+                        <p class="break">{{ m.email }}</p>
+                      </ion-label>
+                      <div class="item-flex__side">
+                        <ion-badge color="medium">{{ m.program || '—' }}</ion-badge>
+                      </div>
+                    </div>
                   </ion-item>
                 }
               </ion-list>
@@ -117,8 +129,8 @@ const URL_RE = /^https?:\/\/\S+$/i;
                       ><ion-icon slot="start" name="send-outline" />Inviter</ion-button
                     >
                   </form>
-                  <p class="muted small">
-                    L’invité(e) accepte depuis son application. La composition est vérifiée à l’acceptation.
+                  <p class="hint">
+                    La personne invitée accepte depuis son application. La composition est vérifiée à l’acceptation.
                   </p>
                 </div>
               }
@@ -128,18 +140,21 @@ const URL_RE = /^https?:\/\/\S+$/i;
                 <ion-list lines="full" class="panel ion-no-padding">
                   @for (inv of sentInvitations(); track inv.id) {
                     <ion-item>
-                      <ion-label>
-                        <h3>{{ inv.toEmail }}</h3>
-                        <p>Par {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
-                      </ion-label>
-                      <ion-badge slot="end" [color]="inv.status === 'pending' ? 'warning' : 'medium'">{{
-                        inv.status | label: 'invitationStatus'
-                      }}</ion-badge>
-                      @if (inv.status === 'pending' && canEditTeam()) {
-                        <ion-button slot="end" fill="clear" color="danger" (click)="cancelInvitation(inv)"
-                          >Annuler</ion-button
-                        >
-                      }
+                      <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
+                      <div class="item-flex">
+                        <ion-label class="ion-text-wrap">
+                          <h3 class="break">{{ inv.toEmail }}</h3>
+                          <p>Par {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
+                        </ion-label>
+                        <div class="item-flex__side">
+                          <ion-badge [color]="inv.status === 'pending' ? 'warning' : 'medium'">{{
+                            inv.status | label: 'invitationStatus'
+                          }}</ion-badge>
+                          @if (inv.status === 'pending' && canEditTeam()) {
+                            <ion-button fill="clear" color="danger" (click)="cancelInvitation(inv)">Annuler</ion-button>
+                          }
+                        </div>
+                      </div>
                     </ion-item>
                   }
                 </ion-list>
@@ -157,8 +172,8 @@ const URL_RE = /^https?:\/\/\S+$/i;
 
             @case ('sheet') {
               <div class="panel">
-                <div class="row row--between">
-                  <h3 class="ion-no-margin">Fiche projet</h3>
+                <div class="panel__head">
+                  <h3>Fiche projet</h3>
                   @if (session.sheetEditable() && !draft()) {
                     <ion-button size="small" (click)="editSheet()"
                       ><ion-icon slot="start" name="create-outline" />Modifier</ion-button
@@ -167,8 +182,8 @@ const URL_RE = /^https?:\/\/\S+$/i;
                 </div>
                 @if (draft(); as d) {
                   <form (ngSubmit)="saveSheet()">
-                    <ion-list lines="full">
-                      <ion-item>
+                    <div class="form-grid">
+                      <ion-item class="span">
                         <ion-input
                           label="Titre provisoire du projet"
                           labelPlacement="stacked"
@@ -177,7 +192,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
                           [(ngModel)]="d.title"
                         />
                       </ion-item>
-                      <ion-item>
+                      <ion-item class="span">
                         <ion-textarea
                           label="Besoin identifié"
                           labelPlacement="stacked"
@@ -187,7 +202,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
                           [(ngModel)]="d.need"
                         />
                       </ion-item>
-                      <ion-item>
+                      <ion-item class="span">
                         <ion-textarea
                           label="Solution envisagée"
                           labelPlacement="stacked"
@@ -197,7 +212,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
                           [(ngModel)]="d.solution"
                         />
                       </ion-item>
-                      <ion-item>
+                      <ion-item class="span">
                         <ion-input
                           label="Lien du dépôt Moodle"
                           labelPlacement="stacked"
@@ -207,7 +222,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
                           [(ngModel)]="d.moodleUrl"
                         />
                       </ion-item>
-                    </ion-list>
+                    </div>
                     @if (d.moodleUrl && !urlOk(d.moodleUrl)) {
                       <div class="callout callout--danger">Le lien Moodle doit commencer par https://</div>
                     }
@@ -219,14 +234,14 @@ const URL_RE = /^https?:\/\/\S+$/i;
                     </div>
                   </form>
                 } @else {
-                  <dl>
-                    <dt class="muted small">Titre</dt>
+                  <dl class="deflist">
+                    <dt>Titre</dt>
                     <dd>{{ team.sheet.title || '—' }}</dd>
-                    <dt class="muted small">Besoin</dt>
-                    <dd style="white-space: pre-line">{{ team.sheet.need || '—' }}</dd>
-                    <dt class="muted small">Solution</dt>
-                    <dd style="white-space: pre-line">{{ team.sheet.solution || '—' }}</dd>
-                    <dt class="muted small">Dépôt Moodle</dt>
+                    <dt>Besoin</dt>
+                    <dd class="prewrap">{{ team.sheet.need || '—' }}</dd>
+                    <dt>Solution</dt>
+                    <dd class="prewrap">{{ team.sheet.solution || '—' }}</dd>
+                    <dt>Dépôt Moodle</dt>
                     <dd>
                       @if (team.sheet.moodleUrl) {
                         <a [href]="team.sheet.moodleUrl" target="_blank" rel="noopener">{{ team.sheet.moodleUrl }}</a>
@@ -258,7 +273,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
               } @else {
                 @for (a of advice(); track a.id) {
                   <div class="panel">
-                    <p style="white-space: pre-line" class="ion-no-margin">{{ a.text }}</p>
+                    <p class="prewrap ion-no-margin">{{ a.text }}</p>
                     <p class="muted small">
                       {{ a.evaluatorName }} · {{ a.stage | label: 'stage' }} · {{ a.at | frDate }}
                     </p>
@@ -289,8 +304,8 @@ const URL_RE = /^https?:\/\/\S+$/i;
               </form>
             } @else {
               <p class="small">
-                Les inscriptions sont closes. La coordination affectera les étudiants sans équipe ; vous serez
-                notifié(e).
+                Les inscriptions sont closes. La coordination affectera les étudiants sans équipe ; vous recevrez une
+                notification.
               </p>
             }
           </div>
@@ -302,14 +317,19 @@ const URL_RE = /^https?:\/\/\S+$/i;
             <ion-list lines="full" class="panel ion-no-padding">
               @for (inv of receivedPending(); track inv.id) {
                 <ion-item>
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ inv.teamName }}</h3>
-                    <p>Invitation de {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
-                  </ion-label>
-                  @if (session.registrationOpen()) {
-                    <ion-button slot="end" (click)="accept(inv)">Accepter</ion-button>
-                    <ion-button slot="end" fill="clear" color="medium" (click)="decline(inv)">Refuser</ion-button>
-                  }
+                  <app-avatar slot="start" [name]="inv.teamName" [team]="true" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ inv.teamName }}</h3>
+                      <p>Invitation de {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
+                    </ion-label>
+                    @if (session.registrationOpen()) {
+                      <div class="item-flex__side">
+                        <ion-button fill="clear" color="medium" (click)="decline(inv)">Refuser</ion-button>
+                        <ion-button (click)="accept(inv)">Accepter</ion-button>
+                      </div>
+                    }
+                  </div>
                 </ion-item>
               }
             </ion-list>

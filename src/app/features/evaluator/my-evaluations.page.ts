@@ -7,12 +7,13 @@ import type { Evaluation } from '../../domain/models';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI } from '../../shared/ui';
 
 type Tab = 'todo' | 'done';
 
 @Component({
   selector: 'app-my-evaluations',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -48,18 +49,24 @@ type Tab = 'todo' | 'done';
             <ion-list lines="full" class="panel ion-no-padding">
               @for (ev of list; track ev.id) {
                 <ion-item [routerLink]="['/app/evaluations', ev.id]" detail>
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ ev.teamName }}</h3>
-                    <p>
-                      {{ ev.stage | label: 'stage' }} ·
-                      {{ ev.scheduledAt ? (ev.scheduledAt | frDate) : 'horaire à confirmer'
-                      }}{{ ev.room ? ' · ' + ev.room : '' }}
-                    </p>
-                    <p>{{ memberCount(ev) }} étudiant(s)</p>
-                  </ion-label>
-                  <ion-badge slot="end" [color]="colors[ev.status]">{{
-                    ev.status | label: 'evaluationStatus'
-                  }}</ion-badge>
+                  @if (ev.scheduledAt; as at) {
+                    <app-date-tile slot="start" [date]="at" />
+                  } @else {
+                    <ion-icon slot="start" name="hourglass-outline" aria-hidden="true" />
+                  }
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      <h3>{{ ev.teamName }}</h3>
+                      <p>
+                        {{ ev.scheduledAt ? (ev.scheduledAt | frDate: 'time') : 'Horaire à confirmer'
+                        }}{{ ev.room ? ' · ' + ev.room : '' }} · {{ memberCount(ev) | counted: 'étudiant' }}
+                      </p>
+                      <p>{{ ev.stage | label: 'stage' }}</p>
+                    </ion-label>
+                    <div class="item-flex__side">
+                      <ion-badge [color]="colors[ev.status]">{{ ev.status | label: 'evaluationStatus' }}</ion-badge>
+                    </div>
+                  </div>
                 </ion-item>
               }
             </ion-list>

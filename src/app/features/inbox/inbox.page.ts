@@ -41,23 +41,24 @@ const ICONS: Record<NotificationKind, string> = {
                 <ion-icon
                   slot="start"
                   [name]="icons[n.kind] || 'notifications-outline'"
-                  [color]="isNew(n) ? 'primary' : 'medium'"
+                  [class.row-icon--read]="!isNew(n)"
                 />
                 <ion-label class="ion-text-wrap">
                   <h3>
+                    {{ n.title }}
                     @if (isNew(n)) {
-                      <strong>{{ n.title }}</strong>
-                    } @else {
-                      {{ n.title }}
+                      <ion-badge color="primary">Nouveau</ion-badge>
                     }
                   </h3>
-                  <p>{{ n.body }}</p>
-                  <p class="small">{{ n.createdAt | frDate }}</p>
+                  <p class="row-text">{{ n.body }}</p>
+                  <p>{{ n.createdAt | frDate }}</p>
                 </ion-label>
               </ion-item>
             }
           </ion-list>
-          <p class="muted small">Les 50 dernières notifications sont affichées.</p>
+          @if (inbox.items().length >= 50) {
+            <p class="muted small">Les 50 dernières notifications sont affichées.</p>
+          }
         }
       </div>
     </ion-content>

@@ -5,6 +5,7 @@ import { ScheduleRepository } from '../../core/data/schedule.repository';
 import { SessionService } from '../../core/session/session.service';
 import { UiService } from '../../core/ui/ui.service';
 import type { Booking, Slot } from '../../domain/models';
+import { counted, pluralOf } from '../../domain/plural';
 import { BookingActions } from '../../shared/booking-actions.service';
 import { clock } from '../../shared/clock';
 import { groupByDay } from '../../shared/format';
@@ -12,12 +13,13 @@ import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { SlotGeneratorComponent, type SlotBatch } from '../../shared/slot-generator.component';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { UI, type Stat } from '../../shared/ui';
 
 type Range = 'upcoming' | 'past';
 
 @Component({
   selector: 'app-expert-slots',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent, SlotGeneratorComponent],
+  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -35,11 +37,7 @@ type Range = 'upcoming' | 'past';
 
     <ion-content>
       <div class="page page--narrow stack">
-        <div class="row">
-          <ion-chip color="primary">{{ stats().total }} créneau(x)</ion-chip>
-          <ion-chip color="success">{{ stats().booked }} réservé(s)</ion-chip>
-          <ion-chip color="medium">{{ stats().free }} libre(s)</ion-chip>
-        </div>
+        <app-stats [items]="counts()" />
 
         @if (range() === 'upcoming' && !session.readOnly()) {
           <app-slot-generator [existing]="mySlots()" [defaultMinutes]="slotMinutes()" (generate)="create($event)" />
@@ -60,7 +58,7 @@ type Range = 'upcoming' | 'past';
 
         @for (day of days(); track day.day.getTime()) {
           <div>
-            <div class="row row--between">
+            <div class="day-head">
               <div class="section-title">{{ day.day | frDate: 'day' }}</div>
               @if (range() === 'upcoming' && freeIn(day.items).length > 1) {
                 <ion-button size="small" fill="clear" color="danger" (click)="actions.deleteFree(day.items)"
@@ -71,43 +69,64 @@ type Range = 'upcoming' | 'past';
             <ion-list lines="full" class="panel ion-no-padding">
               @for (slot of day.items; track slot.id) {
                 <ion-item>
-                  <ion-label class="ion-text-wrap">
-                    <h3>
-                      {{ slot.start | frDate: 'time' }} – {{ slot.end | frDate: 'time' }} ·
-                      {{ slot.location || 'Lieu à préciser' }}
-                    </h3>
-                    @if (bookingOf(slot); as b) {
-                      <p>
-                        <strong>{{ b.teamName }}</strong>{{ b.topic ? ' — ' + b.topic : '' }}
-                      </p>
-                      <p class="small">Réservé par {{ b.bookedByEmail }}</p>
-                    } @else {
-                      <p>Libre</p>
-                    }
-                  </ion-label>
-                  @if (bookingOf(slot); as b) {
-                    <ion-badge slot="end" color="success">Réservé</ion-badge>
-                    @if (range() === 'upcoming' && !session.readOnly()) {
-                      <ion-button slot="end" fill="clear" (click)="actions.move(b, slots() ?? [])" title="Déplacer"
-                        ><ion-icon slot="icon-only" name="swap-horizontal-outline"
-                      /></ion-button>
-                      <ion-button slot="end" fill="clear" color="danger" (click)="actions.cancel(b)" title="Annuler"
-                        ><ion-icon slot="icon-only" name="close-circle-outline"
-                      /></ion-button>
-                    }
-                  } @else if (range() === 'upcoming' && !session.readOnly()) {
-                    <ion-button slot="end" fill="clear" (click)="actions.editLocation(slot)" title="Lieu"
-                      ><ion-icon slot="icon-only" name="location-outline"
-                    /></ion-button>
-                    <ion-button
-                      slot="end"
-                      fill="clear"
-                      color="danger"
-                      (click)="actions.deleteFree([slot])"
-                      title="Supprimer"
-                      ><ion-icon slot="icon-only" name="trash-outline"
-                    /></ion-button>
-                  }
+                  <app-time-tile slot="start" [start]="slot.start" [end]="slot.end" [on]="slot.booked" />
+                  <div class="item-flex">
+                    <ion-label class="ion-text-wrap">
+                      @if (bookingOf(slot); as b) {
+                        <h3>{{ b.teamName }}</h3>
+                        <p>{{ slot.location || 'Lieu à préciser' }}</p>
+                        @if (b.topic) {
+                          <p class="row-text">{{ b.topic }}</p>
+                        }
+                        <p class="break">Réservé par {{ b.bookedByEmail }}</p>
+                      } @else {
+                        <h3>Libre</h3>
+                        <p>{{ slot.location || 'Lieu à préciser' }}</p>
+                      }
+                    </ion-label>
+                    <div class="item-flex__side">
+                      @if (bookingOf(slot); as b) {
+                        <ion-badge color="success">Réservé</ion-badge>
+                        @if (range() === 'upcoming' && !session.readOnly()) {
+                          <ion-button
+                            class="icon-btn"
+                            fill="clear"
+                            (click)="actions.move(b, slots() ?? [])"
+                            title="Déplacer"
+                            aria-label="Déplacer"
+                            ><ion-icon slot="icon-only" name="swap-horizontal-outline"
+                          /></ion-button>
+                          <ion-button
+                            class="icon-btn"
+                            fill="clear"
+                            color="danger"
+                            (click)="actions.cancel(b)"
+                            title="Annuler"
+                            aria-label="Annuler"
+                            ><ion-icon slot="icon-only" name="close-circle-outline"
+                          /></ion-button>
+                        }
+                      } @else if (range() === 'upcoming' && !session.readOnly()) {
+                        <ion-button
+                          class="icon-btn"
+                          fill="clear"
+                          (click)="actions.editLocation(slot)"
+                          title="Lieu"
+                          aria-label="Lieu"
+                          ><ion-icon slot="icon-only" name="location-outline"
+                        /></ion-button>
+                        <ion-button
+                          class="icon-btn"
+                          fill="clear"
+                          color="danger"
+                          (click)="actions.deleteFree([slot])"
+                          title="Supprimer"
+                          aria-label="Supprimer"
+                          ><ion-icon slot="icon-only" name="trash-outline"
+                        /></ion-button>
+                      }
+                    </div>
+                  </div>
                 </ion-item>
               }
             </ion-list>
@@ -135,10 +154,19 @@ export class ExpertSlotsPage {
   );
   private readonly bookingBySlot = computed(() => new Map((this.bookings() ?? []).map((b) => [b.slotId, b])));
 
-  protected readonly stats = computed(() => {
+  private readonly stats = computed(() => {
     const upcoming = this.mySlots().filter((s) => s.end.getTime() >= this.now().getTime());
     const booked = upcoming.filter((s) => s.booked).length;
     return { total: upcoming.length, booked, free: upcoming.length - booked };
+  });
+
+  protected readonly counts = computed<Stat[]>(() => {
+    const s = this.stats();
+    return [
+      { value: s.total, label: pluralOf(s.total, 'créneau à venir', 'créneaux à venir') },
+      { value: s.booked, label: pluralOf(s.booked, 'réservé'), tone: s.booked ? 'success' : 'neutral' },
+      { value: s.free, label: pluralOf(s.free, 'libre') },
+    ];
   });
 
   protected readonly days = computed(() => {
@@ -164,7 +192,7 @@ export class ExpertSlotsPage {
     await this.ui.busy(
       () => this.repo.createSlots(eid, { email, name: this.session.displayName() }, batch.intervals, batch.location),
       {
-        success: `${batch.intervals.length} créneau(x) créé(s).`,
+        success: `${counted(batch.intervals.length, 'créneau créé', 'créneaux créés')}.`,
       },
     );
   }

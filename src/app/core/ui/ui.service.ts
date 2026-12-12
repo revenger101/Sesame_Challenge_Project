@@ -19,15 +19,16 @@ export class UiService {
       color,
       duration,
       position: 'bottom',
-      positionAnchor: this.visibleTabBar(),
+      positionAnchor: this.bottomBar(),
       buttons: [{ icon: 'close', role: 'cancel' }],
     });
     await t.present();
   }
 
-  /** On phones the shell shows a tab bar: toasts sit above it, not on it. */
-  private visibleTabBar(): HTMLElement | undefined {
-    const bar = this.document.getElementById('app-tabbar');
+  /** Toasts sit above the page's action bar or, on phones, the tab bar: never on them. */
+  private bottomBar(): HTMLElement | undefined {
+    const footers = this.document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden) > ion-footer');
+    const bar = [...footers].at(-1) ?? this.document.getElementById('app-tabbar');
     return bar && bar.offsetParent !== null ? bar : undefined;
   }
 

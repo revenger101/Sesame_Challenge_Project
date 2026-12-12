@@ -6,6 +6,7 @@ import { EditionsRepository } from '../../../core/data/editions.repository';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { fullName, type RosterEntry } from '../../../domain/models';
+import { counted } from '../../../domain/plural';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -48,17 +49,17 @@ const LINKS: readonly { value: string; label: string }[] = [
       <div class="page page--narrow stack">
         <div class="panel">
           <div class="section-title">Destinataires</div>
-          <ion-list lines="none">
+          <div class="check-grid">
             @for (g of groups; track g.id) {
               <ion-item>
                 <ion-checkbox [checked]="selected().has(g.id)" (ionChange)="toggle(g.id, $event.detail.checked)">
-                  {{ g.label }} <span class="muted small">({{ groupCounts()[g.id] }})</span>
+                  {{ g.label }} <span class="soft">({{ groupCounts()[g.id] }})</span>
                 </ion-checkbox>
               </ion-item>
             }
-          </ion-list>
+          </div>
           @if (studentGroupSelected()) {
-            <div class="grid">
+            <div class="grid fields-gap">
               <ion-select
                 fill="outline"
                 label="Formations"
@@ -87,26 +88,29 @@ const LINKS: readonly { value: string; label: string }[] = [
               </ion-select>
             </div>
           }
-          <p class="small">
-            <strong>{{ recipients().length }}</strong> destinataire(s) — vous êtes exclu(e) des envois.
+          <div class="recipients">
+            <span
+              ><strong>{{ recipients().length | counted: 'destinataire' }}</strong
+              ><span class="soft"> · vous ne recevez pas vos propres envois</span></span
+            >
             @if (recipients().length > 0) {
               <ion-button size="small" fill="clear" (click)="showRecipients.set(!showRecipients())">{{
-                showRecipients() ? 'Masquer' : 'Voir la liste'
+                showRecipients() ? 'Masquer la liste' : 'Voir la liste'
               }}</ion-button>
             }
-          </p>
+          </div>
           @if (showRecipients()) {
-            <p class="small muted">{{ recipientNames() }}</p>
+            <p class="hint">{{ recipientNames() }}</p>
           }
         </div>
 
         <div class="panel">
           <div class="section-title">Message</div>
-          <ion-list lines="full">
-            <ion-item
+          <div class="form-grid">
+            <ion-item class="span"
               ><ion-input label="Titre" labelPlacement="stacked" [maxlength]="140" [counter]="true" [(ngModel)]="title"
             /></ion-item>
-            <ion-item>
+            <ion-item class="span">
               <ion-textarea
                 label="Texte"
                 labelPlacement="stacked"
@@ -116,7 +120,7 @@ const LINKS: readonly { value: string; label: string }[] = [
                 [(ngModel)]="body"
               />
             </ion-item>
-            <ion-item>
+            <ion-item class="span">
               <ion-select
                 label="Lien ouvert au toucher"
                 labelPlacement="stacked"
@@ -128,8 +132,8 @@ const LINKS: readonly { value: string; label: string }[] = [
                 }
               </ion-select>
             </ion-item>
-          </ion-list>
-          <p class="hint small muted">
+          </div>
+          <p class="hint">
             Le message apparaît dans les notifications de l’app ; il est aussi envoyé en notification push et par e-mail
             par la tâche planifiée (quelques minutes).
           </p>
@@ -245,7 +249,7 @@ export class BroadcastPage {
     if (!eid || !this.canSend()) return;
     const n = this.recipients().length;
     const ok = await this.ui.confirm({
-      header: `Envoyer à ${n} personne(s) ?`,
+      header: `Envoyer à ${counted(n, 'personne')} ?`,
       message: this.title().trim(),
       confirmText: 'Envoyer',
     });

@@ -401,7 +401,7 @@ export class TeamsRepository {
     addNotification(this.db, batch, eid, this.actor(), {
       toEmails: [person.email],
       title: 'Affectation d’équipe',
-      body: `Vous avez été affecté(e) à l’équipe « ${team.name} ».`,
+      body: `Vous faites maintenant partie de l’équipe « ${team.name} ».`,
       kind: 'team',
       link: '/app/team',
     });
@@ -502,7 +502,7 @@ export class TeamsRepository {
       addNotification(this.db, b, eid, actor, {
         toEmails: notified,
         title: 'Affectation d’équipe',
-        body: 'Vous avez été affecté(e) à une équipe du Challenge. Consultez l’application.',
+        body: 'Vous avez maintenant une équipe pour le Challenge. Consultez l’application.',
         kind: 'team',
         link: '/app/team',
       }),

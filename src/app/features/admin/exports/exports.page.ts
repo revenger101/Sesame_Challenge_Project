@@ -18,6 +18,7 @@ import { ExportService, stamp, type SheetSpec } from '../../../core/export/expor
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { Edition } from '../../../domain/models';
+import { counted } from '../../../domain/plural';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -107,34 +108,49 @@ const EXPORTS: readonly ExportDef[] = [
 
     <ion-content>
       <div class="page page--narrow stack">
-        <div class="panel row row--between">
+        <div class="panel intro-row">
           <div>
-            <strong>Export complet</strong>
-            <p class="small muted ion-no-margin">
-              Un classeur Excel avec toutes les feuilles ci-dessous (sauf le journal).
+            <h2>Export complet</h2>
+            <p class="hint">
+              Un classeur Excel avec toutes les feuilles ci-dessous, sauf le journal. Les indicateurs s’exportent depuis
+              le <a routerLink="/app/admin/dashboard">tableau de bord</a>, en Excel et en PDF.
             </p>
           </div>
           <ion-button (click)="exportAll()" [disabled]="!ready()"
             ><ion-icon slot="start" name="download-outline" />Tout exporter</ion-button
           >
         </div>
-        <p class="small muted ion-no-margin">
-          Les indicateurs du tableau de bord s’exportent depuis le
-          <a routerLink="/app/admin/dashboard">tableau de bord</a> (Excel et PDF).
-        </p>
 
         <ion-list lines="full" class="panel ion-no-padding">
           @for (x of exports; track x.id) {
             <ion-item>
-              <ion-icon slot="start" [name]="x.icon" />
-              <ion-label class="ion-text-wrap">
-                <h3>{{ x.title }}</h3>
-                <p>{{ x.description }}</p>
-              </ion-label>
-              <ion-button slot="end" fill="outline" (click)="exportOne(x.id)" [disabled]="!ready()">Excel</ion-button>
-              @if (x.pdf) {
-                <ion-button slot="end" fill="outline" (click)="exportPdf(x.id)" [disabled]="!ready()">PDF</ion-button>
-              }
+              <ion-icon slot="start" [name]="x.icon" aria-hidden="true" />
+              <div class="item-flex">
+                <ion-label class="ion-text-wrap">
+                  <h3>{{ x.title }}</h3>
+                  <p>{{ x.description }}</p>
+                </ion-label>
+                <div class="item-flex__side">
+                  <ion-button
+                    fill="outline"
+                    size="small"
+                    (click)="exportOne(x.id)"
+                    [disabled]="!ready()"
+                    [attr.aria-label]="x.title + ' en Excel'"
+                    >Excel</ion-button
+                  >
+                  @if (x.pdf) {
+                    <ion-button
+                      fill="outline"
+                      size="small"
+                      (click)="exportPdf(x.id)"
+                      [disabled]="!ready()"
+                      [attr.aria-label]="x.title + ' en PDF'"
+                      >PDF</ion-button
+                    >
+                  }
+                </div>
+              </div>
             </ion-item>
           }
         </ion-list>
@@ -233,7 +249,7 @@ export class ExportsPage {
       await this.ui.busy(() =>
         this.exporter.pdf(`equipes-${e.id}-${stamp()}`, {
           title: `Équipes — ${e.name}`,
-          subtitle: `${teams.length} équipe(s)`,
+          subtitle: counted(teams.length, 'équipe'),
           sections: teams.map((t) => ({
             heading: `${t.name}${t.sheet.title ? ' — ' + t.sheet.title : ''}${t.supervisorName ? ' (encadrant : ' + t.supervisorName + ')' : ''}`,
             head: ['Nom', 'Prénom', 'Formation', 'Adresse institutionnelle'],
@@ -250,7 +266,7 @@ export class ExportsPage {
       await this.ui.busy(() =>
         this.exporter.pdf(`resultats-${e.id}-${stamp()}`, {
           title: `Résultats — ${e.name}`,
-          subtitle: `${results.length} étudiant(s)`,
+          subtitle: counted(results.length, 'étudiant'),
           landscape: true,
           sections: [
             {

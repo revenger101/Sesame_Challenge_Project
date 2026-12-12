@@ -19,7 +19,15 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
         <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Administrateurs</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="add()"><ion-icon slot="start" name="person-add-outline" />Ajouter</ion-button>
+          <ion-button
+            class="act"
+            color="primary"
+            fill="solid"
+            (click)="add()"
+            title="Ajouter un administrateur"
+            aria-label="Ajouter un administrateur"
+            ><ion-icon slot="start" name="person-add-outline" /><span class="btn-label">Ajouter</span></ion-button
+          >
         </ion-buttons>
       </ion-toolbar>
       <app-status-banner />
@@ -27,7 +35,7 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
     <ion-content>
       <div class="page page--narrow stack">
-        <p class="small muted ion-no-margin">
+        <p class="hint">
           Les administrateurs ont tous les droits sur toutes les éditions, y compris archivées : création d’éditions,
           choix de l’édition active, attribution du rôle de coordinateur. Gardez cette liste courte.
         </p>
@@ -37,18 +45,25 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
           <ion-list lines="full" class="panel ion-no-padding">
             @for (a of sorted(); track a.email) {
               <ion-item>
-                <ion-icon slot="start" name="key-outline" />
-                <ion-label>
-                  <h3>
-                    {{ a.email }}
-                    @if (a.email === session.email()) {
-                      <ion-badge color="primary">vous</ion-badge>
-                    }
-                  </h3>
-                  <p>Ajouté par {{ a.addedByEmail || '—' }} le {{ a.addedAt | frDate: 'date' }}</p>
-                </ion-label>
+                <ion-icon slot="start" name="key-outline" aria-hidden="true" />
+                <div class="item-flex">
+                  <ion-label class="ion-text-wrap">
+                    <h3 class="break">{{ a.email }}</h3>
+                    <p class="break">Ajouté par {{ a.addedByEmail || '—' }} le {{ a.addedAt | frDate: 'date' }}</p>
+                  </ion-label>
+                  @if (a.email === session.email()) {
+                    <div class="item-flex__side"><ion-badge color="primary">Vous</ion-badge></div>
+                  }
+                </div>
                 @if (a.email !== session.email()) {
-                  <ion-button slot="end" fill="clear" color="danger" (click)="remove(a)" title="Retirer"
+                  <ion-button
+                    slot="end"
+                    class="icon-btn"
+                    fill="clear"
+                    color="danger"
+                    (click)="remove(a)"
+                    title="Retirer"
+                    aria-label="Retirer"
                     ><ion-icon slot="icon-only" name="person-remove-outline"
                   /></ion-button>
                 }

@@ -14,13 +14,15 @@ import {
   type ExistingTeam,
 } from '../../../domain/auto-assignment';
 import { fullName } from '../../../domain/models';
+import { counted, pluralOf } from '../../../domain/plural';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
+import { UI, type Stat } from '../../../shared/ui';
 
 @Component({
   selector: 'app-auto-assign',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -38,47 +40,44 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
             équipes existantes sont d’abord complétées jusqu’aux minimums, puis de nouvelles équipes sont créées, et le
             reste est réparti là où il y a de la place, en respectant les règles de composition de l’édition.
           </p>
-          <div class="grid ion-margin-top">
-            <ion-toggle [(ngModel)]="createTeams">Créer de nouvelles équipes</ion-toggle>
-            <ion-toggle [(ngModel)]="forcePlacement">Placer tout le monde (même au-delà des maximums)</ion-toggle>
+          <div class="check-grid ion-margin-top">
+            <ion-item><ion-toggle [(ngModel)]="createTeams">Créer de nouvelles équipes</ion-toggle></ion-item>
+            <ion-item
+              ><ion-toggle [(ngModel)]="forcePlacement"
+                >Placer tout le monde, même au-delà des maximums</ion-toggle
+              ></ion-item
+            >
+          </div>
+          <div class="auto-fields">
             <ion-input
               fill="outline"
               label="Préfixe des nouvelles équipes"
               labelPlacement="stacked"
               [(ngModel)]="prefix"
             />
-            <div class="row">
-              <ion-input
-                fill="outline"
-                label="Graine du tirage"
-                labelPlacement="stacked"
-                type="number"
-                [(ngModel)]="seed"
-                style="max-width: 160px"
-              />
-              <ion-button fill="clear" (click)="reshuffle()" title="Nouveau tirage"
-                ><ion-icon slot="icon-only" name="shuffle-outline"
-              /></ion-button>
-            </div>
+            <ion-input
+              fill="outline"
+              label="Numéro du tirage"
+              labelPlacement="stacked"
+              type="number"
+              min="0"
+              [(ngModel)]="seed"
+            />
+            <ion-button fill="outline" (click)="reshuffle()"
+              ><ion-icon slot="start" name="shuffle-outline" />Nouveau tirage</ion-button
+            >
           </div>
+          <p class="hint">Un même numéro redonne toujours la même répartition.</p>
         </div>
 
         @if (plan(); as p) {
-          <div class="row">
-            <ion-chip>{{ p.stats.candidates }} étudiant(s) sans équipe</ion-chip>
-            <ion-chip color="success">{{ p.stats.placed }} placé(s)</ion-chip>
-            <ion-chip color="primary">{{ p.stats.newTeams }} nouvelle(s) équipe(s)</ion-chip>
-            <ion-chip [color]="p.unplaced.length ? 'danger' : 'medium'">{{ p.unplaced.length }} non placé(s)</ion-chip>
-            <ion-chip color="tertiary"
-              >Équipes conformes : {{ p.stats.compliantBefore }} → {{ p.stats.compliantAfter }}</ion-chip
-            >
-          </div>
+          <app-stats [items]="counts(p)" />
 
           @if (p.stats.candidates === 0) {
             <div class="empty"><ion-icon name="checkmark-circle-outline" />Tous les étudiants ont une équipe.</div>
           } @else {
             <div class="table-wrap">
-              <table class="data">
+              <table class="data data--cards">
                 <thead>
                   <tr>
                     <th>Équipe</th>
@@ -91,18 +90,25 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
                   @for (t of changedTeams(); track t.id) {
                     <tr>
                       <td>
-                        {{ t.name }}
-                        @if (t.isNew) {
-                          <ion-badge color="primary">nouvelle</ion-badge>
-                        }
+                        <div class="who">
+                          <app-avatar [name]="t.name" [team]="true" />
+                          <span
+                            ><span class="who__name">{{ t.name }}</span>
+                            @if (t.isNew) {
+                              <ion-badge color="primary">Nouvelle</ion-badge>
+                            }
+                          </span>
+                        </div>
                       </td>
-                      <td>
+                      <td class="span" data-label="Ajouts">
                         @for (a of t.added; track a.email) {
-                          <div class="small">{{ name(a) }} · {{ a.program }}</div>
+                          <div>
+                            {{ name(a) }} <span class="soft">· {{ a.program }}</span>
+                          </div>
                         }
                       </td>
-                      <td class="num">{{ t.members.length }}</td>
-                      <td>
+                      <td class="num" data-label="Taille">{{ t.members.length }}</td>
+                      <td data-label="Résultat">
                         @if (t.report.compliant) {
                           <ion-badge color="success">Conforme</ion-badge>
                         } @else {
@@ -131,7 +137,8 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
             <div class="form-actions">
               <ion-button (click)="apply(p)" [disabled]="p.stats.placed === 0 || session.readOnly()">
-                <ion-icon slot="start" name="checkmark-outline" />Appliquer ({{ p.stats.placed }} affectation(s))
+                <ion-icon slot="start" name="checkmark-outline" />Appliquer
+                {{ p.stats.placed | counted: 'affectation' }}
               </ion-button>
             </div>
           }
@@ -184,6 +191,18 @@ export class AutoAssignPage {
 
   protected readonly changedTeams = computed(() => (this.plan()?.teams ?? []).filter((t) => t.added.length > 0));
 
+  protected counts(p: AutoAssignPlan): Stat[] {
+    const s = p.stats;
+    const left = p.unplaced.length;
+    return [
+      { value: s.candidates, label: pluralOf(s.candidates, 'étudiant sans équipe', 'étudiants sans équipe') },
+      { value: s.placed, label: pluralOf(s.placed, 'placé'), tone: s.placed ? 'success' : 'neutral' },
+      { value: left, label: pluralOf(left, 'non placé', 'non placés'), tone: left ? 'danger' : 'neutral' },
+      { value: s.newTeams, label: pluralOf(s.newTeams, 'nouvelle équipe', 'nouvelles équipes') },
+      { value: `${s.compliantBefore} → ${s.compliantAfter}`, label: 'équipes conformes' },
+    ];
+  }
+
   protected name(c: Candidate): string {
     return fullName(c);
   }
@@ -200,8 +219,8 @@ export class AutoAssignPage {
     const eid = this.session.editionId();
     if (!eid) return;
     const ok = await this.ui.confirm({
-      header: `Appliquer ${plan.stats.placed} affectation(s) ?`,
-      message: `${plan.stats.newTeams} équipe(s) seront créées. Les étudiants affectés sont notifiés.`,
+      header: `Appliquer ${counted(plan.stats.placed, 'affectation')} ?`,
+      message: `${counted(plan.stats.newTeams, 'équipe sera créée', 'équipes seront créées')}. Les étudiants affectés sont notifiés.`,
       confirmText: 'Appliquer',
     });
     if (!ok) return;
