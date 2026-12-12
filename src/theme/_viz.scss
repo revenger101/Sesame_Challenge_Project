@@ -1,0 +1,994 @@
+/*
+ * Data visualisation and dashboard layout (UI phase 5).
+ *
+ * One hue for data (the brand navy); a lighter step of the same ramp for "the
+ * rest of the whole" (meter tracks, free slots). Status colours are reserved
+ * for states and always come with a label. The attendance trio
+ * (series / warning / critical) was checked for colour-blind separation and
+ * 3:1 contrast on white.
+ */
+
+.viz {
+  --viz-series: var(--navy-600);
+  --viz-series-hover: var(--navy-500);
+  --viz-rest: var(--navy-200);
+  --viz-track: var(--navy-100);
+  --viz-baseline: var(--ink-300);
+  --viz-warning: var(--status-warning);
+  --viz-warning-track: var(--status-warning-bg);
+  --viz-critical: var(--status-danger);
+  --viz-critical-track: var(--status-danger-bg);
+}
+
+.viz-tone--series {
+  background: #1e57b5;
+}
+
+.viz-tone--warning {
+  background: #bd8010;
+}
+
+.viz-tone--critical {
+  background: #b42318;
+}
+
+.viz-tone--neutral {
+  background: var(--ink-400);
+}
+
+.viz-empty {
+  margin: 4px 0;
+  font-size: 0.85rem;
+  color: var(--app-text-muted);
+}
+
+/* ── Page layout ────────────────────────────────────────────────────────── */
+
+.page--dash {
+  --app-page-max-width: 1360px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-gap);
+}
+
+.dash-section {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 16px 2px 0;
+  font-size: 1.15rem;
+}
+
+.dash-section::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--teal-400);
+}
+
+.dash-grid,
+.dash-top {
+  display: grid;
+  gap: var(--app-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-gap);
+  min-width: 0;
+}
+
+/* Long activity lists scroll inside the card, under the sticky header */
+.dash-card .table-wrap {
+  max-height: 400px;
+  overflow: auto;
+}
+
+.dash-card .table-wrap td:first-child {
+  min-width: 170px;
+}
+
+.dash-stack > .dash-grow {
+  flex: 1;
+}
+
+@media (min-width: 720px) {
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-span-2 {
+    grid-column: span 2;
+  }
+
+  .dash-span-all {
+    grid-column: 1 / -1;
+  }
+
+  .dash-list.dash-list--split {
+    columns: 2;
+    column-gap: 40px;
+  }
+
+  .viz-bars.viz-bars--split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 40px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .dash-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dash-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  }
+
+  .dash-list.dash-list--split {
+    columns: 3;
+  }
+
+  .viz-bars.viz-bars--split {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-card .section-title {
+  margin: 20px 0 10px;
+}
+
+.dash-card__head + .section-title {
+  margin-top: 0;
+}
+
+.dash-card > .callout {
+  margin: 0 0 14px;
+}
+
+.dash-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dash-card__head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dash-card__head span {
+  font-size: 0.8rem;
+  color: var(--app-text-muted);
+}
+
+.dash-card__head ion-button {
+  margin: -4px -8px -4px 0;
+}
+
+/* Number + caption pairs under a chart */
+.dash-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.dash-facts--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dash-card > .dash-facts--end {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.dash-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.dash-facts dt {
+  font-size: 0.76rem;
+  line-height: 1.3;
+  color: var(--app-text-muted);
+}
+
+.dash-facts dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-900);
+}
+
+/* ── Edition banner and phase track ─────────────────────────────────────── */
+
+.dash-edition__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.dash-edition h2 {
+  margin: 0 0 2px;
+  font-size: 1.3rem;
+}
+
+.dash-edition__meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--app-text-muted);
+}
+
+.phase-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-track li {
+  padding-top: 10px;
+  border-top: 4px solid var(--ink-200);
+  border-radius: 2px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--app-text-muted);
+}
+
+.phase-track li.is-done {
+  border-top-color: var(--navy-600);
+  color: var(--ink-700);
+}
+
+.phase-track li.is-current {
+  border-top-color: var(--teal-400);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+@media (max-width: 719px) {
+  .phase-track {
+    position: relative;
+    padding-bottom: 26px;
+  }
+
+  /* Only the current step is named: six labels do not fit on a phone. */
+  .phase-track li {
+    padding-top: 0;
+    font-size: 0;
+  }
+
+  .phase-track li.is-current::after {
+    content: attr(data-step);
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    font-size: 0.84rem;
+  }
+}
+
+/* ── Stat tiles ─────────────────────────────────────────────────────────── */
+
+.viz-tiles {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1000px) {
+  .viz-tiles {
+    gap: var(--app-gap);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.viz-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.viz-tile:has(.viz-tile__link):hover {
+  border-color: var(--navy-300);
+  box-shadow: var(--shadow-md);
+}
+
+.viz-tile__label {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding-right: 42px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink-600);
+}
+
+.viz-tile__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.viz-tile__link:hover {
+  color: inherit;
+}
+
+/* The link covers the whole tile */
+.viz-tile__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.viz-tile__link:focus-visible {
+  box-shadow: none;
+}
+
+.viz-tile__link:focus-visible::after {
+  border-radius: var(--radius-md);
+  box-shadow: var(--focus-ring);
+}
+
+.viz-tile__icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 18px;
+  color: var(--navy-600);
+  background: var(--navy-50);
+}
+
+.viz-tile--warning .viz-tile__icon {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+.viz-tile--critical .viz-tile__icon {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.viz-tile__value {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink-900);
+}
+
+.viz-tile__value small {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--app-text-muted);
+}
+
+.viz-tile__sub {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--app-text-muted);
+}
+
+.viz-tile__meter {
+  height: 5px;
+  margin-top: auto;
+  border-radius: var(--radius-pill);
+  background: var(--viz-track);
+  overflow: hidden;
+}
+
+/* The line sits at the bottom of the tile, at least 12px under the text */
+.viz-tile:has(.viz-tile__meter) .viz-tile__sub {
+  margin-bottom: 12px;
+}
+
+.viz-tile__meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--viz-series);
+}
+
+.viz-tile--warning .viz-tile__meter {
+  background: var(--viz-warning-track);
+}
+
+.viz-tile--warning .viz-tile__meter span {
+  background: var(--viz-warning);
+}
+
+.viz-tile--critical .viz-tile__meter {
+  background: var(--viz-critical-track);
+}
+
+.viz-tile--critical .viz-tile__meter span {
+  background: var(--viz-critical);
+}
+
+.viz-tile--hero {
+  border-color: transparent;
+  background: var(--motif-stripes), linear-gradient(135deg, var(--navy-800), var(--navy-600));
+}
+
+.viz-tile--hero .viz-tile__label,
+.viz-tile--hero .viz-tile__sub,
+.viz-tile--hero .viz-tile__value small {
+  color: #d5e0f5;
+}
+
+.viz-tile--hero .viz-tile__value {
+  color: #fff;
+}
+
+.viz-tile--hero .viz-tile__icon {
+  color: var(--teal-300);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.viz-tile--hero .viz-tile__meter {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.viz-tile--hero .viz-tile__meter span {
+  background: var(--teal-300);
+}
+
+@media (max-width: 480px) {
+  .viz-tile {
+    padding: 14px;
+  }
+
+  .viz-tile__icon {
+    top: 12px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .viz-tile__label {
+    min-height: 30px;
+    padding-right: 34px;
+  }
+
+  .viz-tile__value {
+    font-size: 1.65rem;
+  }
+}
+
+/* ── Tooltip: shown on hover and on keyboard focus ──────────────────────── */
+
+.viz [data-tip] {
+  position: relative;
+  cursor: default;
+}
+
+.viz [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: min(280px, 100%);
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-900);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 3px);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.viz [data-tip]:hover::after,
+.viz [data-tip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* ── Horizontal bars ────────────────────────────────────────────────────── */
+
+.viz-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-bar-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 40%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.viz-bar-row__label {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  color: var(--ink-700);
+}
+
+.viz-bar-row__track {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  border-left: 1px solid var(--viz-baseline);
+}
+
+.viz-bar-row__fill {
+  display: block;
+  height: 12px;
+  /* rounded data end, square at the baseline */
+  border-radius: 0 4px 4px 0;
+  background: var(--viz-series);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.viz-bar-row__fill--rest {
+  background: var(--viz-rest);
+}
+
+.viz-bar-row__fill.is-inner {
+  margin-right: 2px;
+  border-radius: 0;
+}
+
+.viz-bar-row:hover .viz-bar-row__fill:not(.viz-bar-row__fill--rest) {
+  background: var(--viz-series-hover);
+}
+
+.viz-bar-row__value {
+  min-width: 2.4em;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.viz-zero {
+  font-weight: 500;
+  color: var(--app-text-muted);
+}
+
+/* ── Meters ─────────────────────────────────────────────────────────────── */
+
+.viz-meters {
+  display: grid;
+  gap: 14px 32px;
+}
+
+@media (min-width: 640px) {
+  .viz-meters--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.viz-meter {
+  border-radius: 6px;
+}
+
+.viz-meter__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.viz-meter__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ink-700);
+}
+
+.viz-meter__label ion-icon {
+  flex: none;
+  font-size: 16px;
+}
+
+.viz-meter__figure {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.viz-meter__detail {
+  margin-right: 8px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--app-text-muted);
+}
+
+.viz-meter__track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--viz-track);
+}
+
+.viz-meter__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--viz-series);
+}
+
+.viz-meter__threshold {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink-700);
+  box-shadow: 0 0 0 2px var(--app-surface);
+}
+
+.viz-meter--warning .viz-meter__track {
+  background: var(--viz-warning-track);
+}
+
+.viz-meter--warning .viz-meter__fill {
+  background: var(--viz-warning);
+}
+
+.viz-meter--critical .viz-meter__track {
+  background: var(--viz-critical-track);
+}
+
+.viz-meter--critical .viz-meter__fill {
+  background: var(--viz-critical);
+}
+
+.viz-meter--warning ion-icon {
+  color: var(--viz-warning);
+}
+
+.viz-meter--critical ion-icon {
+  color: var(--viz-critical);
+}
+
+/* ── Legends and split bar ──────────────────────────────────────────────── */
+
+.viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--ink-600);
+}
+
+.viz-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viz-key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.viz-legend .viz-key {
+  background: var(--viz-series);
+}
+
+.viz-legend .viz-key--rest {
+  background: var(--viz-rest);
+}
+
+.viz-split {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-100);
+  overflow: hidden;
+}
+
+.viz-split:has(.viz-split__part) {
+  background: none;
+}
+
+.viz-split__part {
+  flex: 0 1 0;
+  min-width: 4px;
+}
+
+.viz-split__legend {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--ink-700);
+}
+
+.viz-split__legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto 3.4em;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-split__legend b,
+.viz-split__share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.viz-split__share {
+  color: var(--app-text-muted);
+}
+
+/* ── Columns ────────────────────────────────────────────────────────────── */
+
+.viz-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(52px, 1fr);
+  /* room for the tooltip inside the scroll area */
+  padding-top: 40px;
+  margin-top: -32px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.viz-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.viz-column__plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  align-self: stretch;
+  height: 140px;
+  border-bottom: 1px solid var(--viz-baseline);
+}
+
+.viz-column__fill {
+  flex: none;
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--viz-series);
+}
+
+.viz-column__fill--rest {
+  flex-shrink: 1;
+  background: var(--viz-rest);
+}
+
+.viz-column__fill.is-inner {
+  flex-shrink: 1;
+  border-radius: 0;
+}
+
+.viz-column:hover .viz-column__fill:not(.viz-column__fill--rest) {
+  background: var(--viz-series-hover);
+}
+
+.viz-column__label {
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 0.78rem;
+  color: var(--ink-600);
+}
+
+.viz-column__value {
+  font-size: 0.82rem;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.viz-column__value b {
+  color: var(--ink-900);
+}
+
+.viz-column__value b.viz-zero {
+  color: var(--app-text-muted);
+}
+
+.viz [data-tip].viz-column::after {
+  bottom: auto;
+  top: -36px;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.viz [data-tip].viz-column:first-child:not(:only-child)::after {
+  left: 0;
+  transform: none;
+}
+
+.viz [data-tip].viz-column:last-child:not(:only-child)::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* ── Alerts ("Points d'attention") ──────────────────────────────────────── */
+
+.alert-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 9px 8px;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.alert-row:hover {
+  color: inherit;
+  background: var(--navy-50);
+}
+
+.alert-row__text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink-900);
+}
+
+.alert-row__tag {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--app-text-muted);
+}
+
+.alert-row ion-icon {
+  flex: none;
+  font-size: 18px;
+}
+
+/* The leading severity icon sits on a soft tile; the trailing chevron stays plain. */
+.alert-row > ion-icon:first-child {
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.alert-row--danger > ion-icon:first-child {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.alert-row--warning > ion-icon:first-child {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+
+.alert-row--info > ion-icon:first-child {
+  color: var(--navy-600);
+  background: var(--navy-50);
+}
+
+/* ── Small lists inside cards ───────────────────────────────────────────── */
+
+.dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.dash-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.dash-list:not(.dash-list--split) li:last-child {
+  border-bottom: none;
+}
+
+.dash-list--split li {
+  break-inside: avoid;
+}
+
+.dash-list b {
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-list span:last-child {
+  flex: none;
+  color: var(--app-text-muted);
+}
+
+.dash-next {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--navy-50);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink-600);
+}
+
+.dash-next ion-icon {
+  flex: none;
+  font-size: 20px;
+  color: var(--navy-600);
+}
+
+.dash-next strong {
+  display: block;
+  color: var(--ink-900);
+}

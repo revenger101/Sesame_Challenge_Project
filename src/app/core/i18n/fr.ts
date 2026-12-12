@@ -224,7 +224,7 @@ export function alertLabel(code: AlertCode, n: number): string {
     case 'teams_without_jury':
       return `${n} équipe${s} sans mini-jury affecté`;
     case 'inactive_accounts':
-      return `${n} étudiant${s} n’${n > 1 ? 'ont' : 'a'} pas encore activé leur compte`;
+      return `${n} étudiant${s} n’${n > 1 ? 'ont' : 'a'} pas encore activé ${n > 1 ? 'leur' : 'son'} compte`;
     case 'results_outdated':
       return 'Des évaluations ont changé depuis la publication des résultats';
     case 'pending_invitations_after_deadline':

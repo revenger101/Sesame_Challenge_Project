@@ -122,6 +122,8 @@ export interface DashboardKpis {
     bookingsPerTeam: Record<string, number>;
     teamsOverLimit: number;
     byExpert: { email: string; name: string; total: number; booked: number }[];
+    /** Published and booked slots per local day, in chronological order. */
+    byDay: { day: Date; total: number; booked: number }[];
     conflicts: ScheduleConflict[];
   };
   attendance: {
@@ -140,6 +142,9 @@ export interface DashboardKpis {
     byStatus: Record<EvaluationStatus, number>;
     byStage: Record<EvaluationStage, { total: number; validated: number }>;
     locked: number;
+    /** completionRate = validated / countable (absent evaluators are left out of both). */
+    validated: number;
+    countable: number;
     completionRate: number | null;
     overdue: number;
     teamsWithoutJury: number;
@@ -255,6 +260,14 @@ export function computeDashboard(input: DashboardInput): DashboardKpis {
     if (s.booked) e.booked += 1;
     experts.set(s.expertEmail, e);
   }
+  const slotDays = new Map<number, { day: Date; total: number; booked: number }>();
+  for (const s of slots) {
+    const day = new Date(s.start.getFullYear(), s.start.getMonth(), s.start.getDate());
+    const d = slotDays.get(day.getTime()) ?? { day, total: 0, booked: 0 };
+    d.total += 1;
+    if (s.booked) d.booked += 1;
+    slotDays.set(day.getTime(), d);
+  }
   const conflicts = bookingWorkshopConflicts(bookings, workshops, teamsById);
   const teamsWithBooking = new Set(bookings.map((b) => b.teamId).filter((id) => teamsById.has(id))).size;
 
@@ -324,6 +337,7 @@ export function computeDashboard(input: DashboardInput): DashboardKpis {
     if (isValidated(ev)) byStage[ev.stage].validated += 1;
   }
   const countable = evaluations.filter((e) => e.status !== 'evaluator_absent');
+  const validated = countable.filter(isValidated).length;
   const evaluatorMap = new Map<string, { email: string; name: string; total: number; validated: number }>();
   for (const ev of evaluations) {
     const e = evaluatorMap.get(ev.evaluatorEmail) ?? {
@@ -458,6 +472,7 @@ export function computeDashboard(input: DashboardInput): DashboardKpis {
       bookingsPerTeam,
       teamsOverLimit,
       byExpert: [...experts.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      byDay: [...slotDays.values()].sort((a, b) => a.day.getTime() - b.day.getTime()),
       conflicts,
     },
     attendance: {
@@ -473,7 +488,9 @@ export function computeDashboard(input: DashboardInput): DashboardKpis {
       byStatus,
       byStage,
       locked: evaluations.filter((e) => e.locked).length,
-      completionRate: pct(ratio(countable.filter(isValidated).length, countable.length)),
+      validated,
+      countable: countable.length,
+      completionRate: pct(ratio(validated, countable.length)),
       overdue,
       teamsWithoutJury,
       evaluatorLoad: [...evaluatorMap.values()].sort((a, b) => a.name.localeCompare(b.name)),

@@ -32,13 +32,14 @@ import { formatDate, formatGrade, formatPercent } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
-import { VIZ, type BarRow, type MeterRow } from '../../../shared/viz';
+import { VIZ, type BarRow, type ColumnRow, type MeterRow, type PartRow, type SplitPart } from '../../../shared/viz';
 
 const ALERT_ICONS = {
   danger: 'alert-circle-outline',
   warning: 'warning-outline',
   info: 'information-circle-outline',
 } as const;
+const shortDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' } as const;
 
 @Component({
@@ -60,20 +61,27 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
     </ion-header>
 
     <ion-content class="viz">
-      <div class="page stack">
+      <div class="page page--dash">
         @if (!kpis()) {
-          <ion-progress-bar type="indeterminate" />
-          <p class="muted">Chargement des indicateurs…</p>
+          <div class="viz-tiles" role="status" aria-label="Chargement des indicateurs">
+            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+              <div class="viz-tile">
+                <ion-skeleton-text [animated]="true" style="width: 60%" />
+                <ion-skeleton-text [animated]="true" style="width: 40%; height: 30px" />
+                <ion-skeleton-text [animated]="true" style="width: 80%" />
+              </div>
+            }
+          </div>
         } @else {
           @let k = kpis()!;
           @let e = session.edition()!;
 
           <!-- Edition control -->
-          <div class="panel">
-            <div class="row row--between">
+          <section class="panel dash-edition">
+            <div class="dash-edition__top">
               <div>
-                <h2 class="ion-no-margin">{{ e.name }}</h2>
-                <p class="muted small ion-no-margin">
+                <h2>{{ e.name }}</h2>
+                <p class="dash-edition__meta">
                   @if (k.registration.deadline) {
                     Clôture des inscriptions : {{ k.registration.deadline | frDate }}
                     @if (k.registration.open && k.registration.daysLeft !== null) {
@@ -107,206 +115,339 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
                 >
               </div>
             </div>
-          </div>
-
-          <!-- Alerts -->
-          <div class="panel">
-            <h3>Points d’attention</h3>
-            @for (a of k.alerts; track a.code) {
-              <a class="alert-row" [class]="'alert-row alert-row--' + a.severity" [routerLink]="alertLinks[a.code]">
-                <ion-icon [name]="alertIcons[a.severity]" aria-hidden="true" />
-                <span>{{ alertText(a.code, a.count) }}</span>
-                <span class="alert-row__tag">{{ alertTags[a.severity] }}</span>
-                <ion-icon name="chevron-forward-outline" color="medium" />
-              </a>
-            } @empty {
-              <p class="muted small ion-no-margin">
-                <ion-icon name="checkmark-circle-outline" /> Aucun point d’attention.
-              </p>
-            }
-          </div>
+            <ol class="phase-track" aria-label="Phases de l’édition">
+              @for (p of phaseTrack(); track p.id) {
+                <li
+                  [class.is-done]="p.state === 'done'"
+                  [class.is-current]="p.state === 'current'"
+                  [attr.aria-current]="p.state === 'current' ? 'step' : null"
+                  [attr.data-step]="p.step"
+                >
+                  {{ p.label }}
+                </li>
+              }
+            </ol>
+          </section>
 
           <!-- Headline numbers -->
           <div class="viz-tiles">
             <app-stat-tile
+              [hero]="true"
+              label="Équipes"
+              icon="people-outline"
+              link="/app/admin/teams"
+              [value]="k.teams.total"
+              [sub]="
+                count(k.teams.compliant, 'conforme', 'conformes') +
+                ' · ' +
+                count(k.teams.incomplete, 'incomplète', 'incomplètes')
+              "
+              [ratio]="k.teams.complianceRate"
+            />
+            <app-stat-tile
+              label="Présence"
+              icon="checkmark-circle-outline"
+              link="/app/admin/attendance"
+              [value]="pct(k.attendance.rate)"
+              [sub]="count(k.attendance.sheets, 'feuille saisie', 'feuilles saisies')"
+              [ratio]="k.attendance.rate"
+              [tone]="
+                k.attendance.rate !== null && k.attendance.rate < e.attendanceAlertThreshold ? 'warning' : 'normal'
+              "
+            />
+            <app-stat-tile
+              label="Rendez-vous"
+              icon="time-outline"
+              link="/app/admin/slots"
+              [value]="k.slots.booked"
+              [unit]="'/ ' + count(k.slots.total, 'créneau', 'créneaux')"
+              [sub]="count(k.slots.upcomingFree, 'libre à venir', 'libres à venir')"
+              [ratio]="k.slots.bookingRate"
+            />
+            <app-stat-tile
+              label="Évaluations validées"
+              icon="clipboard-outline"
+              link="/app/admin/evaluations"
+              [value]="k.evaluations.validated"
+              [unit]="'/ ' + k.evaluations.countable"
+              [sub]="pct(k.evaluations.completionRate) + ' · ' + k.evaluations.overdue + ' en retard'"
+              [ratio]="k.evaluations.completionRate"
+            />
+            <app-stat-tile
               label="Étudiants"
               icon="person-outline"
+              link="/app/admin/people"
               [value]="k.people.students"
               [sub]="pct(k.people.activationRate) + ' de comptes activés'"
             />
             <app-stat-tile
               label="Sans équipe"
               icon="person-remove-outline"
+              link="/app/admin/people"
               [value]="k.people.withoutTeam"
               [sub]="k.people.withTeam + ' en équipe'"
-            />
-            <app-stat-tile
-              label="Équipes"
-              icon="people-outline"
-              [value]="k.teams.total"
-              [sub]="k.teams.compliant + ' conformes · ' + k.teams.incomplete + ' incomplètes'"
+              [tone]="registrationOver() && k.people.withoutTeam > 0 ? 'critical' : 'normal'"
             />
             <app-stat-tile
               label="Ateliers à venir"
               icon="calendar-outline"
+              link="/app/admin/workshops"
               [value]="k.workshops.upcoming"
               [sub]="num(k.workshops.hoursPlanned) + ' h planifiées au total'"
             />
             <app-stat-tile
-              label="Rendez-vous"
-              icon="time-outline"
-              [value]="k.slots.booked"
-              [sub]="'sur ' + k.slots.total + ' créneaux · ' + k.slots.upcomingFree + ' libres à venir'"
-            />
-            <app-stat-tile
-              label="Présence"
-              icon="checkmark-circle-outline"
-              [value]="pct(k.attendance.rate)"
-              [sub]="k.attendance.sheets + ' feuille(s) saisie(s)'"
-            />
-            <app-stat-tile
-              label="Évaluations validées"
-              icon="clipboard-outline"
-              [value]="pct(k.evaluations.completionRate)"
-              [sub]="k.evaluations.locked + ' / ' + k.evaluations.total + ' · ' + k.evaluations.overdue + ' en retard'"
-            />
-            <app-stat-tile
               label="Moyenne finale"
               icon="trophy-outline"
+              link="/app/admin/results"
               [value]="grade(k.grades.mean)"
+              [unit]="k.grades.mean === null ? '' : '/ ' + e.grading.maxGrade"
               [sub]="
                 k.grades.published
-                  ? 'Réussite ' + pct(k.grades.passRate) + ' · ' + k.grades.published + ' résultats'
+                  ? 'Réussite ' + pct(k.grades.passRate) + ' · ' + count(k.grades.published, 'résultat', 'résultats')
                   : 'Résultats non publiés'
               "
             />
           </div>
 
-          <div class="grid grid--wide">
-            <div class="panel">
-              <h3>Taux clés</h3>
-              <app-meter-list [rows]="keyRates()" />
-            </div>
+          <div class="dash-top">
+            <!-- Alerts -->
+            <section class="panel dash-card">
+              <div class="dash-card__head">
+                <h3>Points d’attention</h3>
+                @if (criticalAlerts(); as n) {
+                  <ion-badge color="danger">{{ count(n, 'critique', 'critiques') }}</ion-badge>
+                }
+              </div>
+              @for (a of k.alerts; track a.code) {
+                <a [class]="'alert-row alert-row--' + a.severity" [routerLink]="alertLinks[a.code]">
+                  <ion-icon [name]="alertIcons[a.severity]" aria-hidden="true" />
+                  <span class="alert-row__text"
+                    >{{ alertText(a.code, a.count) }}
+                    <span class="alert-row__tag">{{ alertTags[a.severity] }}</span></span
+                  >
+                  <ion-icon name="chevron-forward-outline" color="medium" aria-hidden="true" />
+                </a>
+              } @empty {
+                <div class="empty">
+                  <ion-icon name="checkmark-circle-outline" color="success" aria-hidden="true" />
+                  <p>Tout est en ordre : aucun point d’attention.</p>
+                </div>
+              }
+            </section>
 
-            <div class="panel">
-              <h3>Étudiants par formation</h3>
-              <app-bar-list [rows]="studentsByProgram()" />
-              <div class="section-title">Sans équipe, par formation</div>
-              <app-bar-list [rows]="withoutTeamByProgram()" empty="Tous les étudiants ont une équipe." />
-            </div>
+            <div class="dash-stack">
+              <section class="panel dash-card">
+                <div class="dash-card__head"><h3>Avancement</h3></div>
+                <app-meter-list [rows]="keyRates()" [split]="true" />
+              </section>
 
-            <div class="panel">
-              <h3>Composition des équipes</h3>
-              <div class="section-title">Taille (membres)</div>
-              <app-bar-list [rows]="teamSizes()" empty="Aucune équipe." />
+              <section class="panel dash-card dash-grow">
+                <div class="dash-card__head">
+                  <h3>Rendez-vous par jour</h3>
+                  <span>réservés / publiés</span>
+                </div>
+                @if (slotsByDay().length > 0) {
+                  <ul class="viz-legend" aria-hidden="true">
+                    <li><i class="viz-key"></i>Réservés</li>
+                    <li><i class="viz-key viz-key--rest"></i>Libres</li>
+                  </ul>
+                  <app-column-chart [rows]="slotsByDay()" />
+                } @else {
+                  <p class="viz-empty">Aucun créneau publié.</p>
+                }
+              </section>
+            </div>
+          </div>
+
+          <h2 class="dash-section">Étudiants et équipes</h2>
+          <div class="dash-grid">
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Étudiants par formation</h3></div>
+              <app-part-list [rows]="studentsByProgram()" partLabel="En équipe" restLabel="Sans équipe" />
+              <dl class="dash-facts dash-facts--end">
+                <div>
+                  <dt>étudiants</dt>
+                  <dd>{{ k.people.students }}</dd>
+                </div>
+                <div>
+                  <dt>comptes activés</dt>
+                  <dd>{{ k.people.activated }}</dd>
+                </div>
+                <div>
+                  <dt>sans équipe</dt>
+                  <dd>{{ k.people.withoutTeam }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Composition des équipes</h3></div>
+              <div class="section-title">Taille</div>
+              <app-bar-list [rows]="teamSizes()" [share]="true" empty="Aucune équipe." />
               <div class="section-title">Répartition par formation</div>
-              <app-bar-list [rows]="compositions()" [ranked]="true" empty="Aucune équipe." />
-            </div>
+              <app-bar-list [rows]="compositions()" [ranked]="true" [share]="true" empty="Aucune équipe." />
+            </section>
 
-            <div class="panel">
-              <h3>Conformité et suivi des équipes</h3>
-              <div class="section-title">Règles non respectées (équipes)</div>
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Conformité et dépôts</h3></div>
+              <div class="section-title">Règles non respectées</div>
               <app-bar-list [rows]="issueRows()" [ranked]="true" empty="Toutes les équipes respectent les règles." />
               <div class="section-title">Statut du dépôt</div>
-              <app-bar-list [rows]="depositRows()" />
-              <p class="small muted">
-                {{ k.teams.withSupervisor }} avec encadrant · {{ k.teams.sheetComplete }} fiches complètes ·
-                {{ k.teams.autoAssigned }} créées automatiquement · {{ k.teams.finalists }} finaliste(s) ·
-                {{ k.teams.prizesAwarded }} prix
-              </p>
-            </div>
+              <app-bar-list [rows]="depositRows()" [share]="true" />
+            </section>
 
-            <div class="panel">
-              <h3>Invitations</h3>
-              <app-bar-list [rows]="invitationRows()" />
-              <div class="section-title">Équipe pédagogique (rôles actifs)</div>
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Suivi des équipes</h3></div>
+              <dl class="dash-facts dash-facts--3">
+                <div>
+                  <dt>avec encadrant</dt>
+                  <dd>{{ k.teams.withSupervisor }}</dd>
+                </div>
+                <div>
+                  <dt>fiches complètes</dt>
+                  <dd>{{ k.teams.sheetComplete }}</dd>
+                </div>
+                <div>
+                  <dt>auto-générées</dt>
+                  <dd>{{ k.teams.autoAssigned }}</dd>
+                </div>
+                <div>
+                  <dt>finalistes</dt>
+                  <dd>{{ k.teams.finalists }}</dd>
+                </div>
+                <div>
+                  <dt>prix attribués</dt>
+                  <dd>{{ k.teams.prizesAwarded }}</dd>
+                </div>
+                <div>
+                  <dt>membres en moyenne</dt>
+                  <dd>{{ k.teams.avgSize === null ? '—' : num(k.teams.avgSize) }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Invitations</h3></div>
+              <app-bar-list [rows]="invitationRows()" [share]="true" />
+            </section>
+
+            <section class="panel dash-card">
+              <div class="dash-card__head">
+                <h3>Équipe pédagogique</h3>
+                <span>rôles actifs</span>
+              </div>
               <app-bar-list [rows]="staffRows()" />
-            </div>
+            </section>
 
-            <div class="panel">
-              <h3>Charge des encadrants</h3>
-              @if (k.supervisorLoad.length === 0) {
-                <p class="muted small">Aucun encadrant inscrit.</p>
-              } @else {
-                <app-bar-list [rows]="supervisorRows()" [ranked]="true" />
-              }
-            </div>
+            <section class="panel dash-card dash-span-all">
+              <div class="dash-card__head">
+                <h3>Charge des encadrants</h3>
+                <span>équipes encadrées</span>
+              </div>
+              <app-bar-list [rows]="supervisorRows()" [ranked]="true" [split]="true" empty="Aucun encadrant inscrit." />
+            </section>
+          </div>
 
-            <div class="panel">
-              <h3>Ateliers</h3>
-              <p class="small">
-                {{ k.workshops.total }} au total · {{ k.workshops.upcoming }} à venir · {{ k.workshops.past }} passés ·
-                {{ num(k.workshops.hoursPlanned) }} h
-              </p>
+          <h2 class="dash-section">Ateliers et rendez-vous</h2>
+          <div class="dash-grid">
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Ateliers</h3></div>
               @if (k.workshops.next; as next) {
-                <div class="callout callout--info">
-                  Prochain : <strong>{{ next.title }}</strong> — {{ next.start | frDate: 'range' : next.end
-                  }}{{ next.room ? ' · ' + next.room : '' }}
+                <div class="dash-next">
+                  <ion-icon name="calendar-outline" aria-hidden="true" />
+                  <div>
+                    Prochain
+                    <strong>{{ next.title }}</strong>
+                    {{ next.start | frDate: 'range' : next.end }}{{ next.room ? ' · ' + next.room : '' }}
+                  </div>
                 </div>
               }
               <div class="section-title">Par type</div>
-              <app-bar-list [rows]="workshopKinds()" [ranked]="true" empty="Aucun atelier planifié." />
-            </div>
+              <app-bar-list [rows]="workshopKinds()" [ranked]="true" [share]="true" empty="Aucun atelier planifié." />
+              <dl class="dash-facts dash-facts--end">
+                <div>
+                  <dt>au total</dt>
+                  <dd>{{ k.workshops.total }}</dd>
+                </div>
+                <div>
+                  <dt>à venir</dt>
+                  <dd>{{ k.workshops.upcoming }}</dd>
+                </div>
+                <div>
+                  <dt>passés</dt>
+                  <dd>{{ k.workshops.past }}</dd>
+                </div>
+              </dl>
+            </section>
 
-            <div class="panel">
-              <h3>Créneaux experts et rendez-vous</h3>
-              <p class="small">
-                {{ k.slots.teamsWithBooking }} équipe(s) avec au moins un rendez-vous ·
-                {{ k.slots.teamsWithoutBooking }} sans · {{ k.slots.teamsOverLimit }} au-delà de la limite
-              </p>
-              <div class="section-title">Rendez-vous par équipe</div>
-              <app-bar-list [rows]="bookingsPerTeam()" empty="Aucune équipe." />
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Rendez-vous experts</h3></div>
+              <div class="section-title">Équipes par nombre de rendez-vous</div>
+              <app-bar-list [rows]="bookingsPerTeam()" [share]="true" empty="Aucune équipe." />
               <div class="section-title">Par expert (réservés / créneaux)</div>
-              @for (x of k.slots.byExpert; track x.email) {
-                <div class="row row--between small">
-                  <span>{{ x.name }}</span><span>{{ x.booked }} / {{ x.total }}</span>
+              <app-meter-list [rows]="expertRows()" empty="Aucun créneau publié." />
+              <dl class="dash-facts dash-facts--end">
+                <div>
+                  <dt>équipes avec rendez-vous</dt>
+                  <dd>{{ k.slots.teamsWithBooking }}</dd>
                 </div>
-              } @empty {
-                <p class="muted small">Aucun créneau publié.</p>
-              }
+                <div>
+                  <dt>sans rendez-vous</dt>
+                  <dd>{{ k.slots.teamsWithoutBooking }}</dd>
+                </div>
+                <div>
+                  <dt>au-delà de la limite</dt>
+                  <dd>{{ k.slots.teamsOverLimit }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="panel dash-card">
+              <div class="dash-card__head">
+                <h3>Conflits rendez-vous / ateliers</h3>
+                @if (k.slots.conflicts.length > 0) {
+                  <ion-badge color="danger">{{ k.slots.conflicts.length }}</ion-badge>
+                }
+              </div>
               @if (k.slots.conflicts.length > 0) {
-                <div class="callout callout--danger">
-                  <ion-icon name="alert-circle-outline" /> Conflits rendez-vous / ateliers :
-                  <ul>
-                    @for (c of k.slots.conflicts.slice(0, 6); track c.booking.id + c.workshop.id) {
-                      <li>
-                        {{ c.booking.teamName }} — {{ c.booking.start | frDate }} chevauche « {{ c.workshop.title }} »
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
-
-            <div class="panel">
-              <h3>Assiduité</h3>
-              <p class="small">
-                {{ k.attendance.present }} présents · {{ k.attendance.late }} retards ·
-                {{ k.attendance.absent }} absences · {{ k.attendance.excused }} excusés
-              </p>
-              <div class="section-title">Par formation</div>
-              <app-meter-list [rows]="attendanceByProgram()" />
-              <div class="section-title">Sous le seuil ({{ pct(e.attendanceAlertThreshold) }})</div>
-              @for (p of k.attendance.lowAttendance.slice(0, 8); track p.email) {
-                <div class="row row--between small">
-                  <span>{{ p.name }}</span><span>{{ pct(p.rate) }} sur {{ p.sessions }} séance(s)</span>
-                </div>
-              } @empty {
-                <p class="muted small">Aucun étudiant sous le seuil.</p>
-              }
-              @if (k.attendance.lowAttendance.length > 8) {
-                <ion-button size="small" fill="clear" routerLink="/app/admin/attendance"
-                  >Voir les {{ k.attendance.lowAttendance.length }} étudiants</ion-button
-                >
-              }
-            </div>
-
-            <div class="panel">
-              <h3>Présence par activité</h3>
-              @if (k.attendance.byActivity.length === 0) {
-                <p class="muted small">Aucune feuille de présence saisie.</p>
+                <ul class="dash-list">
+                  @for (c of k.slots.conflicts.slice(0, 6); track c.booking.id + c.workshop.id) {
+                    <li>
+                      <div>
+                        <strong>{{ c.booking.teamName }}</strong> — {{ c.booking.start | frDate }}
+                        <div class="muted small">chevauche « {{ c.workshop.title }} »</div>
+                      </div>
+                    </li>
+                  }
+                </ul>
+                @if (k.slots.conflicts.length > 6) {
+                  <p class="viz-empty">et {{ k.slots.conflicts.length - 6 }} de plus</p>
+                }
               } @else {
-                <div class="table-wrap">
+                <p class="viz-empty">Aucun rendez-vous ne chevauche un atelier.</p>
+              }
+            </section>
+          </div>
+
+          <h2 class="dash-section">Assiduité</h2>
+          <div class="dash-grid">
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Bilan des présences</h3></div>
+              @if (k.attendance.sheets > 0) {
+                <app-split-bar [parts]="attendanceParts()" />
+                <div class="section-title">Par formation (seuil {{ pct(e.attendanceAlertThreshold) }})</div>
+                <app-meter-list [rows]="attendanceByProgram()" />
+              } @else {
+                <p class="viz-empty">Aucune feuille de présence saisie.</p>
+              }
+            </section>
+
+            <section class="panel dash-card dash-span-2">
+              <div class="dash-card__head"><h3>Présence par activité</h3></div>
+              @if (k.attendance.byActivity.length === 0) {
+                <p class="viz-empty">Aucune feuille de présence saisie.</p>
+              } @else {
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Présence par activité">
                   <table class="data">
                     <thead>
                       <tr>
@@ -324,48 +465,81 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
                           <td class="nowrap">{{ a.start | frDate: 'short' }}</td>
                           <td class="num">{{ a.expected }}</td>
                           <td class="num">{{ a.recorded }}</td>
-                          <td class="num">{{ pct(a.rate) }}</td>
+                          <td class="num">
+                            <strong>{{ pct(a.rate) }}</strong>
+                          </td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
               }
-            </div>
+            </section>
 
-            <div class="panel">
-              <h3>Évaluations</h3>
-              <app-bar-list [rows]="evaluationStatusRows()" />
+            <section class="panel dash-card dash-span-all">
+              <div class="dash-card__head">
+                <h3>Étudiants sous le seuil d’assiduité</h3>
+                @if (k.attendance.lowAttendance.length > 12) {
+                  <ion-button size="small" fill="clear" routerLink="/app/admin/attendance"
+                    >Voir les {{ k.attendance.lowAttendance.length }} étudiants</ion-button
+                  >
+                } @else {
+                  <span>moins de {{ pct(e.attendanceAlertThreshold) }} de présence</span>
+                }
+              </div>
+              @if (k.attendance.lowAttendance.length > 0) {
+                <ul class="dash-list dash-list--split">
+                  @for (p of k.attendance.lowAttendance.slice(0, 12); track p.email) {
+                    <li>
+                      <span>{{ p.name }}</span>
+                      <span
+                        ><b>{{ pct(p.rate) }}</b> sur {{ count(p.sessions, 'séance', 'séances') }}</span
+                      >
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="viz-empty">Aucun étudiant sous le seuil.</p>
+              }
+            </section>
+          </div>
+
+          <h2 class="dash-section">Évaluations et résultats</h2>
+          <div class="dash-grid">
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Évaluations</h3></div>
+              <app-bar-list [rows]="evaluationStatusRows()" [share]="true" />
               <div class="section-title">Validées par étape</div>
               <app-meter-list [rows]="stageRows()" />
-              <p class="small muted">
-                {{ k.evaluations.teamsWithoutJury }} équipe(s) sans mini-jury affecté · {{ k.evaluations.overdue }} en
-                retard
-              </p>
-            </div>
+            </section>
 
-            <div class="panel">
-              <h3>Charge des évaluateurs (validées / affectées)</h3>
-              @for (x of k.evaluations.evaluatorLoad; track x.email) {
-                <div class="row row--between small">
-                  <span>{{ x.name || x.email }}</span><span>{{ x.validated }} / {{ x.total }}</span>
+            <section class="panel dash-card">
+              <div class="dash-card__head">
+                <h3>Évaluateurs</h3>
+                <span>validées / affectées</span>
+              </div>
+              <app-meter-list [rows]="evaluatorRows()" empty="Aucune évaluation affectée." />
+              <dl class="dash-facts dash-facts--end">
+                <div>
+                  <dt>en retard</dt>
+                  <dd>{{ k.evaluations.overdue }}</dd>
                 </div>
-              } @empty {
-                <p class="muted small">Aucune évaluation affectée.</p>
-              }
-            </div>
+                <div>
+                  <dt>équipes sans mini-jury</dt>
+                  <dd>{{ k.evaluations.teamsWithoutJury }}</dd>
+                </div>
+              </dl>
+            </section>
 
-            <div class="panel">
-              <h3>Notes finales</h3>
+            <section class="panel dash-card">
+              <div class="dash-card__head"><h3>Notes finales</h3></div>
               @if (k.grades.published === 0) {
-                <p class="muted small">Les résultats n’ont pas encore été calculés et publiés.</p>
-                <ion-button size="small" routerLink="/app/admin/results">Calculer les résultats</ion-button>
+                <div class="empty">
+                  <ion-icon name="trophy-outline" aria-hidden="true" />
+                  <p>Les résultats n’ont pas encore été calculés et publiés.</p>
+                  <ion-button size="small" routerLink="/app/admin/results">Calculer les résultats</ion-button>
+                </div>
               } @else {
-                <p class="small">
-                  Moyenne {{ grade(k.grades.mean) }} · médiane {{ grade(k.grades.median) }} · min
-                  {{ grade(k.grades.min) }} · max {{ grade(k.grades.max) }} · {{ k.grades.complete }} complets /
-                  {{ k.grades.incomplete }} incomplets
-                </p>
                 @if (k.grades.outdated) {
                   <div class="callout callout--warning">
                     <ion-icon name="warning-outline" /> Des évaluations ont changé depuis le dernier calcul ({{
@@ -373,18 +547,61 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
                     }}).
                   </div>
                 }
-                <div class="section-title">Distribution (sur {{ e.grading.maxGrade }})</div>
-                <app-bar-list [rows]="gradeDistribution()" />
-                <div class="section-title">Moyenne par formation</div>
-                <app-bar-list [rows]="gradesByProgram()" format="grade" [max]="e.grading.maxGrade" />
+                @if (k.grades.mean === null) {
+                  <p class="viz-empty">
+                    {{ count(k.grades.published, 'résultat publié', 'résultats publiés') }}, encore sans note finale :
+                    il manque des évaluations validées.
+                  </p>
+                } @else {
+                  <dl class="dash-facts dash-facts--3">
+                    <div>
+                      <dt>moyenne</dt>
+                      <dd>{{ grade(k.grades.mean) }}</dd>
+                    </div>
+                    <div>
+                      <dt>médiane</dt>
+                      <dd>{{ grade(k.grades.median) }}</dd>
+                    </div>
+                    <div>
+                      <dt>réussite</dt>
+                      <dd>{{ pct(k.grades.passRate) }}</dd>
+                    </div>
+                    <div>
+                      <dt>minimum</dt>
+                      <dd>{{ grade(k.grades.min) }}</dd>
+                    </div>
+                    <div>
+                      <dt>maximum</dt>
+                      <dd>{{ grade(k.grades.max) }}</dd>
+                    </div>
+                    <div>
+                      <dt>complets sur {{ k.grades.published }}</dt>
+                      <dd>{{ k.grades.complete }}</dd>
+                    </div>
+                  </dl>
+                  <div class="section-title">Moyenne par formation</div>
+                  <app-bar-list [rows]="gradesByProgram()" format="grade" [max]="e.grading.maxGrade" />
+                }
               }
-            </div>
+            </section>
 
+            @if (k.grades.mean !== null) {
+              <section class="panel dash-card">
+                <div class="dash-card__head">
+                  <h3>Distribution des notes</h3>
+                  <span>étudiants, sur {{ e.grading.maxGrade }}</span>
+                </div>
+                <app-column-chart [rows]="gradeDistribution()" />
+              </section>
+            }
             @if (k.grades.teamAverages.length > 0) {
-              <div class="panel">
-                <h3>Moyenne par équipe (10 premières)</h3>
+              <section class="panel dash-card dash-span-2">
+                <div class="dash-card__head">
+                  <h3>Moyenne par équipe</h3>
+                  <span>{{ k.grades.teamAverages.length > 10 ? '10 premières' : 'sur ' + e.grading.maxGrade }}</span>
+                </div>
                 <app-bar-list [rows]="teamAverages()" format="grade" [max]="e.grading.maxGrade" />
-              </div>
+              </section>
             }
           </div>
           <p class="muted small">Indicateurs calculés en direct le {{ now() | frDate }}.</p>
@@ -443,18 +660,33 @@ export class DashboardPage {
   /** French decimal comma (17,5 h), not 17.5. */
   protected num = (v: number): string => new Intl.NumberFormat('fr-FR').format(v);
   protected grade = (v: number | null): string => formatGrade(v, this.session.edition()?.grading.decimals ?? 2);
+  protected count = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
   protected alertText = alertLabel;
 
   private programLabel(id: string): string {
     return id === '?' ? 'Non renseignée' : id;
   }
 
-  private registrationOver = computed(() => {
+  protected readonly registrationOver = computed(() => {
     const k = this.kpis();
     return !!k && !k.registration.open && k.phase !== 'setup' && k.phase !== 'registration';
   });
 
-  // ── Chart rows (one series each) ───────────────────────────────────────
+  protected readonly criticalAlerts = computed(
+    () => this.kpis()?.alerts.filter((a) => a.severity === 'danger').length ?? 0,
+  );
+
+  protected readonly phaseTrack = computed(() => {
+    const current = EDITION_PHASES.indexOf(this.kpis()?.phase ?? 'setup');
+    return EDITION_PHASES.map((id, i) => ({
+      id,
+      label: PHASE_LABELS[id],
+      state: i < current ? 'done' : i === current ? 'current' : 'next',
+      step: `Étape ${i + 1} sur ${EDITION_PHASES.length} · ${PHASE_LABELS[id]}`,
+    }));
+  });
+
+  // ── Chart rows ─────────────────────────────────────────────────────────
   protected readonly keyRates = computed<MeterRow[]>(() => {
     const k = this.kpis();
     const e = this.session.edition();
@@ -503,36 +735,81 @@ export class DashboardPage {
       },
       {
         key: 'teamsBooking',
-        label: 'Équipes ayant rencontré un expert',
+        label: 'Équipes avec rendez-vous',
         ratio: r(k.slots.teamsWithBooking, k.teams.total),
         detail: `${k.slots.teamsWithBooking} / ${k.teams.total}`,
       },
       {
         key: 'attendance',
-        label: 'Présence aux activités',
+        label: `Présence (seuil ${formatPercent(e.attendanceAlertThreshold)})`,
         ratio: k.attendance.rate,
         severity: k.attendance.rate !== null && k.attendance.rate < e.attendanceAlertThreshold ? 'warning' : 'normal',
+        threshold: e.attendanceAlertThreshold,
       },
       {
         key: 'evaluations',
         label: 'Évaluations validées',
         ratio: k.evaluations.completionRate,
-        detail: `${k.evaluations.locked} / ${k.evaluations.total}`,
+        detail: `${k.evaluations.validated} / ${k.evaluations.countable}`,
       },
       { key: 'pass', label: `Taux de réussite (≥ ${e.grading.maxGrade / 2})`, ratio: k.grades.passRate },
     ];
   });
 
-  private programRows(counts: Record<string, number>): BarRow[] {
+  /** Every programme of the edition, in its configured order, then any unknown one. */
+  protected readonly studentsByProgram = computed<PartRow[]>(() => {
+    const people = this.kpis()?.people;
+    if (!people) return [];
     const order = (this.session.edition()?.programs ?? []).map((p) => p.id);
-    const keys = [...new Set([...order.filter((p) => p in counts), ...Object.keys(counts)])];
-    return keys.map((p) => ({ key: p, label: this.programLabel(p), value: counts[p] ?? 0 }));
-  }
+    const keys = [...new Set([...order.filter((p) => p in people.byProgram), ...Object.keys(people.byProgram)])];
+    return keys.map((p) => {
+      const total = people.byProgram[p] ?? 0;
+      return { key: p, label: this.programLabel(p), total, part: total - (people.withoutTeamByProgram[p] ?? 0) };
+    });
+  });
 
-  protected readonly studentsByProgram = computed(() => this.programRows(this.kpis()?.people.byProgram ?? {}));
-  protected readonly withoutTeamByProgram = computed(() =>
-    this.programRows(this.kpis()?.people.withoutTeamByProgram ?? {}),
+  protected readonly slotsByDay = computed<ColumnRow[]>(() =>
+    (this.kpis()?.slots.byDay ?? []).map((d) => {
+      const free = this.count(d.total - d.booked, 'libre', 'libres');
+      return {
+        key: String(d.day.getTime()),
+        label: shortDay.format(d.day),
+        value: d.booked,
+        total: d.total,
+        tip: `${formatDate(d.day, 'day')} : ${this.count(d.booked, 'réservé', 'réservés')}, ${free}`,
+      };
+    }),
   );
+
+  protected readonly expertRows = computed<MeterRow[]>(() =>
+    (this.kpis()?.slots.byExpert ?? []).map((x) => ({
+      key: x.email,
+      label: x.name || x.email,
+      ratio: x.total ? x.booked / x.total : null,
+      detail: `${x.booked} / ${x.total}`,
+    })),
+  );
+
+  protected readonly evaluatorRows = computed<MeterRow[]>(() =>
+    (this.kpis()?.evaluations.evaluatorLoad ?? []).map((x) => ({
+      key: x.email,
+      label: x.name || x.email,
+      ratio: x.total ? x.validated / x.total : null,
+      detail: `${x.validated} / ${x.total}`,
+    })),
+  );
+
+  protected readonly attendanceParts = computed<SplitPart[]>(() => {
+    const a = this.kpis()?.attendance;
+    return a
+      ? [
+          { key: 'present', label: 'Présents', value: a.present, tone: 'series' },
+          { key: 'late', label: 'Retards', value: a.late, tone: 'warning' },
+          { key: 'absent', label: 'Absences', value: a.absent, tone: 'critical' },
+          { key: 'excused', label: 'Excusés', value: a.excused, tone: 'neutral' },
+        ]
+      : [];
+  });
 
   protected readonly teamSizes = computed<BarRow[]>(() =>
     Object.entries(this.kpis()?.teams.sizeDistribution ?? {})
@@ -622,6 +899,7 @@ export class DashboardPage {
       key: program,
       label: program,
       ratio: rate,
+      threshold: e?.attendanceAlertThreshold,
       severity: e && rate !== null && rate < e.attendanceAlertThreshold ? 'warning' : 'normal',
     }));
   });
@@ -643,13 +921,17 @@ export class DashboardPage {
       : [];
   });
 
-  protected readonly gradeDistribution = computed<BarRow[]>(() =>
-    (this.kpis()?.grades.distribution ?? []).map((b, i, all) => ({
-      key: String(i),
+  protected readonly gradeDistribution = computed<ColumnRow[]>(() =>
+    (this.kpis()?.grades.distribution ?? []).map((b, i, all) => {
       // French interval notation: [8 ; 12[ excludes 12, the last bucket includes the maximum.
-      label: `[${formatGrade(b.from, 1)} ; ${formatGrade(b.to, 1)}${i === all.length - 1 ? ']' : '['}`,
-      value: b.count,
-    })),
+      const label = `[${formatGrade(b.from, 1)} ; ${formatGrade(b.to, 1)}${i === all.length - 1 ? ']' : '['}`;
+      return {
+        key: String(i),
+        label,
+        value: b.count,
+        tip: `${label} : ${this.count(b.count, 'étudiant', 'étudiants')}`,
+      };
+    }),
   );
 
   protected readonly gradesByProgram = computed<BarRow[]>(() =>
@@ -727,7 +1009,7 @@ export class DashboardPage {
       { Indicateur: 'Étudiants sous le seuil d’assiduité', Valeur: k.attendance.lowAttendance.length },
       {
         Indicateur: 'Évaluations validées',
-        Valeur: `${k.evaluations.locked} / ${k.evaluations.total} (${formatPercent(k.evaluations.completionRate)})`,
+        Valeur: `${k.evaluations.validated} / ${k.evaluations.countable} (${formatPercent(k.evaluations.completionRate)})`,
       },
       { Indicateur: 'Évaluations en retard', Valeur: k.evaluations.overdue },
       { Indicateur: 'Équipes sans mini-jury', Valeur: k.evaluations.teamsWithoutJury },
@@ -747,7 +1029,15 @@ export class DashboardPage {
         name: 'Alertes',
         rows: k.alerts.map((a) => ({ Niveau: ALERT_TAGS[a.severity], Alerte: alertLabel(a.code, a.count) })),
       },
-      { name: 'Étudiants par formation', rows: bars(this.studentsByProgram(), 'Formation') },
+      {
+        name: 'Étudiants par formation',
+        rows: this.studentsByProgram().map((r) => ({
+          Formation: r.label,
+          Étudiants: r.total,
+          'En équipe': r.part,
+          'Sans équipe': r.total - r.part,
+        })),
+      },
       { name: 'Taille des équipes', rows: bars(this.teamSizes(), 'Taille') },
       { name: 'Composition', rows: bars(this.compositions(), 'Composition') },
       { name: 'Conformité', rows: bars(this.issueRows(), 'Règle non respectée', 'Équipes') },
@@ -756,9 +1046,26 @@ export class DashboardPage {
         name: 'Encadrants',
         rows: k.supervisorLoad.map((s) => ({ Encadrant: s.name, Email: s.email, Équipes: s.teams })),
       },
+      { name: 'Invitations', rows: bars(this.invitationRows(), 'Statut') },
+      { name: 'Équipe pédagogique', rows: bars(this.staffRows(), 'Rôle') },
+      { name: 'Ateliers par type', rows: bars(this.workshopKinds(), 'Type') },
+      {
+        name: 'Rendez-vous par jour',
+        rows: k.slots.byDay.map((d) => ({
+          Jour: formatDate(d.day, 'short'),
+          Créneaux: d.total,
+          Réservés: d.booked,
+          Libres: d.total - d.booked,
+        })),
+      },
+      { name: 'Rendez-vous par équipe', rows: bars(this.bookingsPerTeam(), 'Rendez-vous', 'Équipes') },
       {
         name: 'Experts',
         rows: k.slots.byExpert.map((x) => ({ Expert: x.name, Email: x.email, Créneaux: x.total, Réservés: x.booked })),
+      },
+      {
+        name: 'Présence par formation',
+        rows: this.attendanceByProgram().map((r) => ({ Formation: r.label, Taux: formatPercent(r.ratio) })),
       },
       {
         name: 'Présence par activité',
@@ -779,6 +1086,15 @@ export class DashboardPage {
           Séances: p.sessions,
         })),
       },
+      { name: 'Évaluations par statut', rows: bars(this.evaluationStatusRows(), 'Statut') },
+      {
+        name: 'Évaluations par étape',
+        rows: EVALUATION_STAGES.map((st) => ({
+          Étape: STAGE_LABELS[st],
+          Affectées: k.evaluations.byStage[st].total,
+          Validées: k.evaluations.byStage[st].validated,
+        })),
+      },
       {
         name: 'Évaluateurs',
         rows: k.evaluations.evaluatorLoad.map((x) => ({
@@ -787,6 +1103,13 @@ export class DashboardPage {
           Affectées: x.total,
           Validées: x.validated,
         })),
+      },
+      {
+        name: 'Distribution des notes',
+        rows:
+          k.grades.mean !== null
+            ? this.gradeDistribution().map((r) => ({ Intervalle: r.label, Étudiants: r.value }))
+            : [],
       },
       { name: 'Notes par formation', rows: bars(this.gradesByProgram(), 'Formation', 'Moyenne') },
       {

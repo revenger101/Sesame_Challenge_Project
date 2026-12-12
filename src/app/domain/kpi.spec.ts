@@ -170,6 +170,10 @@ describe('computeDashboard', () => {
       teamsWithBooking: 1,
       teamsWithoutBooking: 1,
     });
+    expect(k.slots.byDay).toEqual([
+      { day: at(12, 0), total: 1, booked: 1 },
+      { day: at(14, 0), total: 1, booked: 0 },
+    ]);
     expect(k.slots.conflicts.map((c) => c.workshop.id)).toEqual(['w1']);
     expect(k.workshops).toMatchObject({ total: 2, upcoming: 1, past: 1, hoursPlanned: 3 });
     expect(k.workshops.next?.id).toBe('w2');
@@ -198,6 +202,14 @@ describe('computeDashboard', () => {
     });
     // Buckets of 4 points: [0,4) [4,8) [8,12) [12,16) [16,20]
     expect(k.grades.distribution.map((b) => b.count)).toEqual([0, 0, 1, 2, 0]);
+  });
+
+  it('leaves absent evaluators out of both sides of the completion rate', () => {
+    const base = input();
+    const absent = evaluation({ id: 'abs', stage: 'jury', teamId: 't1', status: 'evaluator_absent', locked: true });
+    const e = computeDashboard({ ...base, evaluations: [...base.evaluations, absent] }).evaluations;
+    expect(e.total).toBe(k.evaluations.total + 1);
+    expect(e).toMatchObject({ validated: 1, countable: 2, completionRate: 0.5 });
   });
 
   it('raises alerts sorted by severity', () => {
