@@ -118,7 +118,7 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
         }
       </div>
 
-      <ion-modal [isOpen]="!!form()" (didDismiss)="form.set(null)">
+      <ion-modal aria-label="Nouvelle édition" [isOpen]="!!form()" (didDismiss)="form.set(null)">
         <ng-template>
           <ion-header>
             <ion-toolbar>

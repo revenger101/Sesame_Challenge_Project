@@ -251,7 +251,8 @@ export class ExportsPage {
           title: `Équipes — ${e.name}`,
           subtitle: counted(teams.length, 'équipe'),
           sections: teams.map((t) => ({
-            heading: `${t.name}${t.sheet.title ? ' — ' + t.sheet.title : ''}${t.supervisorName ? ' (encadrant : ' + t.supervisorName + ')' : ''}`,
+            heading: t.sheet.title ? `${t.name} — ${t.sheet.title}` : t.name,
+            note: t.supervisorName ? `Encadrant : ${t.supervisorName}` : 'Sans encadrant',
             head: ['Nom', 'Prénom', 'Formation', 'Adresse institutionnelle'],
             body: Object.entries(t.members)
               .sort(([, a], [, b]) => a.lastName.localeCompare(b.lastName))

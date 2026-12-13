@@ -82,11 +82,13 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
             <div class="section-title">{{ day.day | frDate: 'day' }}</div>
             <ion-list lines="full" class="panel ion-no-padding">
               @for (w of day.items; track w.id) {
-                <ion-item button (click)="openEdit(w)" [detail]="false">
+                <ion-item class="row-opens">
                   <app-time-tile slot="start" [start]="w.start" [end]="w.end" />
                   <div class="item-flex">
                     <ion-label class="ion-text-wrap">
-                      <h3>{{ w.title }}</h3>
+                      <h3>
+                        <button type="button" class="row-open" (click)="openEdit(w)">{{ w.title }}</button>
+                      </h3>
                       <p>{{ w.room || 'Salle à confirmer' }} · {{ audienceText(w.audience) }}</p>
                       @if (w.description) {
                         <p class="row-text">{{ w.description }}</p>
@@ -99,7 +101,6 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
                           class="icon-btn"
                           fill="clear"
                           [routerLink]="['/app/admin/attendance', 'workshop', w.id]"
-                          (click)="$event.stopPropagation()"
                           title="Feuille de présence"
                           aria-label="Feuille de présence"
                         >
@@ -115,7 +116,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
         }
       </div>
 
-      <ion-modal [isOpen]="!!form()" (didDismiss)="close()" class="modal-wide">
+      <ion-modal aria-label="Fiche de l’atelier" [isOpen]="!!form()" (didDismiss)="close()" class="modal-wide">
         <ng-template>
           <ion-header>
             <ion-toolbar>

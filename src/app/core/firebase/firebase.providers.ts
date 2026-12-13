@@ -1,7 +1,12 @@
 import { InjectionToken, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  connectAuthEmulator,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  type Auth,
+} from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   initializeFirestore,
@@ -19,15 +24,15 @@ export const APP_ENV = new InjectionToken<AppEnvironment>('APP_ENV');
 
 /**
  * Firebase is initialised once at bootstrap.
- *  - Auth: IndexedDB persistence on native (getAuth() can hang in a WebView).
+ *  - Auth: not getAuth(), which also loads Google's popup sign-in scripts (useless
+ *    with e-mail and password) and can hang in a WebView. Same storage, so nobody
+ *    is signed out; localStorage is the fallback when IndexedDB is blocked.
  *  - Firestore: persistent offline cache, so the grading form keeps working on
  *    poor jury-room wifi and syncs later; multi-tab safe for the PWA.
  */
 export function provideFirebase(env: AppEnvironment): EnvironmentProviders {
   const app = initializeApp(env.firebase);
-  const auth = Capacitor.isNativePlatform()
-    ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
-    : getAuth(app);
+  const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   auth.languageCode = 'fr';
   const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),

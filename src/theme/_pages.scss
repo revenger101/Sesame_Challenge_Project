@@ -433,6 +433,56 @@ ion-list.panel > ion-item > ion-icon.row-icon--read {
   background: var(--ink-100);
 }
 
+/* A row that opens a form and also holds other buttons: its title is the button
+   and covers the whole row, the other buttons stay above it. */
+.row-opens {
+  --background-focused-opacity: 0;
+
+  position: relative;
+  cursor: pointer;
+
+  &:hover {
+    --background: var(--navy-50);
+  }
+
+  .item-flex__side {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+
+    ion-button {
+      pointer-events: auto;
+    }
+  }
+}
+
+.row-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  &:focus-visible::after {
+    border-radius: var(--radius-md);
+    box-shadow: var(--focus-ring-inset);
+  }
+}
+
 /*
  * Text on the left, badges and buttons on the right. When both do not fit,
  * the second block goes under the first instead of crushing it.
@@ -666,6 +716,10 @@ table.data .chip-btn[data-color='medium'] {
 
 /* Long labels wrap instead of ending in "…". */
 ion-toggle::part(label),
+ion-checkbox {
+  min-height: 36px;
+}
+
 ion-checkbox::part(label) {
   white-space: normal;
   line-height: 1.4;
@@ -1374,4 +1428,9 @@ ion-input.score-input.input-fill-outline.sc-ion-input-md-h {
   .slot-form {
     grid-template-columns: 1.4fr 1fr 1fr 1fr;
   }
+}
+
+/* No « 0 personne » while the list is still loading. */
+.filters__count.is-loading {
+  visibility: hidden;
 }

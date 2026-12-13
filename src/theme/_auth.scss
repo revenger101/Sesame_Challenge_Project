@@ -289,7 +289,11 @@
   color: var(--ion-color-warning);
 }
 
+/* Padded for the thumb; the margin keeps the text where it was. */
 .link {
+  display: inline-block;
+  margin: -8px -6px;
+  padding: 8px 6px;
   color: var(--navy-600);
   font-size: 0.875rem;
   font-weight: 600;

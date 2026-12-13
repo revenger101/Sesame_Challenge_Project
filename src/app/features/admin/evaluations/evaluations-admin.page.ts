@@ -281,7 +281,12 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
       </div>
 
       <!-- Assignment -->
-      <ion-modal [isOpen]="!!assign()" (didDismiss)="assign.set(null)" class="modal-wide">
+      <ion-modal
+        aria-label="Affecter des évaluateurs"
+        [isOpen]="!!assign()"
+        (didDismiss)="assign.set(null)"
+        class="modal-wide"
+      >
         <ng-template>
           <ion-header>
             <ion-toolbar>
@@ -374,7 +379,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
       </ion-modal>
 
       <!-- Reschedule -->
-      <ion-modal [isOpen]="!!schedule()" (didDismiss)="schedule.set(null)">
+      <ion-modal aria-label="Replanifier" [isOpen]="!!schedule()" (didDismiss)="schedule.set(null)">
         <ng-template>
           <ion-header>
             <ion-toolbar>

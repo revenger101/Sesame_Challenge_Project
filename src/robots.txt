@@ -1,0 +1,3 @@
+# Only the sign-in pages are public.
+User-agent: *
+Disallow: /app/

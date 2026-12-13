@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 
-import { formatDate } from '../../shared/format';
+import { pdfCell, renderPdf } from './pdf-document';
 
 export type Cell = string | number | boolean | null | undefined | Date;
 
@@ -13,6 +13,8 @@ export interface SheetSpec {
 
 export interface PdfSection {
   heading?: string;
+  /** Second line under the heading (a supervisor, a remark). */
+  note?: string;
   head: string[];
   body: Cell[][];
 }
@@ -32,13 +34,6 @@ function safeSheetName(name: string, used: Set<string>): string {
   for (let n = 2; used.has(candidate); n++) candidate = `${base.slice(0, 28)} ${n}`;
   used.add(candidate);
   return candidate;
-}
-
-function pdfCell(value: Cell): string {
-  if (value === null || value === undefined) return '';
-  if (value instanceof Date) return formatDate(value, 'datetime');
-  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
-  return String(value);
 }
 
 export function stamp(date = new Date()): string {
@@ -74,50 +69,7 @@ export class ExportService {
   }
 
   async pdf(filename: string, spec: PdfSpec): Promise<void> {
-    const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
-    const doc = new jsPDF({ orientation: spec.landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
-    const width = doc.internal.pageSize.getWidth();
-    doc.setFontSize(15);
-    doc.text(spec.title, 14, 16);
-    doc.setFontSize(9);
-    doc.setTextColor(110);
-    doc.text(spec.subtitle ?? `Généré le ${formatDate(new Date(), 'datetime')}`, 14, 22);
-    doc.setTextColor(0);
-    let y = 28;
-    for (const section of spec.sections) {
-      if (section.heading) {
-        if (y > doc.internal.pageSize.getHeight() - 30) {
-          doc.addPage();
-          y = 16;
-        }
-        doc.setFontSize(11);
-        doc.text(section.heading, 14, y + 4);
-        y += 7;
-      }
-      autoTable(doc, {
-        head: [section.head],
-        body: section.body.map((row) => row.map(pdfCell)),
-        startY: y,
-        margin: { left: 14, right: 14 },
-        styles: { fontSize: 8, cellPadding: 1.6, overflow: 'linebreak' },
-        headStyles: { fillColor: [31, 78, 156], textColor: 255 },
-        alternateRowStyles: { fillColor: [245, 246, 248] },
-        tableWidth: width - 28,
-      });
-      y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 8;
-    }
-    const pages = doc.getNumberOfPages();
-    for (let i = 1; i <= pages; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.setTextColor(140);
-      doc.text(
-        `Challenge d'Entreprendre – Université SESAME · ${i}/${pages}`,
-        14,
-        doc.internal.pageSize.getHeight() - 8,
-      );
-    }
-    await this.save(`${filename}.pdf`, doc.output('blob'));
+    await this.save(`${filename}.pdf`, await renderPdf(spec));
   }
 
   /** Reads the first sheet of an Excel/CSV file as rows keyed by header. */

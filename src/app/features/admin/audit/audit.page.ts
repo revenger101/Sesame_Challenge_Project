@@ -99,7 +99,7 @@ const PAGE = 200;
           <ion-toggle [checked]="withReason()" (ionChange)="withReason.set($event.detail.checked)"
             >Avec motif seulement</ion-toggle
           >
-          <span class="filters__count"
+          <span class="filters__count" [class.is-loading]="entries() === undefined"
             >{{ filtered().length === (entries() ?? []).length ? '' : filtered().length + ' / '
             }}{{ (entries() ?? []).length | counted: 'entrée' }}</span
           >

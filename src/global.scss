@@ -84,9 +84,14 @@ a:hover {
   color: var(--ink-900);
 }
 
-/* Keyboard focus: a teal ring. Form controls keep Ionic's own focus line. */
+/* Keyboard focus: a navy ring. Form controls keep Ionic's own focus line. */
 :focus-visible:not(input, textarea, select) {
   outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Ionic draws its buttons in shadow DOM and only tints the focused one. */
+ion-button.ion-focused::part(native) {
   box-shadow: var(--focus-ring);
 }
 
@@ -149,6 +154,11 @@ ion-button[size='small'] {
 ion-button:not([fill]),
 ion-button[fill='solid'] {
   --box-shadow: 0 1px 2px rgba(0, 39, 106, 0.25);
+}
+
+/* In a toolbar, a button without fill is a plain one. */
+ion-buttons ion-button:not([fill], .act) {
+  --box-shadow: none;
 }
 
 ion-button[fill='outline'] {

@@ -15,18 +15,18 @@ import { ConnectivityService } from '../core/ui/connectivity.service';
   template: `
     @if (!connectivity.online()) {
       <div class="banner banner--warning">
-        <ion-icon name="cloud-offline-outline" />
+        <ion-icon name="cloud-offline-outline" aria-hidden="true" />
         Hors ligne : vos modifications seront synchronisées au retour du réseau.
       </div>
     }
     @if (session.edition()?.archived) {
       <div class="banner banner--danger">
-        <ion-icon name="archive-outline" />
+        <ion-icon name="archive-outline" aria-hidden="true" />
         Édition archivée{{ session.isAdmin() ? '' : ' : consultation seule' }}.
       </div>
     } @else if (session.isAdmin() && session.editionId() && !session.isViewingActive()) {
       <div class="banner banner--info">
-        <ion-icon name="information-circle-outline" />
+        <ion-icon name="information-circle-outline" aria-hidden="true" />
         Vous consultez « {{ session.edition()?.name }} », qui n’est pas l’édition active.
       </div>
     }

@@ -67,7 +67,7 @@
   --app-border-strong: var(--ink-300);
   --app-text: var(--ink-900);
   --app-text-muted: var(--ink-500);
-  --app-placeholder: #6e7891;
+  --app-placeholder: #667089;
 
   --font-ui: 'Inter Variable', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Lexend Variable', 'Lexend', var(--font-ui);
@@ -82,7 +82,9 @@
   --shadow-md: 0 2px 4px rgba(0, 39, 106, 0.05), 0 8px 24px rgba(0, 39, 106, 0.08);
   --shadow-lg: 0 12px 40px rgba(0, 39, 106, 0.16);
 
-  --focus-ring: 0 0 0 3px rgba(57, 193, 187, 0.55);
+  /* White gap then navy: at least 3:1 against any background of the app. */
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--navy-500);
+  --focus-ring-inset: inset 0 0 0 2px var(--navy-500);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 120ms;
   --dur: 200ms;

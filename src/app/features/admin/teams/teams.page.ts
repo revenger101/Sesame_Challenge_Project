@@ -37,8 +37,8 @@ interface TeamRow {
           <ion-button
             routerLink="/app/admin/teams/auto"
             [disabled]="session.readOnly()"
-            title="Affectation automatique"
-            aria-label="Affectation automatique"
+            title="Affectation automatique des étudiants"
+            aria-label="Affectation auto des étudiants"
             ><ion-icon slot="start" name="shuffle-outline" /><span class="btn-label">Affectation auto</span></ion-button
           >
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
@@ -84,7 +84,7 @@ interface TeamRow {
           <ion-button size="small" fill="outline" (click)="balanceSupervisors()" [disabled]="session.readOnly()">
             <ion-icon slot="start" name="color-wand-outline" />Répartir les encadrants
           </ion-button>
-          <span class="filters__count"
+          <span class="filters__count" [class.is-loading]="teams() === undefined"
             >{{ filtered().length === rows().length ? '' : filtered().length + ' / '
             }}{{ rows().length | counted: 'équipe' }}
             @if (studentsWithoutTeam(); as n) {

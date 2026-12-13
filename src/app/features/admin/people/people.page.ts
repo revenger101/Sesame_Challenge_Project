@@ -108,7 +108,7 @@ const emptyForm = (): PersonForm => ({
             <ion-select-option value="notActivated">Compte non activé</ion-select-option>
             <ion-select-option value="disabled">Accès désactivé</ion-select-option>
           </ion-select>
-          <span class="filters__count"
+          <span class="filters__count" [class.is-loading]="roster() === undefined"
             >{{ filtered().length === (roster() ?? []).length ? '' : filtered().length + ' / '
             }}{{ (roster() ?? []).length | counted: 'personne' }}</span
           >
@@ -169,7 +169,7 @@ const emptyForm = (): PersonForm => ({
       </div>
 
       <!-- Person editor -->
-      <ion-modal [isOpen]="!!form()" (didDismiss)="close()" class="modal-wide">
+      <ion-modal aria-label="Fiche de la personne" [isOpen]="!!form()" (didDismiss)="close()" class="modal-wide">
         <ng-template>
           <ion-header>
             <ion-toolbar>

@@ -47,7 +47,7 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | ------------------------------------ | ----------------------------------------------------------------- |
 | `npm run typecheck`                  | Type-checks the app and the Node scripts                          |
 | `npm run lint` / `lint:fix`          | ESLint + Prettier                                                 |
-| `npm run test:domain`                | Unit tests of the business rules                                  |
+| `npm run test:domain`                | Unit tests of the business rules and PDF exports                  |
 | `npm run test:rules`                 | Security rules tests (starts the Firestore emulator)              |
 | `npm run test:scripts`               | Smoke test: seed, admin CLI and notification job on the emulators |
 | `npm run build`                      | Production build into `www/`, with the service worker             |
@@ -77,6 +77,9 @@ that an admin imported (or added) in the active edition. Their roles come from t
 lowercase e-mail is the document id. The security rules enforce the same constraints as the
 screens: team size and program caps, booking limits, locked grades, audit entries written in the
 same batch as the change they record.
+
+PDF exports embed their own fonts (`src/assets/fonts`, Inter + Vazirmatn) because jsPDF's
+built-in ones cannot print Arabic. To rebuild them, see `design/fonts/build-pdf-fonts.py`.
 
 ### Backoffice (Administration)
 

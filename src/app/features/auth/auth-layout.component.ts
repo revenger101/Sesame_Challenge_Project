@@ -26,16 +26,16 @@ import { IonIcon } from '@ionic/angular';
       <p class="auth__brand-foot">© Université SESAME</p>
     </aside>
 
-    <main class="auth__main">
-      <header class="auth__band">
+    <div class="auth__main">
+      <div class="auth__band">
         <img src="assets/brand/sesame-lockup-white.svg" alt="SESAME" width="86" height="36" />
         <p>Challenge <em>d’Entreprendre</em></p>
-      </header>
+      </div>
       <div class="auth__panel">
         <ng-content />
       </div>
       <p class="auth__legal">Réservé aux étudiants et intervenants inscrits au Challenge.</p>
-    </main>
+    </div>
   `,
 })
 export class AuthLayoutComponent {

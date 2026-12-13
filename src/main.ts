@@ -3,7 +3,6 @@ import localeFr from '@angular/common/locales/fr';
 import { isDevMode, LOCALE_ID } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
-  PreloadAllModules,
   provideRouter,
   RouteReuseStrategy,
   withComponentInputBinding,
@@ -18,6 +17,7 @@ import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 import { provideFirebase } from './app/core/firebase/firebase.providers';
 import { registerIcons } from './app/core/icons';
+import { QuietPreloading } from './app/core/quiet-preloading';
 import { environment } from './environments/environment';
 
 registerLocaleData(localeFr);
@@ -35,7 +35,7 @@ bootstrapApplication(AppComponent, {
     }),
     provideRouter(
       routes,
-      withPreloading(PreloadAllModules),
+      withPreloading(QuietPreloading),
       withComponentInputBinding(),
       // A back navigation cancelled by unsavedChangesGuard keeps the browser history in place.
       withRouterConfig({ canceledNavigationResolution: 'computed' }),

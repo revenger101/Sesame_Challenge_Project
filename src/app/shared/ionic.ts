@@ -54,12 +54,16 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 
+import { DecorativeIconDirective, LoadingBarDirective } from './a11y.directives';
+
 /**
  * Ionic components used by the pages. Every page imports this list (plus the
  * shared pipes) instead of repeating thirty imports; unused entries are
  * tree-shaken per lazy chunk by the Angular compiler.
  */
 export const IONIC = [
+  DecorativeIconDirective,
+  LoadingBarDirective,
   RouterLink,
   IonRouterLink,
   IonAccordion,

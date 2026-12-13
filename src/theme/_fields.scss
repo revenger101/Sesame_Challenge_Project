@@ -108,3 +108,14 @@ ion-select.select-fill-outline.has-focus,
 ion-select.select-fill-outline.select-expanded {
   --border-color: var(--navy-600);
 }
+
+/* Firefox and Safari always show tiny up/down arrows in number fields, over the unit. */
+ion-input input.native-input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
