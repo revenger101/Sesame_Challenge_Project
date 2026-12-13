@@ -52,6 +52,7 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run test:scripts`               | Smoke test: seed, admin CLI and notification job on the emulators |
 | `npm run build`                      | Production build into `www/`, with the service worker             |
 | `npm run admin -- add <email>`       | Grants backoffice access; also `list` and `remove <email>`        |
+| `npm run seed:beta`                  | Fills a live site with invented data (see Beta demo data)         |
 | `npm run notify`                     | Runs the notification job once (`DRY_RUN=1` logs without sending) |
 | `npm run icons`                      | Redraws all icons (web, Android) from the SESAME symbol           |
 | `npm run android:brand`              | Installs the icons and splash screen in the Android project       |
@@ -130,6 +131,24 @@ GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run admin -- add prenom.nom
 
 Sign in as that admin, then go to **Éditions** (create and activate the edition), then
 **Paramètres**, then **Personnes / Import**.
+
+### Beta demo data
+
+From GitHub: add a `BETA_PASSWORD` secret to the environment, then **Actions → Demo data → Run
+workflow**. `prod` waits for the production approval, and is refused once a real student has signed
+up there. From a terminal, dev only, with `GOOGLE_APPLICATION_CREDENTIALS` set to a key of that
+project:
+
+```bash
+npm run seed:beta                # mid-challenge, dates around today
+npm run seed:beta registration   # registration still open
+npm run seed:beta remove         # deletes the demo and reactivates the previous edition
+```
+
+It creates the edition "Challenge d'Entreprendre (démo)", makes it active and prints one account
+per role, all at `@demo.test`, a domain that cannot receive mail. This repository is public, so the
+password is random and only printed (or choose one with `BETA_PASSWORD`). Running it again starts
+the demo afresh, including anything testers changed in it. Other editions and accounts stay as they are.
 
 Free-tier budget: 50k document reads, 20k writes and 20k deletes a day, 1 GiB stored, and Hosting
 at 10 GB stored and 360 MB transferred a day. Screens use bounded queries and live listeners, so a

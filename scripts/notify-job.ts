@@ -157,7 +157,9 @@ async function getMailer(): Promise<Mailer | null> {
 }
 
 /** E-mails in blind copy, by 50 (SMTP providers limit recipients per message). */
-async function email(recipients: readonly string[], title: string, body: string, link: string | null): Promise<void> {
+async function email(everyone: readonly string[], title: string, body: string, link: string | null): Promise<void> {
+  // Demo accounts (seed-beta.ts) use the reserved .test domain: sending there would only bounce.
+  const recipients = everyone.filter((e) => !e.endsWith('.test'));
   const transport = await getMailer();
   if (!transport || recipients.length === 0) return;
   const url = absolute(link);

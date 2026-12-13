@@ -1,0 +1,53 @@
+# Loads or removes the invented demo edition (scripts/seed-beta.ts). Manual only.
+# "prod" goes through the "production" environment, so its required reviewer approves each run.
+#
+# Secrets (per GitHub environment "development" / "production"):
+#   FIREBASE_SERVICE_ACCOUNT  already used by the Deploy workflow
+#   BETA_PASSWORD             password of every demo account, at least 10 characters.
+#                             These logs are public: the script never prints it.
+name: Demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Site
+        type: choice
+        options: [dev, prod]
+        default: dev
+      action:
+        description: 'challenge = mid-week, registration = sign-up open, remove = delete the demo'
+        type: choice
+        options: [challenge, registration, remove]
+        default: challenge
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-data-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  demo-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.target == 'prod' && 'production' || 'development' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Demo data
+        env:
+          TZ: Africa/Tunis
+          SEED_TARGET: ${{ inputs.target }}
+          ACTION: ${{ inputs.action }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BETA_PASSWORD: ${{ secrets.BETA_PASSWORD }}
+        run: npm run seed:beta "$ACTION"
