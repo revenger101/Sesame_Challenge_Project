@@ -87,10 +87,15 @@ const PUSH_LABELS: Record<PushState, string> = {
 
         <div class="panel">
           <h3>Sécurité</h3>
+          @if (!hasPassword()) {
+            <p class="small">Vous vous connectez avec Google : aucun mot de passe à gérer ici.</p>
+          }
           <div class="row">
-            <ion-button fill="outline" (click)="resetPassword()"
-              ><ion-icon slot="start" name="key-outline" />Changer mon mot de passe</ion-button
-            >
+            @if (hasPassword()) {
+              <ion-button fill="outline" (click)="resetPassword()"
+                ><ion-icon slot="start" name="key-outline" />Changer mon mot de passe</ion-button
+              >
+            }
             <ion-button fill="outline" color="danger" (click)="signOut()"
               ><ion-icon slot="start" name="log-out-outline" />Se déconnecter</ion-button
             >
@@ -113,6 +118,11 @@ export class ProfilePage {
   /** iPhones offer web push to the installed app only. */
   protected readonly needsInstall = computed(
     () => this.install.platform === 'ios' && !this.install.installed() && this.device.pushState() === 'unsupported',
+  );
+
+  /** Accounts that only use Google have no password to change. */
+  protected readonly hasPassword = computed(
+    () => this.session.user()?.providerData.some((p) => p.providerId === 'password') ?? false,
   );
 
   protected offsets(): string {

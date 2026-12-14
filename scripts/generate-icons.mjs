@@ -5,7 +5,7 @@
  *
  *   npm run icons
  *
- * Writes the web icons (src/favicon.ico, src/assets/icon/) and the Android vector
+ * Writes the web icons (src/favicon.ico, src/assets/icon/), the logo of the e-mails and the Android vector
  * drawables (design/android/res/, installed by `npm run android:brand`).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,21 +18,27 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEAL = '#39C1BB';
 const WHITE = '#FFFFFF';
 const NAVY = '#003C9A';
+/** Header of the e-mails (scripts/lib/mail.ts). */
+const MAIL_NAVY = '#00276A';
 /** Tile: brand navy, a little deeper towards the bottom right. */
 const TILE = ['#0A4AAE', '#002C78'];
 const TILE_RADIUS = 0.22;
 
 // ── Symbol ───────────────────────────────────────────────────────────────────
 
-const symbolSvg = readFileSync(resolve(ROOT, 'src/assets/brand/sesame-symbol.svg'), 'utf8');
-/** The outer strokes (teal) and the inner S (navy on white, white on navy). */
-const PATHS = Object.fromEntries(
-  [...symbolSvg.matchAll(/<path fill="(#[0-9A-F]{6})" d="([^"]+)"/gi)].map((m) => [
-    m[1].toUpperCase() === TEAL ? 'outer' : 'inner',
-    m[2],
-  ]),
-);
-if (!PATHS.outer || !PATHS.inner) throw new Error('sesame-symbol.svg: expected one teal and one navy path.');
+/** The teal path of a brand drawing (outer strokes) and the other one (inner S, and the name if any). */
+function readPaths(file) {
+  const svg = readFileSync(resolve(ROOT, 'src/assets/brand', file), 'utf8');
+  const paths = Object.fromEntries(
+    [...svg.matchAll(/<path fill="(#[0-9A-F]{6})" d="([^"]+)"/gi)].map((m) => [
+      m[1].toUpperCase() === TEAL ? 'outer' : 'inner',
+      m[2],
+    ]),
+  );
+  if (!paths.outer || !paths.inner) throw new Error(`${file}: expected one teal path and another one.`);
+  return paths;
+}
+const PATHS = readPaths('sesame-symbol.svg');
 
 /** Polygons of a path made of absolute M, L and C commands. */
 function flatten(d) {
@@ -46,7 +52,7 @@ function flatten(d) {
       polygon = [];
       polygons.push(polygon);
     } else if (command !== 'L' && command !== 'C') {
-      throw new Error(`sesame-symbol.svg: path command ${command} is not supported.`);
+      throw new Error(`Path command ${command} is not supported.`);
     }
     const step = command === 'C' ? 6 : 2;
     for (let i = 0; i < n.length; i += step) {
@@ -86,12 +92,12 @@ function placement(size, height, colors) {
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** Adds the even-odd coverage (0–1 per pixel) of polygons placed at (ox, oy) with a scale. */
-function coverage(size, polygons, scale, ox, oy) {
+/** Adds the even-odd coverage (0–1 per pixel) of polygons placed at (ox, oy) with a scale. Square by default. */
+function coverage(size, polygons, scale, ox, oy, height = size) {
   const ss = 8;
-  const out = new Float32Array(size * size);
+  const out = new Float32Array(size * height);
   const edges = polygons.flatMap((p) => p.map((a, i) => [a, p[(i + 1) % p.length]]));
-  for (let row = 0; row < size * ss; row++) {
+  for (let row = 0; row < height * ss; row++) {
     const y = ((row + 0.5) / ss - oy) / scale;
     const hits = [];
     for (const [a, b] of edges) {
@@ -169,6 +175,33 @@ function render(size, { tile, height, colors }) {
   return png(size, rgba);
 }
 
+/**
+ * Logo with the name, for the e-mails: mail programs do not show SVG. Opaque on
+ * the navy of their header, so that it stays readable when a mail program in
+ * dark mode changes the colours around it.
+ */
+function mailLogo(height) {
+  const paths = readPaths('sesame-lockup.svg');
+  const polygons = { outer: flatten(paths.outer), inner: flatten(paths.inner) };
+  const points = Object.values(polygons).flat(2);
+  const [left, top] = [0, 1].map((i) => Math.min(...points.map((p) => p[i])));
+  const [right, bottom] = [0, 1].map((i) => Math.max(...points.map((p) => p[i])));
+  const scale = height / (bottom - top);
+  const width = Math.ceil((right - left) * scale);
+  const rgba = Buffer.alloc(width * height * 4, Buffer.from([...rgb(MAIL_NAVY), 255]));
+  for (const [part, color] of [
+    ['outer', rgb(TEAL)],
+    ['inner', rgb(WHITE)],
+  ]) {
+    const mask = coverage(width, polygons[part], scale, -left * scale, -top * scale, height);
+    for (let i = 0; i < width * height; i++) {
+      const a = Math.min(1, mask[i]);
+      for (let k = 0; k < 3; k++) rgba[i * 4 + k] = Math.round(color[k] * a + rgba[i * 4 + k] * (1 - a));
+    }
+  }
+  return png(width, rgba, height);
+}
+
 // ── Encoding ─────────────────────────────────────────────────────────────────
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -192,14 +225,14 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 
-function png(size, rgba) {
+function png(size, rgba, height = size) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
+  header.writeUInt32BE(height, 4);
   header[8] = 8; // bit depth
   header[9] = 6; // RGBA
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  for (let y = 0; y < size; y++) {
+  const raw = Buffer.alloc((size * 4 + 1) * height);
+  for (let y = 0; y < height; y++) {
     raw[y * (size * 4 + 1)] = 0; // filter: none
     rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
   }
@@ -254,6 +287,7 @@ const web = {
   'src/assets/icon/apple-touch-icon.png': render(180, { tile: 'full', height: 0.7, colors: onTile }),
   // Android status bar: only the transparency counts.
   'src/assets/icon/badge-96.png': render(96, { tile: null, height: 0.92, colors: { inner: WHITE } }),
+  'src/assets/brand/sesame-email.png': mailLogo(120),
 };
 
 // ── Android vector drawables ─────────────────────────────────────────────────

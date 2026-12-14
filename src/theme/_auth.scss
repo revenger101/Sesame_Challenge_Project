@@ -375,3 +375,41 @@
     color: var(--app-text-muted);
   }
 }
+
+/* ── Google ────────────────────────────────────────────────────────── */
+
+/* Light version of Google's own button: its colours are not ours to change. */
+.auth__note + app-google-button {
+  display: block;
+  margin-top: 14px;
+}
+
+.google {
+  width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid #747775;
+  border-radius: var(--app-radius);
+  background: #ffffff;
+  color: #1f1f1f;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: #f6f8fc;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  & + .callout {
+    margin: 12px 0 0;
+  }
+}

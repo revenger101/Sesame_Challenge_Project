@@ -22,6 +22,15 @@ beforeAll(setupEnv);
 afterAll(() => testEnv().cleanup());
 beforeEach(() => seed());
 
+describe('identity', () => {
+  it('an address written with capitals is the same person', async () => {
+    const mixed = as(S1.toUpperCase());
+    await assertSucceeds(getDoc(doc(mixed, 'editions', EID, 'roster', S1)));
+    await assertSucceeds(setDoc(doc(mixed, 'users', `uid-${S1.toUpperCase()}`), { email: S1 }));
+    await assertFails(getDoc(doc(as(OUTSIDER.toUpperCase()), 'editions', EID, 'roster', S1)));
+  });
+});
+
 describe('editions and config', () => {
   it('signed-in users read editions; anonymous users cannot', async () => {
     await assertSucceeds(getDoc(doc(as(S1), 'editions', EID)));

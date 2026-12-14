@@ -201,13 +201,14 @@ async function email(
   title: string,
   body: string,
   link: string | null,
+  kind: NotificationKind | 'reminder',
 ): Promise<void> {
   try {
     const transport = await getMailer();
     if (!transport && !DRY_RUN) return;
     // Demo accounts (seed-beta.ts) use the reserved .test domain: sending there would only bounce.
     const recipients = (await knownPeople(eid, everyone)).filter((e) => !e.endsWith('.test'));
-    const { subject, text, html } = renderMail({ title, body, url: absolute(link) });
+    const { subject, text, html } = renderMail({ title, body, kind, link, appUrl: APP_URL });
     for (const group of chunk(recipients, 50)) {
       if (DRY_RUN) {
         console.log(`[dry-run] e-mail « ${subject} » → ${group.length} destinataire(s)`);
@@ -254,7 +255,7 @@ async function processQueue(): Promise<void> {
       console.error(`Échec de l’envoi ${doc.id}`, err);
     }
     if (channels.includes('email') && EMAIL_KINDS.has(n.kind))
-      await email(n.editionId, recipients, n.title, n.body, n.link);
+      await email(n.editionId, recipients, n.title, n.body, n.link, n.kind);
     stats.queued += 1;
     // A failed send is not retried forever: it is stamped with its error (visible in the console).
     if (!DRY_RUN) await doc.ref.update({ sentAt: FieldValue.serverTimestamp(), ...(failed ? { error: true } : {}) });
@@ -376,7 +377,7 @@ async function processReminders(): Promise<void> {
       const byMail = mailsReminder(EMAIL_REMINDERS, offset, offsets);
       if (DRY_RUN) {
         console.log(`[dry-run] rappel « ${title} »`);
-        if (byMail) await email(eid, await a.recipients(), title, body, a.link);
+        if (byMail) await email(eid, await a.recipients(), title, body, a.link, 'reminder');
         continue;
       }
       // Claim the reminder first: two overlapping runs never send it twice.
@@ -394,7 +395,7 @@ async function processReminders(): Promise<void> {
       } catch (err) {
         console.error(`Échec du rappel ${a.key}`, err);
       }
-      if (byMail) await email(eid, recipients, title, body, a.link);
+      if (byMail) await email(eid, recipients, title, body, a.link, 'reminder');
       stats.reminders += 1;
     }
   }

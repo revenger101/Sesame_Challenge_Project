@@ -290,14 +290,21 @@ const AUTH_ERRORS: Record<string, string> = {
   'auth/user-disabled': 'Ce compte a été désactivé.',
   'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
   'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
-  'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+  'auth/invalid-credential':
+    'E-mail ou mot de passe incorrect. Si vous êtes déjà venu avec Google, choisissez « Continuer avec Google ».',
   'auth/email-already-in-use':
-    'Un compte existe déjà avec cette adresse. Connectez-vous ou réinitialisez le mot de passe.',
+    'Un compte existe déjà avec cette adresse. Connectez-vous (avec Google, si vous l’avez déjà fait) ou réinitialisez le mot de passe.',
   'auth/weak-password': 'Mot de passe trop faible (8 caractères minimum).',
   'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
   'auth/network-request-failed': 'Pas de connexion réseau.',
   'auth/expired-action-code': 'Ce lien a expiré. Demandez-en un nouveau.',
   'auth/invalid-action-code': 'Ce lien n’est plus valable. Demandez-en un nouveau.',
+  'auth/popup-blocked':
+    'Le navigateur a bloqué la fenêtre de Google. Appuyez à nouveau sur le bouton, ou autorisez les fenêtres pour ce site.',
+  'auth/operation-not-allowed': 'Ce mode de connexion n’est pas encore activé. Utilisez un mot de passe.',
+  'auth/unauthorized-domain': 'La connexion avec Google n’est pas autorisée depuis cette adresse web.',
+  'auth/account-exists-with-different-credential':
+    'Un compte avec mot de passe existe déjà pour cette adresse. Connectez-vous avec ce mot de passe, ou réinitialisez-le.',
   'auth/requires-recent-login': 'Reconnectez-vous puis recommencez.',
 };
 

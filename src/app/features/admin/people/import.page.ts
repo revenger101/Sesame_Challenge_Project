@@ -266,7 +266,7 @@ export class ImportPage {
           await this.editions.broadcast(eid, {
             toEmails: created,
             title: `Inscription : ${edition.name}`,
-            body: 'Vous participez au Challenge d’Entreprendre. Créez votre compte dans l’application avec cette adresse e-mail pour accéder à votre espace.',
+            body: 'Vous participez au Challenge d’Entreprendre. Activez votre compte avec cette adresse e-mail : « Continuer avec Google » suffit si c’est une adresse Google, sinon choisissez un mot de passe.',
             kind: 'broadcast',
             link: '/auth/register',
           });

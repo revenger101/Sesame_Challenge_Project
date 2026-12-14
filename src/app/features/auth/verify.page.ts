@@ -7,12 +7,13 @@ import { SessionService } from '../../core/session/session.service';
 import { IONIC } from '../../shared/ionic';
 
 import { AuthLayoutComponent } from './auth-layout.component';
+import { GoogleButtonComponent } from './google-button.component';
 
 const RESEND_COOLDOWN_S = 60;
 
 @Component({
   selector: 'app-verify',
-  imports: [AuthLayoutComponent, ...IONIC],
+  imports: [AuthLayoutComponent, GoogleButtonComponent, ...IONIC],
   host: { '(document:visibilitychange)': 'checkQuietly()' },
   template: `
     <ion-content>
@@ -46,6 +47,12 @@ const RESEND_COOLDOWN_S = 60;
             >Utiliser une autre adresse</ion-button
           >
         </div>
+
+        <p class="auth__note">
+          Pas de message, ou un lien qui ne marche pas ? Si {{ session.email() }} est une adresse Google, comme celles
+          de SESAME, ce bouton suffit à la confirmer.
+        </p>
+        <app-google-button [email]="session.email()" />
       </app-auth-layout>
     </ion-content>
   `,

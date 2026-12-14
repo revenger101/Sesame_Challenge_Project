@@ -121,10 +121,19 @@ Still to do in the Firebase console, for each project:
 1. **Project settings → Cloud Messaging → Web Push certificates** → _Generate key pair_. Put the
    public key in `vapidKey` in the matching environment file. Until then web push is off; the
    in-app inbox and Android notifications work regardless.
-2. **Authentication → Templates**: open any template (pencil) → **Customize action URL** →
+2. **Authentication → Sign-in method → Add new provider → Google**: enable it, with a public name
+   (`Challenge d'Entreprendre`) and a support e-mail. Until then the Google button answers that this
+   way of signing in is not enabled yet. SESAME addresses are Google accounts, so most people need
+   neither a password nor a confirmation e-mail. Anybody can pass this step, like with a password:
+   the roster decides who enters. The button is hidden in the Android app, where Google refuses its
+   web page (`features/auth/google-button.component.ts`).
+3. **Authentication → Templates**: open any template (pencil) → **Customize action URL** →
    `https://<project id>.web.app/auth/action`. The links of the password and verification e-mails then
    open the app's own page (`features/auth/action.page.ts`) instead of the default Firebase one. The
    address applies to every template of the project. Deploy the app before changing it.
+   Firebase currently refuses this on some projects (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED` behind a
+   vague message): the default page then stays in use. The text and look of these two e-mails belong
+   to Firebase; those of the notification job are ours (`scripts/lib/mail.ts`).
 
 Then create the first admin with a service account key, kept outside the repository:
 

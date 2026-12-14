@@ -8,15 +8,18 @@ import { InstallService } from '../../core/ui/install.service';
 import { IONIC } from '../../shared/ionic';
 
 import { AuthLayoutComponent } from './auth-layout.component';
+import { GoogleButtonComponent } from './google-button.component';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, AuthLayoutComponent, ...IONIC],
+  imports: [FormsModule, AuthLayoutComponent, GoogleButtonComponent, ...IONIC],
   template: `
     <ion-content>
       <app-auth-layout>
         <h1 class="auth__h1">Connexion</h1>
         <p class="auth__sub">Avec votre adresse institutionnelle SESAME.</p>
+
+        <app-google-button divider="ou avec un mot de passe" />
 
         <form class="auth__form" (ngSubmit)="submit()" #f="ngForm">
           <ion-input

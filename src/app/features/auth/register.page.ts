@@ -8,21 +8,24 @@ import { isValidEmail } from '../../domain/roster-import';
 import { IONIC } from '../../shared/ionic';
 
 import { AuthLayoutComponent } from './auth-layout.component';
+import { GoogleButtonComponent } from './google-button.component';
 import { MIN_PASSWORD } from './password';
 
 const CHOOSE_PASSWORD = 'Choisissez un mot de passe.';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, AuthLayoutComponent, ...IONIC],
+  imports: [FormsModule, AuthLayoutComponent, GoogleButtonComponent, ...IONIC],
   template: `
     <ion-content>
       <app-auth-layout>
         <h1 class="auth__h1">Créer mon compte</h1>
         <p class="auth__sub">
           Utilisez l’adresse inscrite par la coordination<span class="nowrap">{{ domainHint }}</span
-          >. Un lien de vérification vous sera envoyé.
+          >. Avec Google, il n’y a ni mot de passe à choisir ni adresse à vérifier.
         </p>
+
+        <app-google-button divider="ou avec un mot de passe" />
 
         <form class="auth__form" (ngSubmit)="submit()">
           <ion-input

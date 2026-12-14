@@ -24,7 +24,8 @@ service cloud.firestore {
     function verified() {
       return signedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
     }
-    function myEmail() { return request.auth.token.email; }
+    // Roster ids are lowercase; an address given by Google may keep the capitals of its owner.
+    function myEmail() { return request.auth.token.email.lower(); }
     function isAdmin() { return verified() && exists(/databases/$(database)/documents/admins/$(myEmail())); }
 
     // ── Edition helpers ─────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == myEmail();
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
 
       match /devices/{token} {
