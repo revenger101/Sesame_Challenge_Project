@@ -102,8 +102,37 @@ service cloud.firestore {
         && request.resource.data.toEmails.size() <= 300
         && request.resource.data.title is string && request.resource.data.title.size() <= 140
         && request.resource.data.body is string && request.resource.data.body.size() <= 1000
-        && (isAdmin() || inEdition(request.resource.data.editionId));
+        // A page of the app, never another site: the job turns it into an absolute address.
+        && (request.resource.data.link == null || request.resource.data.link.matches('/(app|auth)(/.*)?'))
+        && (isStaff(request.resource.data.editionId) || personalNotice());
       allow update, delete: if false;
+
+      // Notifications are also e-mailed: outside the staff, people only announce
+      // changes to their own team or meeting, never a message to everybody.
+      function personalNotice() {
+        return inEdition(request.resource.data.editionId)
+          && request.resource.data.kind in ['team', 'booking']
+          && request.resource.data.toEmails.size() <= 30;
+      }
+    }
+
+    // Technical errors sent by the app, for the admins. Deleted after 30 days by the notification job.
+    match /errorReports/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if false;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['editionId', 'actorEmail', 'message', 'stack', 'code', 'page',
+          'version', 'platform', 'userAgent', 'createdAt'])
+        && request.resource.data.actorEmail == myEmail()
+        && request.resource.data.createdAt == request.time
+        && text('message', 500) && text('stack', 4000) && text('page', 200)
+        && text('version', 40) && text('platform', 20) && text('userAgent', 400)
+        && (request.resource.data.code == null || text('code', 80))
+        && (isAdmin() || inEdition(request.resource.data.editionId));
+
+      function text(field, max) {
+        return request.resource.data[field] is string && request.resource.data[field].size() <= max;
+      }
     }
 
     // ── Editions ────────────────────────────────────────────────────────────

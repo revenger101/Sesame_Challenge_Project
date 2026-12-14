@@ -8,8 +8,8 @@ import { isValidEmail } from '../../domain/roster-import';
 import { IONIC } from '../../shared/ionic';
 
 import { AuthLayoutComponent } from './auth-layout.component';
+import { MIN_PASSWORD } from './password';
 
-const MIN_PASSWORD = 8;
 const CHOOSE_PASSWORD = 'Choisissez un mot de passe.';
 
 @Component({

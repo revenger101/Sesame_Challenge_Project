@@ -55,7 +55,9 @@ jobs:
 
       - name: Build
         run: |
-          if [ "$TARGET" = prod ]; then npx ng build; else npx ng build --configuration dev; fi
+          # The short commit id is shown in the profile page and in the error reports.
+          version="BUILD_ID='${GITHUB_SHA::7}'"
+          if [ "$TARGET" = prod ]; then npx ng build --define "$version"; else npx ng build --configuration dev --define "$version"; fi
 
       - name: Deploy
         env:

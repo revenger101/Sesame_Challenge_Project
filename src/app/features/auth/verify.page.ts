@@ -1,4 +1,4 @@
-import { Component, inject, signal, type OnDestroy } from '@angular/core';
+import { Component, DOCUMENT, inject, signal, type OnDestroy } from '@angular/core';
 import { sendEmailVerification } from 'firebase/auth';
 
 import { AUTH } from '../../core/firebase/firebase.providers';
@@ -13,6 +13,7 @@ const RESEND_COOLDOWN_S = 60;
 @Component({
   selector: 'app-verify',
   imports: [AuthLayoutComponent, ...IONIC],
+  host: { '(document:visibilitychange)': 'checkQuietly()' },
   template: `
     <ion-content>
       <app-auth-layout>
@@ -51,6 +52,7 @@ const RESEND_COOLDOWN_S = 60;
 })
 export class VerifyPage implements OnDestroy {
   private readonly auth = inject(AUTH);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(SessionService);
 
   protected readonly pending = signal(false);
@@ -58,6 +60,14 @@ export class VerifyPage implements OnDestroy {
   protected readonly isError = signal(false);
   protected readonly cooldown = signal(0);
   private timer: ReturnType<typeof setInterval> | null = null;
+
+  /** Back from the mail program: no need to press the button. Any failure is left to the button. */
+  protected async checkQuietly(): Promise<void> {
+    if (this.document.hidden || this.pending() || this.session.status() !== 'unverified') return;
+    const user = this.auth.currentUser;
+    await user?.reload().catch(() => undefined);
+    if (user?.emailVerified) await this.check();
+  }
 
   protected async check(): Promise<void> {
     this.pending.set(true);

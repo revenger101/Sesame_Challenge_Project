@@ -21,12 +21,16 @@ export const routes: Routes = [
       },
       { path: 'forgot', loadComponent: () => import('./features/auth/forgot.page').then((m) => m.ForgotPage) },
       { path: 'verify', loadComponent: () => import('./features/auth/verify.page').then((m) => m.VerifyPage) },
+      // Links of the account e-mails (action URL of the templates in the Firebase console).
+      { path: 'action', loadComponent: () => import('./features/auth/action.page').then((m) => m.AuthActionPage) },
       {
         path: 'not-allowed',
         loadComponent: () => import('./features/auth/not-allowed.page').then((m) => m.NotAllowedPage),
       },
     ],
   },
+  // Public help page: how to put the app on the home screen. Short address, for posters and e-mails.
+  { path: 'installer', loadComponent: () => import('./features/install/install.page').then((m) => m.InstallPage) },
   {
     path: 'app',
     canActivate: [authGuard],
@@ -160,6 +164,11 @@ export const routes: Routes = [
             path: 'editions',
             canActivate: [roleGuard('admin')],
             loadComponent: () => import('./features/admin/editions/editions.page').then((m) => m.EditionsPage),
+          },
+          {
+            path: 'errors',
+            canActivate: [roleGuard('admin')],
+            loadComponent: () => import('./features/admin/errors/errors.page').then((m) => m.ErrorsPage),
           },
           {
             path: 'admins',

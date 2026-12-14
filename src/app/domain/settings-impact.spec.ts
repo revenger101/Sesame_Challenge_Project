@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { settingsImpact, slugId, type ImpactContext } from './settings-impact';
 import { edition, evaluation, member, person, team } from './testing/fixtures';
 

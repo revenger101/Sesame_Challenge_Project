@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { expectedStudents, workshopRecipients, workshopVisibleTo } from './audience';
 import type { Audience } from './models';
 import { person } from './testing/fixtures';

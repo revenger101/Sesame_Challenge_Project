@@ -72,6 +72,9 @@ export class SessionService {
 
   /** Resolves as soon as the session state is known (used by route guards). */
   whenResolved(): Promise<SessionStatus> {
+    // The signal first: status$ follows it one step later, and would still say "ready" after a sign-out.
+    const status = this.status();
+    if (status !== 'loading') return Promise.resolve(status);
     return firstValueFrom(this.status$.pipe(filter((s) => s !== 'loading')));
   }
 
@@ -98,6 +101,8 @@ export class SessionService {
     await Promise.allSettled(this.signOutHooks.map((hook) => hook()));
     this.teardown();
     await signOut(this.auth);
+    // Without waiting for the auth listener: the guards of the next page read the status.
+    await this.load(null);
   }
 
   /** Admins can open any edition (past editions are read-only for others). */

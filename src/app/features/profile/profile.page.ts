@@ -1,10 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 import { AUTH } from '../../core/firebase/firebase.providers';
 import { DeviceNotificationsService, type PushState } from '../../core/notifications/device-notifications.service';
 import { SessionService } from '../../core/session/session.service';
+import { InstallService } from '../../core/ui/install.service';
 import { UiService } from '../../core/ui/ui.service';
+import { APP_VERSION } from '../../core/version';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -52,7 +54,16 @@ const PUSH_LABELS: Record<PushState, string> = {
 
         <div class="panel">
           <h3>Notifications</h3>
-          <p class="small">{{ pushLabels[device.pushState()] }}</p>
+          @if (needsInstall()) {
+            <p class="small">Sur iPhone et iPad, installez d’abord l’application pour recevoir les notifications.</p>
+          } @else {
+            <p class="small">{{ pushLabels[device.pushState()] }}</p>
+          }
+          @if (!install.installed()) {
+            <ion-button size="small" fill="outline" routerLink="/installer"
+              ><ion-icon slot="start" name="phone-portrait-outline" />Installer l’application</ion-button
+            >
+          }
           @if (device.pushState() === 'prompt') {
             <ion-button size="small" (click)="device.enablePush()"
               ><ion-icon slot="start" name="notifications-outline" />Activer les notifications</ion-button
@@ -85,6 +96,7 @@ const PUSH_LABELS: Record<PushState, string> = {
             >
           </div>
         </div>
+        <p class="muted small ion-text-center">Version {{ version }}</p>
       </div>
     </ion-content>
   `,
@@ -94,7 +106,14 @@ export class ProfilePage {
   protected readonly device = inject(DeviceNotificationsService);
   private readonly auth = inject(AUTH);
   private readonly ui = inject(UiService);
+  protected readonly install = inject(InstallService);
   protected readonly pushLabels = PUSH_LABELS;
+  protected readonly version = APP_VERSION;
+
+  /** iPhones offer web push to the installed app only. */
+  protected readonly needsInstall = computed(
+    () => this.install.platform === 'ios' && !this.install.installed() && this.device.pushState() === 'unsupported',
+  );
 
   protected offsets(): string {
     const list = this.session.edition()?.reminderOffsetsMinutes ?? [];

@@ -1,5 +1,6 @@
 import type { UnplacedReason } from '../../domain/auto-assignment';
 import type { CompositionIssue } from '../../domain/composition';
+import { isOutdatedApp } from '../../domain/error-report';
 import type { EvaluationIssue, ResultIssue } from '../../domain/grading';
 import type { AlertCode } from '../../domain/kpi';
 import type {
@@ -16,6 +17,7 @@ import type {
 } from '../../domain/models';
 import type { BookingRefusal } from '../../domain/overlap';
 import type { ImportError, ImportField } from '../../domain/roster-import';
+import { unexpectedError } from '../errors/unexpected';
 
 /** French texts of the app: every enum label and every user-facing message. */
 
@@ -294,6 +296,8 @@ const AUTH_ERRORS: Record<string, string> = {
   'auth/weak-password': 'Mot de passe trop faible (8 caractères minimum).',
   'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
   'auth/network-request-failed': 'Pas de connexion réseau.',
+  'auth/expired-action-code': 'Ce lien a expiré. Demandez-en un nouveau.',
+  'auth/invalid-action-code': 'Ce lien n’est plus valable. Demandez-en un nouveau.',
   'auth/requires-recent-login': 'Reconnectez-vous puis recommencez.',
 };
 
@@ -307,6 +311,9 @@ const FIRESTORE_ERRORS: Record<string, string> = {
   'resource-exhausted': 'Quota atteint, réessayez plus tard.',
 };
 
+/** Refusals that the screens normally prevent: shown to the person, and worth a look. */
+const SUSPECT_CODES = new Set(['permission-denied', 'failed-precondition']);
+
 /** Typed application error whose message is already user-facing. */
 export class AppError extends Error {
   constructor(message: string) {
@@ -317,10 +324,12 @@ export class AppError extends Error {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof AppError) return err.message;
+  if (isOutdatedApp(err)) return 'L’application a été mise à jour. Rechargez la page puis recommencez.';
   const code = (err as { code?: string } | null)?.code;
+  if (code && SUSPECT_CODES.has(code)) unexpectedError(err);
   if (code && AUTH_ERRORS[code]) return AUTH_ERRORS[code];
   if (code && FIRESTORE_ERRORS[code]) return FIRESTORE_ERRORS[code];
   if (code?.startsWith('firestore/') && FIRESTORE_ERRORS[code.slice(10)]) return FIRESTORE_ERRORS[code.slice(10)];
-  console.error(err);
+  unexpectedError(err);
   return 'Une erreur inattendue est survenue.';
 }

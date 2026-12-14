@@ -14,7 +14,23 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 
-import { ADMIN, COORD, EID, EVAL, EVAL2, OUTSIDER, S1, S5, SUP, as, seed, setupEnv, testEnv } from './setup';
+import {
+  ADMIN,
+  COORD,
+  EID,
+  EVAL,
+  EVAL2,
+  OUTSIDER,
+  S1,
+  S2,
+  S5,
+  SUP,
+  anonymous,
+  as,
+  seed,
+  setupEnv,
+  testEnv,
+} from './setup';
 
 beforeAll(setupEnv);
 afterAll(() => testEnv().cleanup());
@@ -137,13 +153,13 @@ describe('rule 8: audit is append-only', () => {
 });
 
 describe('notification queue', () => {
-  const item = (by: string, to: string[]) => ({
+  const item = (by: string, to: string[], kind = 'workshop') => ({
     editionId: EID,
     toEmails: to,
     title: 'Atelier modifié',
     body: 'Nouvelle salle',
-    kind: 'workshop',
-    link: null,
+    kind,
+    link: null as string | null,
     createdByEmail: by,
     channels: ['push'],
     createdAt: serverTimestamp(),
@@ -152,10 +168,27 @@ describe('notification queue', () => {
 
   it('edition members queue notifications in their own name', async () => {
     await assertSucceeds(addDoc(collection(as(COORD), 'notificationQueue'), item(COORD, [S1])));
-    await assertSucceeds(addDoc(collection(as(S1), 'notificationQueue'), item(S1, ['expert@tsp.fr'])));
-    await assertFails(addDoc(collection(as(S1), 'notificationQueue'), item(COORD, [S5])));
-    await assertFails(addDoc(collection(as(OUTSIDER), 'notificationQueue'), item(OUTSIDER, [S1])));
-    await assertFails(addDoc(collection(as(S1), 'notificationQueue'), { ...item(S1, [S5]), sentAt: new Date() }));
+    await assertSucceeds(addDoc(collection(as(S1), 'notificationQueue'), item(S1, ['expert@tsp.fr'], 'booking')));
+    await assertFails(addDoc(collection(as(S1), 'notificationQueue'), item(COORD, [S5], 'team')));
+    await assertFails(addDoc(collection(as(OUTSIDER), 'notificationQueue'), item(OUTSIDER, [S1], 'team')));
+    await assertFails(
+      addDoc(collection(as(S1), 'notificationQueue'), { ...item(S1, [S5], 'team'), sentAt: new Date() }),
+    );
+  });
+
+  it('only the staff writes to everybody, and links stay inside the app', async () => {
+    const queue = (who: string) => collection(as(who), 'notificationQueue');
+    for (const kind of ['broadcast', 'workshop', 'evaluation'])
+      await assertFails(addDoc(queue(S1), item(S1, [S5], kind)));
+    await assertSucceeds(addDoc(queue(ADMIN), item(ADMIN, [S1], 'broadcast')));
+    const many = Array.from({ length: 31 }, (_, i) => `p${i}@sesame.com.tn`);
+    await assertFails(addDoc(queue(S1), item(S1, many, 'team')));
+    await assertSucceeds(addDoc(queue(COORD), item(COORD, many, 'broadcast')));
+    await assertSucceeds(addDoc(queue(S1), { ...item(S1, [S5], 'team'), link: '/app/team' }));
+    // Invitation of the people just imported.
+    await assertSucceeds(addDoc(queue(COORD), { ...item(COORD, [S1], 'broadcast'), link: '/auth/register' }));
+    for (const link of ['@evil.example', 'https://evil.example', '/application', '/'])
+      await assertFails(addDoc(queue(COORD), { ...item(COORD, [S1]), link }));
   });
 
   it('recipients read their own notifications only', async () => {
@@ -164,5 +197,50 @@ describe('notification queue', () => {
       getDocs(query(collection(as(S1), 'notificationQueue'), where('toEmails', 'array-contains', S1))),
     );
     await assertFails(getDocs(collection(as(S5), 'notificationQueue')));
+  });
+});
+
+describe('error reports', () => {
+  const report = (by: string, over: Record<string, unknown> = {}) => ({
+    editionId: EID,
+    actorEmail: by,
+    message: 'Boom',
+    stack: 'Error: Boom',
+    code: null,
+    page: '/app/home',
+    version: 'abc1234',
+    platform: 'web',
+    userAgent: 'test',
+    createdAt: serverTimestamp(),
+    ...over,
+  });
+  const send = (who: string, over: Record<string, unknown> = {}) =>
+    addDoc(collection(as(who), 'errorReports'), report(who, over));
+
+  it('people of the edition report in their own name', async () => {
+    await assertSucceeds(send(S1));
+    await assertSucceeds(send(S1, { code: 'permission-denied' }));
+    await assertSucceeds(send(ADMIN));
+    await assertFails(send(S1, { actorEmail: S2 }));
+    await assertFails(send(OUTSIDER));
+    await assertFails(addDoc(collection(anonymous(), 'errorReports'), report(S1)));
+  });
+
+  it('refuses oversized, unknown or backdated content', async () => {
+    await assertFails(send(S1, { message: 'x'.repeat(501) }));
+    await assertFails(send(S1, { stack: 'x'.repeat(4001) }));
+    await assertFails(send(S1, { extra: 'x' }));
+    await assertFails(send(S1, { createdAt: new Date(2020, 0, 1) }));
+    await assertFails(send(S1, { code: 12 }));
+  });
+
+  it('only admins read and delete them', async () => {
+    const ref = await send(S1);
+    await assertFails(getDocs(collection(as(S1), 'errorReports')));
+    await assertFails(getDocs(collection(as(COORD), 'errorReports')));
+    await assertFails(deleteDoc(doc(as(S1), 'errorReports', ref.id)));
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'errorReports')));
+    await assertFails(updateDoc(doc(as(ADMIN), 'errorReports', ref.id), { message: 'x' }));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'errorReports', ref.id)));
   });
 });

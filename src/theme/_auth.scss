@@ -322,3 +322,56 @@
     background: var(--app-border);
   }
 }
+
+/* ── Install help ──────────────────────────────────────────────────── */
+
+.install__devices ion-segment-button {
+  min-width: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+}
+
+.install__intro {
+  margin: 18px 0;
+  line-height: 1.55;
+  color: var(--app-text-muted);
+}
+
+.install__steps {
+  counter-reset: step;
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 14px;
+  }
+
+  li::before {
+    content: counter(step);
+    grid-row: span 2;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--navy-600);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  strong {
+    line-height: 1.35;
+  }
+
+  span {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--app-text-muted);
+  }
+}

@@ -24,6 +24,9 @@ export const refs = {
   device: (db: Firestore, uid: string, token: string): Doc => doc(db, 'users', uid, 'devices', token),
   queue: (db: Firestore): Col => collection(db, 'notificationQueue'),
 
+  errorReports: (db: Firestore): Col => collection(db, 'errorReports'),
+  errorReport: (db: Firestore, id: string): Doc => doc(db, 'errorReports', id),
+
   editions: (db: Firestore): Col => collection(db, 'editions'),
   edition: (db: Firestore, eid: string): Doc => doc(db, 'editions', eid),
   roster: (db: Firestore, eid: string): Col => collection(db, 'editions', eid, 'roster'),

@@ -15,6 +15,7 @@ import {
 import { catchError, of, switchMap } from 'rxjs';
 
 import { EditionsRepository } from '../../core/data/editions.repository';
+import { ErrorReportsRepository } from '../../core/data/error-reports.repository';
 import { ROLE_LABELS } from '../../core/i18n/fr';
 import { InboxService } from '../../core/notifications/inbox.service';
 import { SessionService } from '../../core/session/session.service';
@@ -30,6 +31,8 @@ interface MenuItem {
   url: string;
   roles?: AppRole[];
   badge?: () => number;
+  /** Read after the number by screen readers. */
+  badgeText?: string;
 }
 
 interface MenuSection {
@@ -136,9 +139,11 @@ const MAX_ROLE_TABS = 2;
                       <ion-icon [name]="item.icon" aria-hidden="true" />
                       <span class="nav__label">{{ item.label }}</span>
                       @if (item.badge && item.badge() > 0) {
-                        <span class="nav__badge" [attr.aria-label]="item.badge() + ' non lues'">{{
-                          item.badge()
-                        }}</span>
+                        <span
+                          class="nav__badge"
+                          [attr.aria-label]="item.badge() + ' ' + (item.badgeText ?? 'non lues')"
+                          >{{ item.badge() }}</span
+                        >
                       }
                     </a>
                   </ion-menu-toggle>
@@ -202,6 +207,7 @@ export class ShellPage {
   private readonly inbox = inject(InboxService);
   private readonly editionsRepo = inject(EditionsRepository);
   private readonly ui = inject(UiService);
+  private readonly errorReports = inject(ErrorReportsRepository);
 
   protected readonly editions = toSignal(
     toObservable(this.session.isAdmin).pipe(
@@ -293,6 +299,14 @@ export class ShellPage {
         { label: 'Journal d’audit', icon: 'list-outline', url: '/app/admin/audit' },
         { label: 'Éditions', icon: 'layers-outline', url: '/app/admin/editions', roles: ['admin'] },
         { label: 'Administrateurs', icon: 'shield-checkmark-outline', url: '/app/admin/admins', roles: ['admin'] },
+        {
+          label: 'Erreurs signalées',
+          icon: 'alert-circle-outline',
+          url: '/app/admin/errors',
+          roles: ['admin'],
+          badge: () => this.errorReports.groups()?.length ?? 0,
+          badgeText: 'à examiner',
+        },
       ],
     },
     {

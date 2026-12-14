@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { isDevMode, LOCALE_ID } from '@angular/core';
+import { ErrorHandler, isDevMode, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   provideRouter,
@@ -15,6 +15,7 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
+import { AppErrorHandler } from './app/core/errors/app-error-handler';
 import { provideFirebase } from './app/core/firebase/firebase.providers';
 import { registerIcons } from './app/core/icons';
 import { QuietPreloading } from './app/core/quiet-preloading';
@@ -25,6 +26,9 @@ registerIcons();
 
 bootstrapApplication(AppComponent, {
   providers: [
+    // Uncaught errors, including those outside Angular, reach the admins.
+    provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: AppErrorHandler },
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: LOCALE_ID, useValue: 'fr-FR' },
     provideIonicAngular({

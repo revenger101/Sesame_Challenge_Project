@@ -4,6 +4,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 
 import { AUTH } from '../../core/firebase/firebase.providers';
 import { errorMessage } from '../../core/i18n/fr';
+import { InstallService } from '../../core/ui/install.service';
 import { IONIC } from '../../shared/ionic';
 
 import { AuthLayoutComponent } from './auth-layout.component';
@@ -66,12 +67,18 @@ import { AuthLayoutComponent } from './auth-layout.component';
         <p class="auth__note">
           Utilisez l’adresse transmise par la coordination : vos rôles et votre équipe apparaîtront automatiquement.
         </p>
+        @if (!install.installed()) {
+          <p class="auth__note">
+            <a class="link" routerLink="/installer">Installer l’application sur mon téléphone</a>
+          </p>
+        }
       </app-auth-layout>
     </ion-content>
   `,
 })
 export class LoginPage {
   private readonly auth = inject(AUTH);
+  protected readonly install = inject(InstallService);
 
   protected readonly email = signal('');
   protected readonly password = signal('');

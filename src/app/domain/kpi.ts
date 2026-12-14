@@ -170,7 +170,7 @@ export interface DashboardKpis {
 
 const DAY = 86_400_000;
 
-function sheetComplete(t: Team): boolean {
+export function sheetComplete(t: Pick<Team, 'sheet'>): boolean {
   const s = t.sheet;
   return !!(s?.title?.trim() && s.need?.trim() && s.solution?.trim() && s.moodleUrl?.trim());
 }

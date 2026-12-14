@@ -1,8 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { AgendaService } from '../../core/data/agenda.service';
 import { EditionData, liveWhen } from '../../core/data/edition-data.service';
 import { SessionService } from '../../core/session/session.service';
+import { InstallService } from '../../core/ui/install.service';
 import { checkComposition } from '../../domain/composition';
 import { clock } from '../../shared/clock';
 import { relativeDay } from '../../shared/format';
@@ -69,6 +71,26 @@ const STAFF_LINKS = [
             @if (reg.daysLeft !== null) {
               ({{ reg.daysLeft <= 0 ? 'dernier jour' : 'J-' + reg.daysLeft }})
             }
+          </div>
+        }
+
+        @if (install.suggested()) {
+          <div class="install-card">
+            <ion-icon class="row-icon" name="phone-portrait-outline" aria-hidden="true" />
+            <span>
+              <strong>Installez l’application</strong>
+              <small>Une icône sur votre écran d’accueil, et les notifications du Challenge.</small>
+            </span>
+            <ion-button size="small" (click)="installApp()">Installer</ion-button>
+            <ion-button
+              class="icon-btn"
+              fill="clear"
+              color="medium"
+              (click)="install.hideSuggestion()"
+              title="Ne plus afficher"
+              aria-label="Ne plus afficher cette suggestion"
+              ><ion-icon slot="icon-only" name="close"
+            /></ion-button>
           </div>
         }
 
@@ -208,6 +230,8 @@ const STAFF_LINKS = [
 export class HomePage {
   protected readonly session = inject(SessionService);
   protected readonly agenda = inject(AgendaService);
+  protected readonly install = inject(InstallService);
+  private readonly router = inject(Router);
   private readonly data = inject(EditionData);
   protected readonly kindColors = KIND_COLORS;
   protected readonly staffLinks = STAFF_LINKS;
@@ -225,6 +249,12 @@ export class HomePage {
   private readonly expertBookings = liveWhen(this.isExpert, this.data.expertBookings$, []);
 
   protected readonly next = computed(() => this.agenda.upcoming().slice(0, 5));
+
+  /** One tap where the browser allows it, the written steps elsewhere (iPhone). */
+  protected async installApp(): Promise<void> {
+    if (this.install.canPrompt()) await this.install.prompt();
+    else await this.router.navigateByUrl('/installer');
+  }
 
   /** « demain à 14:00 », « lundi 14 décembre à 09:00 » */
   protected when(date: Date): string {

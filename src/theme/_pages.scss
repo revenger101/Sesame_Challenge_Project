@@ -1322,6 +1322,31 @@ a.hero__next:hover {
   font-weight: 600;
 }
 
+/* Suggestion to install the app (home page): icon, text, action, dismiss. */
+.install-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 6px 12px 16px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+
+  .row-icon,
+  ion-button {
+    margin: 0;
+  }
+
+  small {
+    display: block;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--app-text-muted);
+  }
+}
+
 /* ── Scores (grading) ────────────────────────────────────────────────────── */
 
 .criterion {

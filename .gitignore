@@ -69,6 +69,7 @@ testem.log
 /.emulator-data
 .firebase/
 *service-account*.json
+*.backup
 .env
 .env.*
 

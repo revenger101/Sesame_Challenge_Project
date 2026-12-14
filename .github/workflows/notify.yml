@@ -1,4 +1,4 @@
-# Sends the queued notifications (FCM push, optional e-mail) and the web reminders.
+# Sends the queued notifications and the reminders (FCM push, and e-mail once the SMTP secrets exist).
 # See scripts/notify-job.ts. Firebase stays on the free Spark plan: this job replaces Cloud Functions.
 #
 # Scheduled runs are skipped until the repository variable NOTIFY_ENABLED is "true" (set it once the
@@ -50,6 +50,9 @@ jobs:
       SMTP_USER: ${{ secrets.SMTP_USER }}
       SMTP_PASS: ${{ secrets.SMTP_PASS }}
       SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      # Optional variables: empty = every kind of notification, and the 24 h reminder.
+      EMAIL_KINDS: ${{ vars.EMAIL_KINDS }}
+      EMAIL_REMINDERS: ${{ vars.EMAIL_REMINDERS }}
     steps:
       - uses: actions/checkout@v5
 

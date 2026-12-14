@@ -54,6 +54,7 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run admin -- add <email>`       | Grants backoffice access; also `list` and `remove <email>`        |
 | `npm run seed:beta`                  | Fills a live site with invented data (see Beta demo data)         |
 | `npm run notify`                     | Runs the notification job once (`DRY_RUN=1` logs without sending) |
+| `npm run backup -- save <file>`      | Encrypted backup; also `check` and `restore` (see Backups)        |
 | `npm run icons`                      | Redraws all icons (web, Android) from the SESAME symbol           |
 | `npm run android:brand`              | Installs the icons and splash screen in the Android project       |
 | `npm run deploy:dev` / `deploy:prod` | Build, then deploy Hosting + rules + indexes                      |
@@ -120,8 +121,10 @@ Still to do in the Firebase console, for each project:
 1. **Project settings → Cloud Messaging → Web Push certificates** → _Generate key pair_. Put the
    public key in `vapidKey` in the matching environment file. Until then web push is off; the
    in-app inbox and Android notifications work regardless.
-2. **Authentication → Templates** (optional): check the sender name and the French wording of
-   the verification and password-reset e-mails.
+2. **Authentication → Templates**: open any template (pencil) → **Customize action URL** →
+   `https://<project id>.web.app/auth/action`. The links of the password and verification e-mails then
+   open the app's own page (`features/auth/action.page.ts`) instead of the default Firebase one. The
+   address applies to every template of the project. Deploy the app before changing it.
 
 Then create the first admin with a service account key, kept outside the repository:
 
@@ -160,16 +163,57 @@ cohort of a few hundred students fits well within it.
   the change it announces. Recipients read it in the app.
 - **Push**: `.github/workflows/notify.yml` runs `scripts/notify-job.ts` every 10 minutes during the
   day. It sends the queued notifications through FCM to the recipients' devices, removes dead
-  tokens and marks each notification as sent. It can also e-mail broadcasts, if SMTP secrets are set.
-- **Reminders** (24 h and 1 h before by default, configurable per edition): Android schedules them
-  locally. For the PWA, the same job pushes them, once per activity (`reminderLog`).
+  tokens and marks each notification as sent. Notifications older than a day are not announced, so
+  switching the job on does not send old news.
+- **E-mail**: the same job e-mails every notification, once the SMTP secrets below exist. It only
+  writes to active people of the edition and to admins, whatever the queue contains.
+- **Reminders** (24 h and 1 h before by default, configurable per edition): workshops, meetings,
+  evaluations, and the two deadlines (registration: students without a team or in an incomplete one;
+  project sheet: teams whose sheet is incomplete). Android schedules those of the activities locally;
+  the job pushes the rest, once each (`reminderLog`). The earliest reminder is also e-mailed.
 
 The push key never ships in the app. It lives in the GitHub secret `FIREBASE_SERVICE_ACCOUNT` of
 the `notifications` environment: the key of `notify-job@sesame-challenge-prod`, which can read and
-write data and send messages but cannot deploy. For e-mailed broadcasts, add `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` to the same environment. Keep
+write data and send messages but cannot deploy. For e-mails, add `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` to the same environment. A workshop for
+everyone is about 150 messages: check the daily limit of the mail account. Two optional repository
+variables reduce the volume: `EMAIL_KINDS` (for example `broadcast,workshop`) and `EMAIL_REMINDERS`
+(`first`, `all` or `none`). Keep
 `FIREBASE_VERSION` in `src/firebase-messaging-sw.js` equal to the `firebase` version in
 `package.json`.
+
+## Installing the web app
+
+`/installer` is a public page with the steps for iPhone, Android and computers; its address can go on
+a poster. The home page suggests it until the app is installed or the card is dismissed. iPhones
+deliver push notifications only to the installed app.
+
+## Error reports
+
+Uncaught errors, and unexpected ones shown to the person, are written to `errorReports` and listed in
+**Administration → Erreurs signalées** (admins only, grouped by problem, deleted after 30 days by the
+notification job). Each report holds the message, the page, the device, the version and the person's
+address. Errors before sign-in are not collected. `version` is the commit the site was built from; it
+is also shown at the bottom of the profile page.
+
+## Backups
+
+`.github/workflows/backup.yml` saves the production data every night and keeps each file 90 days.
+The repository is public, and so are the files of its workflows: they are encrypted with
+`BACKUP_PASSWORD`, without which a backup **cannot be opened by anyone**. Keep a copy of it in a
+password manager.
+
+1. Create the secret `BACKUP_PASSWORD` (12 characters or more) with the same value in the
+   `notifications` and `production` environments.
+2. Run **Actions → Backup → Run workflow** once with `backup`.
+3. Set the repository variable `BACKUP_ENABLED` to `true` for the nightly run.
+
+To restore: open the backup run you want, copy the number at the end of its address, then run the
+workflow with `restore` and that number. It waits for the production approval, saves the present state
+first, and puts the saved documents back. What was created since is kept, unless `exact` is ticked.
+Sign-in accounts are not included (passwords cannot be copied), and nobody loses anything with them:
+people are known by their e-mail address. `npm run test:scripts` (also run by CI) saves
+and restores invented data on the emulators.
 
 ## Android
 
@@ -193,6 +237,7 @@ npx cap open android           # build and sign in Android Studio
 | `ci.yml`     | push to `main`, pull requests                                              | typecheck, lint, domain + rules + scripts tests, build          |
 | `deploy.yml` | push to `main` → dev (if `AUTO_DEPLOY_DEV`); manual → dev or prod          | refuses `REPLACE_ME`, builds, deploys Hosting + rules + indexes |
 | `notify.yml` | every 10 min, 07:00–22:50 Tunis (if `NOTIFY_ENABLED`); manual, dry run too | notification job                                                |
+| `backup.yml` | every night (if `BACKUP_ENABLED`); manual backup or restore                | encrypted copy of the production data                           |
 
 Repository variables (Settings → Secrets and variables → Actions → Variables) switch the
 automation on; without them the automatic deploy and the scheduled job are skipped:
@@ -201,6 +246,7 @@ automation on; without them the automatic deploy and the scheduled job are skipp
 | ----------------- | --------------------------------------- | ----------------------------------------- |
 | `AUTO_DEPLOY_DEV` | `true`                                  | every push to `main` deploys to dev       |
 | `NOTIFY_ENABLED`  | `true`                                  | the notification job runs on its schedule |
+| `BACKUP_ENABLED`  | `true`                                  | the nightly backup runs                   |
 | `APP_URL`         | `https://sesame-challenge-prod.web.app` | absolute links in web push notifications  |
 
 Each GitHub environment holds its own `FIREBASE_SERVICE_ACCOUNT` secret, and only `main` can use
