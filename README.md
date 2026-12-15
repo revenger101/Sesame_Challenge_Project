@@ -257,8 +257,8 @@ Play). The run number is the Android version code, so each package can replace t
 With **publish** ticked (the default), the APK also becomes the newest
 [GitHub release](../../releases), which the _Télécharger pour Android_ button of `/installer` always
 downloads. Untick it to build a version for testing only. Installed apps do not update themselves:
-announce each new version so that people download it again (it installs over the old one and keeps
-their session).
+when opened (at most every 6 hours), the app asks GitHub for the newest release and, if its version
+code is higher, offers to download it. It installs over the old one and keeps the session.
 
 ### On your computer
 
