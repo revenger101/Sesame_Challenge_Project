@@ -7,6 +7,7 @@ import { onUnexpectedError } from './unexpected';
 
 const RELOADED_KEY = 'challenge.reloadedAt';
 const RELOAD_PAUSE_MS = 60_000;
+const LEAVING_GRACE_MS = 1_000;
 
 /**
  * Last stop of every error nobody caught (templates, promises, events). Angular
@@ -21,9 +22,18 @@ export class AppErrorHandler implements ErrorHandler {
   }
 
   handleError(err: unknown): void {
+    if (isOutdatedApp(err)) {
+      // Safari also fails the screens still loading when the person opens
+      // another address. The page is gone a moment later, so wait before
+      // concluding that this version is outdated.
+      setTimeout(() => {
+        console.error(err);
+        this.reloadOnce();
+      }, LEAVING_GRACE_MS);
+      return;
+    }
     console.error(err);
-    if (isOutdatedApp(err)) this.reloadOnce();
-    else this.report(err);
+    this.report(err);
   }
 
   private report(err: unknown): void {

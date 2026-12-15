@@ -95,8 +95,14 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
   await page.goto('/auth/login');
   await page.locator('ion-input[name=email] input').fill(email);
   await page.locator('ion-input[name=password] input').fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
-  await page.waitForURL(/\/app\//, { timeout: 30_000 });
+  // Safari can drop a click made the instant the button becomes enabled: click
+  // again until the app opens (a second click during sign-in does nothing).
+  const submit = page.locator('ion-button[type=submit]', { hasText: 'Se connecter' });
+  await expect(submit).not.toHaveClass(/button-disabled/);
+  await expect(async () => {
+    if (!/\/app\//.test(page.url())) await submit.click({ timeout: 5_000 });
+    await page.waitForURL(/\/app\//, { timeout: 10_000, waitUntil: 'commit' });
+  }).toPass({ timeout: 40_000 });
   await settle(page);
 }
 
