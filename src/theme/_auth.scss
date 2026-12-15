@@ -83,6 +83,11 @@
   color: var(--app-text-muted);
 }
 
+.auth__version {
+  display: block;
+  margin-top: 4px;
+}
+
 @media (min-width: 900px) {
   .auth {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);

@@ -1,6 +1,6 @@
 import type { UnplacedReason } from '../../domain/auto-assignment';
 import type { CompositionIssue } from '../../domain/composition';
-import { isOutdatedApp } from '../../domain/error-report';
+import { errorReference, isOutdatedApp } from '../../domain/error-report';
 import type { EvaluationIssue, ResultIssue } from '../../domain/grading';
 import type { AlertCode } from '../../domain/kpi';
 import type {
@@ -341,5 +341,8 @@ export function errorMessage(err: unknown): string {
   if (code && FIRESTORE_ERRORS[code]) return FIRESTORE_ERRORS[code];
   if (code?.startsWith('firestore/') && FIRESTORE_ERRORS[code.slice(10)]) return FIRESTORE_ERRORS[code.slice(10)];
   unexpectedError(err);
-  return 'Une erreur inattendue est survenue.';
+  const reference = errorReference(err);
+  return reference
+    ? `Une erreur inattendue est survenue (code : ${reference}).`
+    : 'Une erreur inattendue est survenue.';
 }

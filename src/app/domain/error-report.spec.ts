@@ -1,8 +1,10 @@
 import {
   describeError,
   ERROR_LIMITS,
+  errorReference,
   errorSignature,
   groupReports,
+  isMissingGoogleServices,
   isOutdatedApp,
   isWorthReporting,
   type ErrorReport,
@@ -79,5 +81,45 @@ describe('groupReports', () => {
     expect(groups[0].people).toBe(2);
     expect(groups[0].latest.id).toBe('3');
     expect(groups[0].pages).toEqual(['/app/home', '/app/team']);
+  });
+});
+
+describe('errorReference', () => {
+  it('prefers the error code', () => {
+    expect(errorReference({ code: 'auth/internal-error', message: 'Firebase: Error (auth/internal-error).' })).toBe(
+      'auth/internal-error',
+    );
+  });
+
+  it('falls back on a shortened message', () => {
+    expect(errorReference(new TypeError('x is not a function'))).toBe('x is not a function');
+    const long = errorReference(new Error('a'.repeat(300)));
+    expect(long).toHaveLength(100);
+    expect(long?.endsWith('…')).toBe(true);
+  });
+
+  it('gives nothing when there is nothing to show', () => {
+    expect(errorReference({})).toBeNull();
+    expect(errorReference(undefined)).toBeNull();
+  });
+});
+
+describe('isMissingGoogleServices', () => {
+  it('recognises a phone without Google services', () => {
+    expect(
+      isMissingGoogleServices(
+        new Error(
+          'getCredentialAsync no provider dependencies found - please ensure the desired provider dependencies are added',
+        ),
+      ),
+    ).toBe(true);
+    expect(isMissingGoogleServices({ code: 'SERVICE_MISSING', message: '' })).toBe(true);
+  });
+
+  it('leaves other errors alone', () => {
+    expect(isMissingGoogleServices({ code: 'CREDENTIAL_NOT_AVAILABLE', message: 'No credentials available' })).toBe(
+      false,
+    );
+    expect(isMissingGoogleServices({ code: 'auth/invalid-credential', message: '' })).toBe(false);
   });
 });

@@ -9,6 +9,9 @@ import {
   type UserCredential,
 } from 'firebase/auth';
 
+import { AppError } from '../../core/i18n/fr';
+import { isMissingGoogleServices } from '../../domain/error-report';
+
 /** The person closed the Google window, or clicked twice: nothing to report. */
 const GIVEN_UP = new Set([
   'auth/popup-closed-by-user',
@@ -41,7 +44,12 @@ export function signInWithGoogle(auth: Auth, loginHint?: string | null): Promise
  */
 async function signInWithPhoneAccount(auth: Auth): Promise<UserCredential> {
   const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
-  const { credential } = await FirebaseAuthentication.signInWithGoogle();
+  const { credential } = await FirebaseAuthentication.signInWithGoogle().catch((err: unknown) => {
+    if (!isMissingGoogleServices(err)) throw err;
+    throw new AppError(
+      'La connexion avec Google n’est pas disponible sur ce téléphone : il n’a pas les services Google (Huawei, HarmonyOS…). Utilisez un mot de passe.',
+    );
+  });
   return signInWithCredential(auth, GoogleAuthProvider.credential(credential?.idToken));
 }
 

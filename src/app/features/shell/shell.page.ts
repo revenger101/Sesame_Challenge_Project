@@ -22,6 +22,7 @@ import { ErrorReportsRepository } from '../../core/data/error-reports.repository
 import { ROLE_LABELS } from '../../core/i18n/fr';
 import { InboxService } from '../../core/notifications/inbox.service';
 import { SessionService } from '../../core/session/session.service';
+import { AppVersionService } from '../../core/ui/app-version.service';
 import { UiService } from '../../core/ui/ui.service';
 import type { AppRole, Edition } from '../../domain/models';
 import { LabelPipe } from '../../shared/pipes';
@@ -171,7 +172,12 @@ const MAX_ROLE_TABS = 2;
                 <ion-icon name="log-out-outline" aria-hidden="true" />
               </button>
             </div>
-            <p class="side__foot">Université SESAME · Projet PDS</p>
+            <p class="side__foot">
+              Université SESAME · Projet PDS
+              @if (version.label(); as label) {
+                <br />{{ label }}
+              }
+            </p>
           </nav>
         </ion-content>
       </ion-menu>
@@ -207,6 +213,7 @@ const MAX_ROLE_TABS = 2;
 })
 export class ShellPage {
   protected readonly session = inject(SessionService);
+  protected readonly version = inject(AppVersionService);
   private readonly inbox = inject(InboxService);
   private readonly editionsRepo = inject(EditionsRepository);
   private readonly ui = inject(UiService);

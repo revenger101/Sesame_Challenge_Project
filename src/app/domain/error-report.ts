@@ -57,6 +57,32 @@ export function describeError(err: unknown): ErrorDetails {
   };
 }
 
+const REFERENCE_MAX = 100;
+
+/**
+ * Short technical reference shown with "Une erreur inattendue", so that a screenshot is
+ * enough to find the cause: the error code, else the start of its message.
+ */
+export function errorReference(err: unknown): string | null {
+  const { code, message } = describeError(err);
+  if (code) return code;
+  const text = message.replace(/\s+/g, ' ').trim();
+  if (!text || text === '{}' || text === 'undefined' || text === 'null') return null;
+  return text.length > REFERENCE_MAX ? `${text.slice(0, REFERENCE_MAX - 1)}…` : text;
+}
+
+/**
+ * Android without Google's services (Huawei and HarmonyOS phones, some others): the
+ * phone has no Google account screen to show. Recognised by the wording of the error.
+ */
+const NO_GOOGLE_SERVICES =
+  /provider dependencies|ProviderConfiguration|CredentialUnsupported|play services|SERVICE_(MISSING|INVALID|DISABLED)|API_UNAVAILABLE/i;
+
+export function isMissingGoogleServices(err: unknown): boolean {
+  const { code, message } = describeError(err);
+  return NO_GOOGLE_SERVICES.test(`${code ?? ''} ${message}`);
+}
+
 /** A file of the previous version is gone from the server: the page must be reloaded. */
 export function isOutdatedApp(err: unknown): boolean {
   return CHUNK.test(describeError(err).message);
