@@ -306,6 +306,9 @@ const AUTH_ERRORS: Record<string, string> = {
   'auth/account-exists-with-different-credential':
     'Un compte avec mot de passe existe déjà pour cette adresse. Connectez-vous avec ce mot de passe, ou réinitialisez-le.',
   'auth/requires-recent-login': 'Reconnectez-vous puis recommencez.',
+  // Android: no Google account on the phone, or none that Google accepts here.
+  CREDENTIAL_NOT_AVAILABLE:
+    'Aucun compte Google disponible sur ce téléphone. Ajoutez-en un dans les réglages, ou utilisez un mot de passe.',
 };
 
 const FIRESTORE_ERRORS: Record<string, string> = {

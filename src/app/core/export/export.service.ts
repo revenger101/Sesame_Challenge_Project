@@ -89,7 +89,12 @@ export class ExportService {
       ]);
       const data = await blobToBase64(blob);
       const written = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
-      await Share.share({ title: filename, url: written.uri, dialogTitle: 'Enregistrer ou partager' });
+      try {
+        await Share.share({ title: filename, url: written.uri, dialogTitle: 'Enregistrer ou partager' });
+      } catch (err) {
+        // Closing the share sheet is a choice, not an error.
+        if (!/cancell?ed/i.test((err as Error)?.message ?? '')) throw err;
+      }
       return;
     }
     const url = URL.createObjectURL(blob);

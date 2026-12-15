@@ -79,6 +79,14 @@ const PUSH_LABELS: Record<PushState, string> = {
               </ion-toggle>
             </ion-item>
             <p class="muted small">Délais de rappel fixés par la coordination : {{ offsets() }}.</p>
+            @if (device.pushState() === 'granted' && device.remindersEnabled() && !device.exactReminders()) {
+              <p class="muted small">
+                Android peut retarder un rappel d’une heure au plus, pour économiser la batterie.
+              </p>
+              <ion-button size="small" fill="outline" (click)="device.askExactReminders()"
+                ><ion-icon slot="start" name="time-outline" />Recevoir à l’heure exacte</ion-button
+              >
+            }
           } @else {
             <p class="muted small">Sur le web, les rappels arrivent par notification push et par e-mail.</p>
           }

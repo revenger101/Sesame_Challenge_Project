@@ -70,6 +70,8 @@ testem.log
 .firebase/
 *service-account*.json
 *.backup
+*.jks
+*.keystore
 .env
 .env.*
 

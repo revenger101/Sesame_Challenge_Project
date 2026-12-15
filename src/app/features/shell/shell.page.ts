@@ -1,6 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { App } from '@capacitor/app';
 import {
   IonContent,
   IonIcon,
@@ -11,6 +12,8 @@ import {
   IonSelect,
   IonSelectOption,
   IonSplitPane,
+  NavController,
+  Platform,
 } from '@ionic/angular';
 import { catchError, of, switchMap } from 'rxjs';
 
@@ -208,6 +211,9 @@ export class ShellPage {
   private readonly editionsRepo = inject(EditionsRepository);
   private readonly ui = inject(UiService);
   private readonly errorReports = inject(ErrorReportsRepository);
+  private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+  private readonly outlet = viewChild.required(IonRouterOutlet);
 
   protected readonly editions = toSignal(
     toObservable(this.session.isAdmin).pipe(
@@ -217,6 +223,18 @@ export class ShellPage {
     ),
     { initialValue: [] as Edition[] },
   );
+
+  constructor() {
+    // Back button of Android: previous page, then home, then out of the app.
+    // Open dialogs and menus come first (Ionic, higher priorities).
+    const back = inject(Platform).backButton.subscribeWithPriority(10, (next) => {
+      if (!this.router.url.startsWith('/app')) next();
+      else if (this.outlet().canGoBack()) void this.outlet().pop();
+      else if (this.router.url !== this.home.url) void this.nav.navigateRoot(this.home.url);
+      else void App.minimizeApp();
+    });
+    inject(DestroyRef).onDestroy(() => back.unsubscribe());
+  }
 
   private readonly home: MenuItem = { label: 'Accueil', icon: 'home-outline', url: '/app/home' };
   private readonly calendar: MenuItem = {

@@ -32,7 +32,8 @@
     "android:brand": "node scripts/brand-android.mjs",
     "cap:sync": "ng build && npx cap sync android",
     "deploy:dev": "ng build --configuration dev && firebase deploy --project dev --only hosting,firestore",
-    "deploy:prod": "ng build && firebase deploy --project prod --only hosting,firestore"
+    "deploy:prod": "ng build && firebase deploy --project prod --only hosting,firestore",
+    "android:key": "node scripts/android-key.mjs"
   },
   "dependencies": {
     "@angular/common": "22.3.2",
@@ -42,6 +43,7 @@
     "@angular/platform-browser": "22.3.2",
     "@angular/router": "22.3.2",
     "@angular/service-worker": "22.3.2",
+    "@capacitor-firebase/authentication": "^9.0.0",
     "@capacitor/android": "^9.1.1",
     "@capacitor/app": "9.0.2",
     "@capacitor/core": "9.1.1",

@@ -134,11 +134,26 @@ describe('roster (rule 1: sign-up allowlist)', () => {
 });
 
 describe('users', () => {
+  it('nobody receives the notifications of someone else', async () => {
+    const mine = (email: string, verified = true) => doc(as(email, verified), 'users', uidOf(email), 'devices', 'tok');
+    const device = { token: 'tok', platform: 'android', email: S1 };
+    // My own device, with the address of another person.
+    await assertFails(setDoc(mine(S3), device));
+    // An account opened with the address of another person, never confirmed.
+    await assertFails(setDoc(mine(S1, false), device));
+    await assertFails(setDoc(mine(S1), { ...device, token: 'another' }));
+    await assertSucceeds(setDoc(mine(S1), device));
+    await assertFails(updateDoc(mine(S1), { email: S3 }));
+    await assertSucceeds(deleteDoc(mine(S1)));
+  });
+
   it('a user writes only their own profile and devices', async () => {
     await assertSucceeds(setDoc(doc(as(S1), 'users', uidOf(S1)), { email: S1, displayName: 'S1' }));
     await assertFails(setDoc(doc(as(S1), 'users', uidOf(S3)), { email: S3 }));
     await assertFails(setDoc(doc(as(S1), 'users', uidOf(S1)), { email: S3 }));
-    await assertSucceeds(setDoc(doc(as(S1), 'users', uidOf(S1), 'devices', 'tok'), { platform: 'web' }));
+    const device = { token: 'tok', platform: 'web', email: S1 };
+    await assertSucceeds(setDoc(doc(as(S1), 'users', uidOf(S1), 'devices', 'tok'), device));
+    await assertFails(setDoc(doc(as(S3), 'users', uidOf(S1), 'devices', 'tok'), device));
     await assertFails(getDoc(doc(as(S3), 'users', uidOf(S1), 'devices', 'tok')));
   });
 });

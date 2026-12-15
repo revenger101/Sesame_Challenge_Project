@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Challenge SESAME</string>
+    <string name="title_activity_main">Challenge SESAME</string>
+    <string name="package_name">tn.sesame.challenge</string>
+    <string name="custom_url_scheme">tn.sesame.challenge</string>
+</resources>

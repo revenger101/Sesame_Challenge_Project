@@ -1,7 +1,8 @@
 import { Location } from '@angular/common';
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { App } from '@capacitor/app';
+import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular';
 
 import { DeviceNotificationsService } from './core/notifications/device-notifications.service';
 import { SessionService } from './core/session/session.service';
@@ -21,6 +22,7 @@ export class AppComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly outlet = viewChild.required(IonRouterOutlet);
 
   constructor() {
     hideSplashWhenReady();
@@ -29,6 +31,12 @@ export class AppComponent {
 
     // Starts push registration and local reminders once a session is ready.
     inject(DeviceNotificationsService).start();
+
+    // Back button of Android on the sign-in pages (signed in: shell.page.ts).
+    inject(Platform).backButton.subscribeWithPriority(5, () => {
+      if (this.outlet().canGoBack()) void this.outlet().pop();
+      else void App.minimizeApp();
+    });
 
     // Follows session changes that happen while the app is open: sign-out,
     // e-mail verified, removal from the roster, role or edition change.

@@ -119,11 +119,8 @@ async function devicesOf(emails: readonly string[], platform?: 'web'): Promise<D
   return [...out.values()];
 }
 
-const DEAD_TOKEN = new Set([
-  'messaging/registration-token-not-registered',
-  'messaging/invalid-registration-token',
-  'messaging/invalid-argument',
-]);
+// Not "invalid-argument": a message that FCM finds malformed would remove every device.
+const DEAD_TOKEN = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
 
 async function push(
   devices: readonly Device[],

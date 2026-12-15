@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "600007810178",
+    "project_id": "sesame-challenge-prod",
+    "storage_bucket": "sesame-challenge-prod.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:600007810178:android:79d1779ad43370e944a89b",
+        "android_client_info": {
+          "package_name": "tn.sesame.challenge"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "600007810178-hq9ge49fqen373h9v06l7npbbvmp44e6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "tn.sesame.challenge",
+            "certificate_hash": "6a4fab84bcb47c1fb8734352982237556cc8c81a"
+          }
+        },
+        {
+          "client_id": "600007810178-fibicb4htg2uk0s82m2f4nmu9t7mg7ii.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1zzumyxgtLRJJ0mrUmUWkdI829fnSIvk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "600007810178-fibicb4htg2uk0s82m2f4nmu9t7mg7ii.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

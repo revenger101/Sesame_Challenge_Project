@@ -25,6 +25,22 @@ export class UiService {
     await t.present();
   }
 
+  /** A notification received while the app is open, with a button to see it. */
+  async notice(message: string, open: () => void): Promise<void> {
+    const t = await this.toasts.create({
+      message,
+      color: 'primary',
+      duration: 8000,
+      position: 'bottom',
+      positionAnchor: this.bottomBar(),
+      buttons: [
+        { text: 'Voir', handler: open },
+        { icon: 'close', role: 'cancel' },
+      ],
+    });
+    await t.present();
+  }
+
   /** Toasts sit above the page's action bar or, on phones, the tab bar: never on them. */
   private bottomBar(): HTMLElement | undefined {
     const footers = this.document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden) > ion-footer');

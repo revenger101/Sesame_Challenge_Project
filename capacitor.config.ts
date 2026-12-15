@@ -11,8 +11,16 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   plugins: {
+    // The app has no dark theme: dark icons on light bars, whatever the phone's setting.
+    SystemBars: { style: 'LIGHT' },
     PushNotifications: {
-      presentationOptions: ['badge', 'sound', 'alert'],
+      // While the app is open, it shows the message itself (device-notifications.service.ts).
+      presentationOptions: [],
+    },
+    FirebaseAuthentication: {
+      // The plugin only asks Android for the Google account; the session stays in the web SDK.
+      skipNativeAuth: true,
+      providers: ['google.com'],
     },
     LocalNotifications: {
       // White silhouette in android/app/src/main/res/drawable (`npm run android:brand`).

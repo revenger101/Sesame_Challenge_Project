@@ -54,6 +54,12 @@ export class AgendaService {
   private readonly supervised = this.onlyFor<Team>(this.isSupervisor, this.data.supervisedTeams$);
 
   readonly loading = computed(() => this.workshops() === undefined);
+  /** Every source has answered: nothing is missing from `items`. */
+  readonly complete = computed(() =>
+    [this.workshops, this.teamBookings, this.expertBookings, this.evaluations, this.supervised].every(
+      (source) => source() !== undefined,
+    ),
+  );
 
   readonly items = computed<AgendaItem[]>(() => {
     const me = this.session.me();
