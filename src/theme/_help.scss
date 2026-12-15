@@ -1,0 +1,428 @@
+/*
+ * « Aide »: the user guides. Navy band with the brand, then a reading column
+ * that overlaps it: role tabs, the guide's table of contents and one card per
+ * topic. Printing keeps only the selected guide (the PDF of the browser).
+ */
+
+.help {
+  min-height: 100%;
+  background: var(--app-bg);
+}
+
+.help__band {
+  position: relative;
+  overflow: hidden;
+  padding: calc(24px + var(--ion-safe-area-top, 0px)) 20px 64px;
+  color: #ffffff;
+  background:
+    radial-gradient(460px 280px at 100% 0%, rgba(57, 193, 187, 0.28), transparent 65%),
+    linear-gradient(160deg, var(--navy-800), var(--navy-600));
+}
+
+.help__band-inner,
+.help__body {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.help__brand img {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+
+.help__eyebrow {
+  margin: 22px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--teal-200);
+}
+
+.help__h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.help__lead {
+  margin: 6px 0 0;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.help__body {
+  position: relative;
+  margin-top: -40px;
+  padding: 0 16px calc(24px + var(--ion-safe-area-bottom, 0px));
+}
+
+/* ── Guide tabs, on the band ──────────────────────────────────────── */
+
+.help__tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 20px -20px 0;
+  padding: 2px 20px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.help__tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+
+  ion-icon {
+    font-size: 1.05rem;
+    color: var(--teal-200);
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}
+
+.help__tab--on {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: var(--navy-700);
+  font-weight: 600;
+
+  ion-icon {
+    color: var(--navy-600);
+  }
+
+  &:hover {
+    background: #ffffff;
+  }
+}
+
+/* ── Guide ─────────────────────────────────────────────────────────── */
+
+.help__guide {
+  padding: 22px 18px 8px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.help__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.help__h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--navy-700);
+}
+
+.help__summary {
+  margin: 6px 0 0;
+  max-width: 56ch;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+
+.help__print {
+  margin: 0;
+}
+
+.help__toc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px 16px;
+  margin: 18px 0 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--app-surface-sunken);
+
+  a {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 0.88rem;
+    color: var(--navy-600);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+}
+
+.help__toc-n {
+  flex: 0 0 auto;
+  min-width: 1.2em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-muted);
+}
+
+.help__topic {
+  scroll-margin-top: 16px;
+  padding: 20px 0 14px;
+  border-top: 1px solid var(--app-border);
+
+  &:first-of-type {
+    margin-top: 14px;
+  }
+
+  p,
+  li {
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: var(--app-text);
+  }
+
+  > p {
+    margin: 0 0 10px;
+  }
+}
+
+.help__h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  color: var(--navy-700);
+}
+
+.help__topic-n {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--navy-50);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--navy-600);
+}
+
+/* Numbered steps: navy discs, aligned with the text. */
+.help__steps {
+  counter-reset: step;
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+
+  li {
+    counter-increment: step;
+    position: relative;
+    margin: 0 0 8px;
+    padding-left: 36px;
+    min-height: 24px;
+
+    &::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--navy-600);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+  }
+}
+
+.help__points {
+  margin: 0 0 10px;
+  padding-left: 22px;
+
+  li {
+    margin: 0 0 6px;
+  }
+
+  li::marker {
+    color: var(--teal-600);
+  }
+}
+
+.help__note {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--teal-500);
+  background: var(--teal-50);
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin-top: 3px;
+    font-size: 1.1rem;
+    color: var(--teal-700);
+  }
+
+  span {
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+}
+
+.help__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 16px;
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--app-text-muted);
+  }
+
+  a {
+    margin-left: 4px;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+@media (min-width: 768px) {
+  .help__band {
+    padding-bottom: 72px;
+  }
+
+  .help__h1 {
+    font-size: 2.4rem;
+  }
+
+  .help__body {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .help__tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: 22px 0 0;
+    padding: 0;
+  }
+
+  .help__guide {
+    padding: 30px 36px 12px;
+  }
+}
+
+/* ── Print: the selected guide only, on white ───────────────────────── */
+
+@media print {
+  html,
+  body,
+  ion-app,
+  .ion-page,
+  ion-content.help-content {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    contain: none !important;
+  }
+
+  ion-content.help-content {
+    --overflow: visible;
+    --background: #ffffff;
+  }
+
+  ion-content.help-content::part(scroll) {
+    position: static;
+    overflow: visible;
+  }
+
+  .help {
+    background: #ffffff;
+  }
+
+  .help__band {
+    padding: 0 0 12px;
+    color: var(--navy-700);
+    background: none;
+    border-bottom: 2px solid var(--navy-600);
+  }
+
+  .help__brand,
+  .help__lead,
+  .help__tabs,
+  .help__print,
+  .help__foot {
+    display: none !important;
+  }
+
+  .help__eyebrow {
+    margin-top: 0;
+    color: var(--navy-500);
+  }
+
+  .help__h1 {
+    color: var(--navy-700);
+    font-size: 1.2rem;
+  }
+
+  .help__body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .help__guide {
+    padding: 16px 0 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .help__topic {
+    break-inside: avoid;
+  }
+
+  .help__steps li::before,
+  .help__topic-n {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

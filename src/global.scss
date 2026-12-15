@@ -543,6 +543,7 @@ table.data tr.clickable:hover td {
 @include meta.load-css('theme/fields');
 @include meta.load-css('theme/shell');
 @include meta.load-css('theme/auth');
+@include meta.load-css('theme/help');
 @include meta.load-css('theme/components');
 @include meta.load-css('theme/viz');
 @include meta.load-css('theme/pages');

@@ -23,6 +23,7 @@
     "test:unit": "ng test --no-watch",
     "e2e": "ng build --configuration e2e && npm run e2e:run",
     "e2e:run": "firebase emulators:exec --only auth,firestore --project demo-challenge \"playwright test --config e2e/playwright.config.ts\"",
+    "guides": "ng build --configuration e2e && firebase emulators:exec --only auth,firestore --project demo-challenge \"playwright test --config e2e/guides/playwright.config.ts\"",
     "emulators": "firebase emulators:start --project demo-challenge --import=./.emulator-data --export-on-exit",
     "seed": "node scripts/run-ts.mjs scripts/seed-emulator.ts",
     "seed:beta": "node scripts/run-ts.mjs scripts/seed-beta.ts",

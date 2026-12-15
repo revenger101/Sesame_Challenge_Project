@@ -18,6 +18,18 @@ test.describe('Without an account', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Installer l’application' })).toBeVisible();
   });
 
+  test('the help is public, with one guide per audience @mobile', async ({ page }) => {
+    await page.goto('/auth/login');
+    await page.getByRole('link', { name: 'Aide' }).click();
+    await expect(page).toHaveURL(/\/aide$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Premiers pas' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Étudiants' }).click();
+    await expect(page).toHaveURL(/\/aide\?guide=etudiant$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Guide de l’étudiant' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: /Réserver un rendez-vous/ })).toBeAttached();
+  });
+
   test('the app sends a signed-out visitor to the sign-in page', async ({ page }) => {
     await page.goto('/app/admin/people');
     await expect(page).toHaveURL(/\/auth\/login/);
@@ -40,6 +52,10 @@ test('a student signs in, sees the team and signs out @mobile @signed-in', async
 
   await open(page, 'team');
   await expect(current(page).getByText('AgriSense').first()).toBeVisible();
+
+  // The help opens on the guide of the person's role.
+  await page.goto('/aide');
+  await expect(page.getByRole('heading', { level: 2, name: 'Guide de l’étudiant' })).toBeVisible();
 
   await open(page, 'profile');
   await current(page).getByRole('button', { name: 'Se déconnecter' }).click();

@@ -84,3 +84,6 @@ Thumbs.db
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# PDF user guides (npm run guides)
+/guides-pdf

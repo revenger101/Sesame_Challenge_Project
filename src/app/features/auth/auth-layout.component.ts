@@ -39,6 +39,7 @@ import { AppVersionService } from '../../core/ui/app-version.service';
       </div>
       <p class="auth__legal">
         Réservé aux étudiants et intervenants inscrits au Challenge.
+        <a routerLink="/aide">Aide</a> ·
         <a routerLink="/confidentialite">Confidentialité</a>
         @if (version.label(); as label) {
           <span class="auth__version">{{ label }}</span>

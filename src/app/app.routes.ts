@@ -36,6 +36,8 @@ export const routes: Routes = [
     path: 'confidentialite',
     loadComponent: () => import('./features/legal/privacy.page').then((m) => m.PrivacyPage),
   },
+  // Public: the user guides. Also reachable before signing in, to help with creating an account.
+  { path: 'aide', loadComponent: () => import('./features/help/help.page').then((m) => m.HelpPage) },
   {
     path: 'app',
     canActivate: [authGuard],

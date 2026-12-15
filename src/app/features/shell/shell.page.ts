@@ -337,7 +337,10 @@ export class ShellPage {
     },
     {
       title: 'Compte',
-      items: [{ label: 'Profil et notifications', icon: 'person-circle-outline', url: '/app/profile' }],
+      items: [
+        { label: 'Profil et notifications', icon: 'person-circle-outline', url: '/app/profile' },
+        { label: 'Aide', icon: 'help-circle-outline', url: '/aide' },
+      ],
     },
   ];
 

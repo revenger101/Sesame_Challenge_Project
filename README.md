@@ -51,6 +51,7 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run test:rules`                 | Security rules tests (starts the Firestore emulator)              |
 | `npm run test:scripts`               | Smoke test: seed, admin CLI and notification job on the emulators |
 | `npm run e2e`                        | Browser tests: the real app on the emulators (see below)          |
+| `npm run guides`                     | PDF user guides with screenshots, into `guides-pdf/` (see below)  |
 | `npm run build`                      | Production build into `www/`, with the service worker             |
 | `npm run admin -- add <email>`       | Grants backoffice access; also `list` and `remove <email>`        |
 | `npm run seed:beta`                  | Fills a live site with invented data (see Beta demo data)         |
@@ -75,6 +76,21 @@ already (`npm run e2e:run` skips the build). On Windows, WebKit cannot reach the
 once signed in, so the signed-in iPhone tests (`@signed-in`) run in CI only. In CI, a failed
 run keeps screenshots and traces as the `browser-tests` artifact for 7 days.
 First time on a computer: `npx playwright install chromium webkit`.
+
+### User guides
+
+The guides live in `src/app/features/help/guides.ts`: one per audience (first steps,
+students, supervisors, evaluators, TSP experts, coordination, frequent questions). The app
+shows them at `/aide` (menu « Aide », and a link under the sign-in screens); `/aide?guide=etudiant`
+opens a given one. **Change the text whenever a screen changes**: it quotes buttons and menus
+exactly.
+
+`npm run guides` turns the same text into PDFs with screenshots: it builds the emulator version
+of the app, seeds the sample edition (registration phase, then challenge week), signs in as each
+demo account, captures the screens (`e2e/guides/`) and writes one PDF per guide into
+`guides-pdf/` (ignored by Git). Run it again after a change of screen or text, then send the
+new PDFs. Screens whose production version differs (push notifications, Android download) are
+left out of the PDFs.
 
 ## How the code is organised
 
