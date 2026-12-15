@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 
@@ -70,7 +71,7 @@ const GUIDES: Record<InstallPlatform, Guide> = {
 const APK_STEPS: Guide['steps'] = [
   {
     title: 'Confirmez le téléchargement',
-    text: 'Chrome peut prévenir que ce type de fichier est risqué : touchez « Télécharger quand même ».',
+    text: 'Chrome peut prévenir que ce type de fichier est risqué : touchez « Télécharger quand même ».',
   },
   {
     title: 'Ouvrez le fichier challenge-sesame.apk',
@@ -78,14 +79,14 @@ const APK_STEPS: Guide['steps'] = [
   },
   {
     title: 'Autorisez l’installation',
-    text: 'La première fois, Android demande d’autoriser Chrome à installer des applications. Puis « Installer ».',
+    text: 'La première fois, Android demande d’autoriser Chrome à installer des applications. Puis « Installer ».',
   },
 ];
 
 /** How to put the app on the home screen. Public: the link can be printed or e-mailed. */
 @Component({
   selector: 'app-install',
-  imports: [AuthLayoutComponent, ...IONIC],
+  imports: [AuthLayoutComponent, NgTemplateOutlet, ...IONIC],
   template: `
     <ion-content>
       <app-auth-layout>
@@ -94,12 +95,15 @@ const APK_STEPS: Guide['steps'] = [
 
         @if (install.installed()) {
           <p class="auth__sub" role="status">L’application est déjà installée sur cet appareil.</p>
+          @if (showApk()) {
+            <ng-container [ngTemplateOutlet]="apk" />
+          }
         } @else {
           <p class="auth__sub">
             Challenge s’ajoute à votre écran d’accueil, sans passer par un magasin d’applications.
           </p>
 
-          @if (install.canPrompt()) {
+          @if (install.canPrompt() && !showApk()) {
             <ion-button expand="block" size="large" (click)="install.prompt()">
               <ion-icon slot="start" name="download-outline" aria-hidden="true" />
               Installer maintenant
@@ -120,6 +124,17 @@ const APK_STEPS: Guide['steps'] = [
             }
           </ion-segment>
 
+          @if (showApk()) {
+            <ng-container [ngTemplateOutlet]="apk" />
+            <h2 class="divider">Ou sans téléchargement</h2>
+            @if (install.canPrompt()) {
+              <ion-button expand="block" fill="outline" (click)="install.prompt()">
+                <ion-icon slot="start" name="add-outline" aria-hidden="true" />
+                Ajouter à l’écran d’accueil
+              </ion-button>
+            }
+          }
+
           <p class="install__intro">{{ guide().intro }}</p>
           <ol class="install__steps">
             @for (step of guide().steps; track step.title) {
@@ -131,15 +146,20 @@ const APK_STEPS: Guide['steps'] = [
           </ol>
         }
 
-        @if (showApk()) {
+        <ng-template #apk>
           <section class="install__apk" aria-labelledby="apk-title">
-            <div class="divider" id="apk-title">Ou l’application Android</div>
-            <p class="install__intro">
-              Elle rappelle aussi chaque activité à l’avance, même fermée. Ses mises à jour ne sont pas automatiques :
-              téléchargez à nouveau le fichier quand une nouvelle version est annoncée.
-            </p>
-            <ion-button expand="block" fill="outline" [href]="apkUrl" download="challenge-sesame.apk">
-              <ion-icon slot="start" name="logo-android" aria-hidden="true" />
+            <span class="install__badge">Recommandé</span>
+            <h2 class="install__apk-title" id="apk-title">
+              <ion-icon name="logo-android" aria-hidden="true" />
+              Application Android
+            </h2>
+            <ul class="install__perks">
+              @for (perk of apkPerks; track perk) {
+                <li><ion-icon name="checkmark-circle" aria-hidden="true" />{{ perk }}</li>
+              }
+            </ul>
+            <ion-button expand="block" size="large" [href]="apkUrl" download="challenge-sesame.apk">
+              <ion-icon slot="start" name="download-outline" aria-hidden="true" />
               Télécharger pour Android
             </ion-button>
             <ol class="install__steps">
@@ -150,8 +170,12 @@ const APK_STEPS: Guide['steps'] = [
                 </li>
               }
             </ol>
+            <p class="install__note">
+              Les mises à jour ne sont pas automatiques : téléchargez à nouveau le fichier quand une nouvelle version
+              est annoncée. Elle s’installe par-dessus l’ancienne.
+            </p>
           </section>
-        }
+        </ng-template>
 
         <div class="auth__actions">
           <ion-button expand="block" fill="clear" routerLink="/app/home">
@@ -172,7 +196,12 @@ export class InstallPage {
 
   protected readonly apkUrl = inject(APP_ENV).androidApkUrl;
   protected readonly apkSteps = APK_STEPS;
-  /** On Android, or with the Android guide open; never inside the Android app itself. */
+  protected readonly apkPerks = [
+    'Rappel de chaque activité à l’avance, même application fermée',
+    'Connexion avec les comptes Google du téléphone',
+    'Exports PDF et Excel à partager en un geste',
+  ];
+  /** Put first on Android, or with the Android guide open; never inside the Android app itself. */
   protected readonly showApk = computed(
     () =>
       !!this.apkUrl &&
