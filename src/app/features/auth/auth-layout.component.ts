@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 
 import { AppVersionService } from '../../core/ui/app-version.service';
@@ -9,7 +10,7 @@ import { AppVersionService } from '../../core/ui/app-version.service';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [IonIcon],
+  imports: [IonIcon, RouterLink],
   host: { class: 'auth' },
   template: `
     <aside class="auth__brand">
@@ -38,6 +39,7 @@ import { AppVersionService } from '../../core/ui/app-version.service';
       </div>
       <p class="auth__legal">
         Réservé aux étudiants et intervenants inscrits au Challenge.
+        <a routerLink="/confidentialite">Confidentialité</a>
         @if (version.label(); as label) {
           <span class="auth__version">{{ label }}</span>
         }

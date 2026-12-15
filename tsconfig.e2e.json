@@ -1,0 +1,11 @@
+/* Browser tests (e2e/): type-checked only, Playwright compiles them at run time. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "es2022",
+    "lib": ["es2023", "dom"],
+    "types": ["node"]
+  },
+  "include": ["e2e/**/*.ts"]
+}

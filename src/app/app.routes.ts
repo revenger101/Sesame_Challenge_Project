@@ -31,6 +31,11 @@ export const routes: Routes = [
   },
   // Public help page: how to put the app on the home screen. Short address, for posters and e-mails.
   { path: 'installer', loadComponent: () => import('./features/install/install.page').then((m) => m.InstallPage) },
+  // Public: what the app does with personal data. Also the address given to app stores.
+  {
+    path: 'confidentialite',
+    loadComponent: () => import('./features/legal/privacy.page').then((m) => m.PrivacyPage),
+  },
   {
     path: 'app',
     canActivate: [authGuard],

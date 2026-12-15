@@ -50,6 +50,7 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run test:domain`                | Unit tests of the business rules and PDF exports                  |
 | `npm run test:rules`                 | Security rules tests (starts the Firestore emulator)              |
 | `npm run test:scripts`               | Smoke test: seed, admin CLI and notification job on the emulators |
+| `npm run e2e`                        | Browser tests: the real app on the emulators (see below)          |
 | `npm run build`                      | Production build into `www/`, with the service worker             |
 | `npm run admin -- add <email>`       | Grants backoffice access; also `list` and `remove <email>`        |
 | `npm run seed:beta`                  | Fills a live site with invented data (see Beta demo data)         |
@@ -59,6 +60,21 @@ The Auth emulator sends no real e-mail. To verify a new account, open the link i
 | `npm run android:brand`              | Installs the icons and splash screen in the Android project       |
 | `npm run android:key`                | Creates the release key of the Android app (once)                 |
 | `npm run deploy:dev` / `deploy:prod` | Build, then deploy Hosting + rules + indexes                      |
+
+### Browser tests
+
+`npm run e2e` builds the app with the emulator settings (`dist/e2e`), starts the Auth and
+Firestore emulators, fills them with the sample edition and runs Playwright (`e2e/`):
+
+- **desktop** (Chromium): sign-in, privacy and install pages, every role's screens and the
+  screens it may not open, booking an expert slot, grading and validating a jury evaluation;
+- **iphone** (WebKit, Safari's engine): the tests tagged `@mobile`.
+
+Every test also fails on any error in the browser console. The emulators must not be running
+already (`npm run e2e:run` skips the build). On Windows, WebKit cannot reach the emulators
+once signed in, so the signed-in iPhone tests (`@signed-in`) run in CI only. In CI, a failed
+run keeps screenshots and traces as the `browser-tests` artifact for 7 days.
+First time on a computer: `npx playwright install chromium webkit`.
 
 ## How the code is organised
 
@@ -286,7 +302,7 @@ offers exact times, which need a permission that Android keeps on a separate set
 
 | Workflow      | When                                                                       | What                                                            |
 | ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `ci.yml`      | push to `main`, pull requests                                              | typecheck, lint, domain + rules + scripts tests, build          |
+| `ci.yml`      | push to `main`, pull requests                                              | typecheck, lint, domain + rules + scripts tests, build, browser |
 | `deploy.yml`  | push to `main` → dev (if `AUTO_DEPLOY_DEV`); manual → dev or prod          | refuses `REPLACE_ME`, builds, deploys Hosting + rules + indexes |
 | `android.yml` | push to `main` touching `android/`; manual → signed package                | compiles; manual: signed APK and AAB (approval)                 |
 | `notify.yml`  | every 10 min, 07:00–22:50 Tunis (if `NOTIFY_ENABLED`); manual, dry run too | notification job                                                |

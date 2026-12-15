@@ -327,6 +327,12 @@ ion-menu-toggle {
   color: #9aacd2;
 }
 
+.side__foot a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* Edition picker opened from the sidebar card */
 .edition-popover {
   --width: 260px;

@@ -174,8 +174,9 @@ const MAX_ROLE_TABS = 2;
             </div>
             <p class="side__foot">
               Université SESAME · Projet PDS
+              <br /><a routerLink="/confidentialite">Confidentialité</a>
               @if (version.label(); as label) {
-                <br />{{ label }}
+                · {{ label }}
               }
             </p>
           </nav>

@@ -1,4 +1,4 @@
-# Quality gate: types, lint, domain tests, security rules tests, scripts smoke test, production build.
+# Quality gate: types, lint, domain tests, security rules tests, scripts smoke test, production build, browser tests.
 name: CI
 
 on:
@@ -46,3 +46,46 @@ jobs:
       - run: npm run test:rules
       - run: npm run test:scripts
       - run: npm run build
+
+  # The real app in Chromium (desktop) and WebKit (iPhone), against the emulators.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Africa/Tunis
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cache Firebase emulators
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - run: npm run e2e
+
+      # Screenshots and traces of failed tests: open trace.zip on https://trace.playwright.dev
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

@@ -100,6 +100,15 @@
             },
             "ci": {
               "progress": false
+            },
+            "e2e": {
+              "outputPath": {
+                "base": "dist/e2e",
+                "browser": ""
+              },
+              "outputHashing": "all",
+              "progress": false,
+              "serviceWorker": "ngsw-config.json"
             }
           },
           "defaultConfiguration": "production"
@@ -140,7 +149,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html", "tests/**/*.ts", "scripts/**/*.ts"]
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html", "tests/**/*.ts", "scripts/**/*.ts", "e2e/**/*.ts"]
           }
         }
       }
