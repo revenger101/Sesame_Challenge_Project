@@ -376,6 +376,18 @@
   }
 }
 
+.install__apk {
+  margin-top: 8px;
+
+  .install__intro {
+    margin-top: 0;
+  }
+
+  ion-button {
+    margin: 0 0 20px;
+  }
+}
+
 /* ── Google ────────────────────────────────────────────────────────── */
 
 /* Light version of Google's own button: its colours are not ours to change. */

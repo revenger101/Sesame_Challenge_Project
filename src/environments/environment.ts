@@ -18,5 +18,7 @@ export const environment: AppEnvironment = {
     appId: '1:000000000000:web:0000000000000000',
   },
   vapidKey: '',
+  // The Android app is connected to production only.
+  androidApkUrl: '',
   institutionalDomain: 'sesame.com.tn',
 };

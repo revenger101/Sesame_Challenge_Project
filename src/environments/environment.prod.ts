@@ -3,7 +3,6 @@ import type { AppEnvironment } from './environment.model';
 /**
  * Production project `sesame-challenge-prod`.
  * The web config is public by design: access is enforced by firestore.rules.
- * TODO(firebase setup): Web Push key from Cloud Messaging › Web configuration.
  */
 export const environment: AppEnvironment = {
   production: true,
@@ -18,5 +17,8 @@ export const environment: AppEnvironment = {
     appId: '1:600007810178:web:c0c67350bdeedceb44a89b',
   },
   vapidKey: 'BHk9L_1np45_S9u1EugrdX1SfJKMBWIRt6IRd0KtVswaZjCFD_iHhvex3O97fzI_BdCRNCut3TqOhnpDxFTp8tg',
+  // Published by the Android workflow; the app is connected to this project.
+  androidApkUrl:
+    'https://github.com/revenger101/Sesame_Challenge_Project/releases/latest/download/challenge-sesame.apk',
   institutionalDomain: 'sesame.com.tn',
 };

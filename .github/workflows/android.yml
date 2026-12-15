@@ -4,6 +4,10 @@
 #     challenge-sesame.apk  to install on a phone
 #     challenge-sesame.aab  to send to Google Play
 #   Both are in the "android" file at the bottom of the run page, for 30 days.
+#   With "publish" ticked (default), the APK also becomes the newest GitHub release, which the
+#   website's install page links to (environment.prod.ts › androidApkUrl):
+#     https://github.com/<owner>/<repo>/releases/latest/download/challenge-sesame.apk
+#   Untick it to build a version for testing only.
 #
 # Secrets (environment "production", so a signed package waits for an approval):
 #   ANDROID_KEYSTORE_BASE64    release key, created once with `npm run android:key`
@@ -16,6 +20,11 @@ on:
     branches: [main]
     paths: ['android/**', 'capacitor.config.ts', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the APK on the website's download link
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -51,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: production
+    permissions:
+      contents: write # to publish the release
     steps:
       - uses: actions/checkout@v5
 
@@ -109,3 +120,16 @@ jobs:
           path: ${{ runner.temp }}/android
           retention-days: 30
           if-no-files-found: error
+
+      - name: Publish on the download link
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="android-$version-${{ github.run_number }}"
+          gh release create "$tag" "$RUNNER_TEMP/android/challenge-sesame.apk" \
+            --target "$GITHUB_SHA" --latest \
+            --title "Application Android $version (${{ github.run_number }})" \
+            --notes "Version ${GITHUB_SHA::7}. Installation : ${{ vars.APP_URL }}/installer"
+          echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"

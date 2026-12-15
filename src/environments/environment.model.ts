@@ -16,6 +16,8 @@ export interface AppEnvironment {
   firebase: FirebaseWebConfig;
   /** Web Push certificate (VAPID) key for FCM on the PWA; empty disables web push. */
   vapidKey: string;
+  /** Download link of the signed Android app (always the newest version); empty hides it. */
+  androidApkUrl: string;
   /** Shown as a hint on the sign-up screen. */
   institutionalDomain: string;
 }

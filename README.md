@@ -196,7 +196,8 @@ variables reduce the volume: `EMAIL_KINDS` (for example `broadcast,workshop`) an
 
 `/installer` is a public page with the steps for iPhone, Android and computers; its address can go on
 a poster. The home page suggests it until the app is installed or the card is dismissed. iPhones
-deliver push notifications only to the installed app.
+deliver push notifications only to the installed app. On Android, the page also offers the
+Android app (production site only, `androidApkUrl` in the environment).
 
 ## Error reports
 
@@ -252,6 +253,12 @@ of Play's own key too (Play Console → App integrity).
 Raise `version` in `package.json`, push, then run **Actions → Android**. After the approval, the run
 page offers `challenge-sesame.apk` (to install on a phone) and `challenge-sesame.aab` (for Google
 Play). The run number is the Android version code, so each package can replace the previous one.
+
+With **publish** ticked (the default), the APK also becomes the newest
+[GitHub release](../../releases), which the _Télécharger pour Android_ button of `/installer` always
+downloads. Untick it to build a version for testing only. Installed apps do not update themselves:
+announce each new version so that people download it again (it installs over the old one and keeps
+their session).
 
 ### On your computer
 

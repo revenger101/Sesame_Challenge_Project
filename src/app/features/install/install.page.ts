@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 
+import { APP_ENV } from '../../core/firebase/firebase.providers';
 import { InstallService, type InstallPlatform } from '../../core/ui/install.service';
 import { IONIC } from '../../shared/ionic';
 import { AuthLayoutComponent } from '../auth/auth-layout.component';
@@ -65,6 +67,21 @@ const GUIDES: Record<InstallPlatform, Guide> = {
   },
 };
 
+const APK_STEPS: Guide['steps'] = [
+  {
+    title: 'Confirmez le téléchargement',
+    text: 'Chrome peut prévenir que ce type de fichier est risqué : touchez « Télécharger quand même ».',
+  },
+  {
+    title: 'Ouvrez le fichier challenge-sesame.apk',
+    text: 'Depuis la notification de téléchargement ou l’application Fichiers.',
+  },
+  {
+    title: 'Autorisez l’installation',
+    text: 'La première fois, Android demande d’autoriser Chrome à installer des applications. Puis « Installer ».',
+  },
+];
+
 /** How to put the app on the home screen. Public: the link can be printed or e-mailed. */
 @Component({
   selector: 'app-install',
@@ -114,6 +131,28 @@ const GUIDES: Record<InstallPlatform, Guide> = {
           </ol>
         }
 
+        @if (showApk()) {
+          <section class="install__apk" aria-labelledby="apk-title">
+            <div class="divider" id="apk-title">Ou l’application Android</div>
+            <p class="install__intro">
+              Elle rappelle aussi chaque activité à l’avance, même fermée. Ses mises à jour ne sont pas automatiques :
+              téléchargez à nouveau le fichier quand une nouvelle version est annoncée.
+            </p>
+            <ion-button expand="block" fill="outline" [href]="apkUrl" download="challenge-sesame.apk">
+              <ion-icon slot="start" name="logo-android" aria-hidden="true" />
+              Télécharger pour Android
+            </ion-button>
+            <ol class="install__steps">
+              @for (step of apkSteps; track step.title) {
+                <li>
+                  <strong>{{ step.title }}</strong>
+                  <span>{{ step.text }}</span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+
         <div class="auth__actions">
           <ion-button expand="block" fill="clear" routerLink="/app/home">
             <ion-icon slot="start" name="arrow-back-outline" aria-hidden="true" />
@@ -130,6 +169,16 @@ export class InstallPage {
   protected readonly platforms: readonly InstallPlatform[] = ['ios', 'android', 'desktop'];
   protected readonly platform = signal<InstallPlatform>(this.install.platform);
   protected readonly guide = computed(() => GUIDES[this.platform()]);
+
+  protected readonly apkUrl = inject(APP_ENV).androidApkUrl;
+  protected readonly apkSteps = APK_STEPS;
+  /** On Android, or with the Android guide open; never inside the Android app itself. */
+  protected readonly showApk = computed(
+    () =>
+      !!this.apkUrl &&
+      !Capacitor.isNativePlatform() &&
+      (this.install.installed() ? this.install.platform === 'android' : this.platform() === 'android'),
+  );
 
   protected select(value: unknown): void {
     if (typeof value === 'string' && value in GUIDES) this.platform.set(value as InstallPlatform);
