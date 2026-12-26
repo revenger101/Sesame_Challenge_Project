@@ -9,15 +9,16 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { computeResults, rankTeams, type ResultIssue } from '../../../domain/grading';
 import type { StudentResult, Team } from '../../../domain/models';
-import { counted, pluralOf } from '../../../domain/plural';
+import { counted } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { mean } from '../../../domain/stats';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
-import { UI, type Stat } from '../../../shared/ui';
+import { UI } from '../../../shared/ui';
+import { wideScreen } from '../../../shared/viewport';
 
 type View = 'preview' | 'published' | 'ranking';
 
@@ -38,240 +39,365 @@ function signature(r: StudentResult): string {
 
 @Component({
   selector: 'app-results',
-  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [...DS, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Résultats</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
+          <ion-button (click)="openExports()" aria-label="Exporter les résultats"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
-          <ion-button (click)="exportPdf()" title="Exporter en PDF" aria-label="Exporter en PDF"
-            ><ion-icon slot="icon-only" name="document-text-outline"
-          /></ion-button>
+          <app-me-button />
         </ion-buttons>
-        <ion-buttons slot="end"><app-me-button /></ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment [value]="view()" (ionChange)="view.set($any($event.detail.value))">
-          <ion-segment-button value="preview">Calcul en direct</ion-segment-button>
-          <ion-segment-button value="published">Publiés ({{ (published() ?? []).length }})</ion-segment-button>
-          <ion-segment-button value="ranking">Classement et prix</ion-segment-button>
-        </ion-segment>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page stack">
+      <div class="page">
         @if (loading()) {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 200px; border-radius: 18px" />
         } @else {
-          <app-stats [items]="counts()" />
+          <p class="ds-lead">
+            Calcul en direct · {{ preview().length | counted: 'étudiant' }} · {{ completeCount() }} complet{{
+              completeCount() > 1 ? 's' : ''
+            }}
+          </p>
 
-          <div class="panel publish">
-            <div class="publish__state">
+          <section class="ds-card ds-card--pad ds-publish">
+            <span
+              class="ds-row__icon"
+              [class.ds-row__icon--warning]="everPublished() && changes() > 0"
+              [class.ds-row__icon--ok]="everPublished() && changes() === 0"
+              ><ion-icon
+                [name]="
+                  !everPublished() ? 'cloud-offline-outline' : changes() > 0 ? 'sync-outline' : 'cloud-done-outline'
+                "
+                aria-hidden="true"
+            /></span>
+            <span class="ds-row__main">
               @if (!everPublished()) {
-                <ion-icon class="row-icon" name="cloud-offline-outline" aria-hidden="true" />
-                <div>
-                  <strong>Jamais publié</strong>
-                  <p class="hint">Le calcul en direct n’est visible que dans le backoffice.</p>
-                </div>
+                <span class="ds-row__title">Jamais publié</span>
+                <span class="ds-row__sub">Visible seulement par la coordination</span>
               } @else if (changes() > 0) {
-                <ion-icon class="row-icon row-icon--warning" name="sync-outline" aria-hidden="true" />
-                <div>
-                  <strong>{{ changes() | counted: 'changement non publié' : 'changements non publiés' }}</strong>
-                  <p class="hint">Les résultats publiés ne correspondent plus au calcul en direct.</p>
-                </div>
+                <span class="ds-row__title">{{
+                  changes() | counted: 'changement non publié' : 'changements non publiés'
+                }}</span>
+                <span class="ds-row__sub">Les étudiants voient encore l’ancienne version</span>
               } @else {
-                <ion-icon class="row-icon row-icon--success" name="cloud-done-outline" aria-hidden="true" />
-                <div>
-                  <strong>Publication à jour</strong>
-                  <p class="hint">Les résultats publiés correspondent au calcul en direct.</p>
-                </div>
+                <span class="ds-row__title">Publication à jour</span>
+                <span class="ds-row__sub">Les étudiants voient ces notes</span>
               }
-            </div>
-            <ion-button
-              (click)="publish()"
-              [disabled]="session.readOnly() || preview().length === 0 || changes() === 0"
+            </span>
+            <ion-button (click)="publish()" [disabled]="session.readOnly() || preview().length === 0 || changes() === 0"
+              >Publier</ion-button
             >
-              <ion-icon slot="start" name="send-outline" />Publier
-            </ion-button>
+          </section>
+
+          <div class="ds-seg" role="tablist" aria-label="Vue des résultats">
+            <button type="button" role="tab" [attr.aria-selected]="view() === 'preview'" (click)="view.set('preview')">
+              Étudiants
+            </button>
+            <button type="button" role="tab" [attr.aria-selected]="view() === 'ranking'" (click)="view.set('ranking')">
+              Classement et prix
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="view() === 'published'"
+              (click)="view.set('published')"
+            >
+              Publiés · {{ (published() ?? []).length }}
+            </button>
           </div>
 
-          @if (issueCounts().length > 0 && view() !== 'ranking') {
-            <div class="row" role="group" aria-label="Filtrer par problème">
-              @for (i of issueCounts(); track i.code) {
-                <button
-                  type="button"
-                  class="chip-btn"
-                  data-color="warning"
-                  [attr.aria-pressed]="issueFilter() === i.code"
-                  (click)="toggleIssue(i.code)"
-                >
-                  {{ issueLabels[i.code] }} <b>{{ i.count }}</b>
-                </button>
+          @if (!wide()) {
+            @if (view() === 'ranking') {
+              <ul class="ds-list">
+                @for (r of ranking(); track r.teamId; let i = $index) {
+                  @let team = teamById().get(r.teamId);
+                  <li>
+                    <button type="button" class="ds-row" (click)="rankOpen.set(r.teamId)" [disabled]="!team">
+                      <span class="ds-rank" [class.ds-rank--top]="i < finalistsCount()">{{ i + 1 }}</span>
+                      <span class="ds-row__main">
+                        <span class="ds-row__title">{{ r.teamName }}</span>
+                        <span class="ds-row__sub">
+                          @if (r.validatedJury === 0 && r.juryGroup === null) {
+                            <span class="ds-warn-text">Mini-jury non validé</span>
+                          } @else {
+                            Mini-jury {{ r.juryGroup | grade: decimals() }}
+                          }
+                          · semaine {{ r.weekGroup | grade: decimals() }}
+                        </span>
+                      </span>
+                      @if (team?.prizeRank) {
+                        <span class="ds-badge ds-badge--ok">{{ prizeLabel(team!.prizeRank) }}</span>
+                      } @else if (team?.finalist) {
+                        <span class="ds-badge ds-badge--info">Finaliste</span>
+                      } @else {
+                        <span class="ds-chip ds-chip--add" aria-hidden="true">+ Prix</span>
+                      }
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="ds-row"><span class="ds-row__sub">Aucune équipe.</span></li>
+                }
+              </ul>
+              @if (!session.readOnly() && ranking().length > 0) {
+                <ion-button class="ds-block" expand="block" fill="outline" (click)="markTopFinalists()">
+                  Marquer les {{ finalistsCount() }} premières finalistes
+                </ion-button>
               }
-            </div>
-          }
-
-          @if (view() === 'ranking') {
-            <div class="intro-row">
-              <p class="hint">
-                Classement indicatif par note de groupe du mini-jury (validée), puis de la semaine. Le bonus de prix
-                s’ajoute à la note finale de chaque membre (plafonnée à {{ maxGrade() }}).
+              <p class="ds-note">
+                <ion-icon name="information-circle-outline" aria-hidden="true" />
+                Classement indicatif par note de groupe du mini-jury validée, puis de la semaine. Le bonus de prix
+                s’ajoute à la note finale des membres (plafonnée à {{ maxGrade() }}).
               </p>
-              <ion-button fill="outline" size="small" (click)="markTopFinalists()" [disabled]="session.readOnly()">
-                Marquer les {{ finalistsCount() }} premières finalistes
-              </ion-button>
-            </div>
-            <div class="table-wrap">
-              <table class="data data--cards">
-                <thead>
-                  <tr>
-                    <th>Rang et équipe</th>
-                    <th class="num">Mini-jury (groupe)</th>
-                    <th class="num">Semaine (groupe)</th>
-                    <th class="num">Jurys validés</th>
-                    <th>Finaliste</th>
-                    <th>Prix</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of ranking(); track r.teamId; let i = $index) {
-                    @let team = teamById().get(r.teamId);
-                    <tr>
-                      <td>
-                        <div class="who">
-                          <span class="rank" [class.rank--top]="i < finalistsCount()">{{ i + 1 }}</span>
-                          <a class="who__name" [routerLink]="['/app/admin/teams', r.teamId]">{{ r.teamName }}</a>
-                        </div>
-                      </td>
-                      <td class="num" data-label="Mini-jury (groupe)">{{ r.juryGroup | grade: decimals() }}</td>
-                      <td class="num" data-label="Semaine (groupe)">{{ r.weekGroup | grade: decimals() }}</td>
-                      <td class="num" data-label="Jurys validés">{{ r.validatedJury }}</td>
-                      <td data-label="Finaliste">
-                        @if (team) {
-                          <ion-toggle
-                            [checked]="team.finalist"
-                            [disabled]="session.readOnly()"
-                            (ionChange)="setFinalist(team, $event.detail.checked)"
-                            aria-label="Finaliste"
-                          />
-                        }
-                      </td>
-                      <td class="span" data-label="Prix">
-                        @if (team) {
-                          <ion-select
-                            class="prize"
-                            interface="popover"
-                            [value]="team.prizeRank"
-                            [disabled]="session.readOnly()"
-                            (ionChange)="setPrize(team, $event.detail.value)"
-                            aria-label="Prix"
-                          >
-                            <ion-select-option [value]="null">—</ion-select-option>
-                            @for (p of prizes(); track p.rank) {
-                              <ion-select-option [value]="p.rank">{{ p.label }} (+{{ p.bonus }})</ion-select-option>
-                            }
-                          </ion-select>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <div class="filters">
+            } @else {
               <ion-searchbar
+                class="ds-search"
                 placeholder="Nom, e-mail ou équipe"
+                aria-label="Chercher un étudiant"
                 [debounce]="200"
                 [value]="search()"
                 (ionInput)="search.set($event.detail.value ?? '')"
               />
-              <ion-select
-                label="Formation"
-                interface="popover"
-                [value]="programFilter()"
-                (ionChange)="programFilter.set($event.detail.value)"
-              >
-                <ion-select-option value="">Toutes</ion-select-option>
+              <div class="ds-chips" role="group" aria-label="Filtrer les étudiants">
+                <button
+                  type="button"
+                  class="ds-chip"
+                  [attr.aria-pressed]="!statusFilter() && !programFilter()"
+                  (click)="statusFilter.set(''); programFilter.set('')"
+                >
+                  Tous <span class="ds-chip__count">{{ source().length }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="ds-chip"
+                  [attr.aria-pressed]="statusFilter() === 'incomplete'"
+                  (click)="statusFilter.set(statusFilter() === 'incomplete' ? '' : 'incomplete')"
+                >
+                  Incomplets <span class="ds-chip__count">{{ incompleteCount() }}</span>
+                </button>
                 @for (p of programs(); track p.id) {
-                  <ion-select-option [value]="p.id">{{ p.id }}</ion-select-option>
+                  <button
+                    type="button"
+                    class="ds-chip"
+                    [attr.aria-pressed]="programFilter() === p.id"
+                    (click)="programFilter.set(programFilter() === p.id ? '' : p.id)"
+                  >
+                    {{ p.id }}
+                  </button>
                 }
-              </ion-select>
-              <ion-select
-                label="Statut"
-                interface="popover"
-                [value]="statusFilter()"
-                (ionChange)="statusFilter.set($event.detail.value)"
-              >
-                <ion-select-option value="">Tous</ion-select-option>
-                <ion-select-option value="complete">Complets</ion-select-option>
-                <ion-select-option value="incomplete">Incomplets</ion-select-option>
-              </ion-select>
-              <span class="filters__count">{{ rows().length | counted: 'étudiant' }}</span>
-            </div>
-            @if (rows().length === 0) {
-              <div class="empty">
-                <ion-icon name="ribbon-outline" />
-                {{
-                  view() === 'published'
-                    ? 'Aucun résultat publié.'
-                    : 'Aucun résultat : affectez des équipes et validez des évaluations.'
-                }}
               </div>
-            } @else {
+              <ul class="ds-list">
+                @for (r of rows(); track r.email) {
+                  @let g = mainGrade(r);
+                  <li>
+                    <button type="button" class="ds-row" (click)="detail.set(r)">
+                      <span class="ds-row__main">
+                        <span class="ds-row__title">{{ r.lastName }} {{ r.firstName }}</span>
+                        <span class="ds-row__sub">{{ r.program || '?' }} · {{ r.teamName }}</span>
+                        @if (r.issues.length) {
+                          <span class="ds-row__sub ds-warn-text">{{ issuesText(r) }}</span>
+                        } @else if (view() === 'preview' && everPublished() && isChanged(r)) {
+                          <span class="ds-row__sub ds-warn-text">Modifié depuis la publication</span>
+                        }
+                      </span>
+                      <span class="ds-score">
+                        <b>{{ g.value | grade: decimals() }}</b>
+                        <small>{{ g.label }}</small>
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="ds-row">
+                    <span class="ds-row__sub">{{
+                      view() === 'published'
+                        ? 'Aucun résultat publié.'
+                        : 'Aucun résultat : affectez des équipes et validez des évaluations.'
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            }
+
+            <!-- One student: every grade -->
+            <ion-modal
+              class="ds-sheet"
+              [isOpen]="!!detail()"
+              [initialBreakpoint]="1"
+              [breakpoints]="[0, 1]"
+              (didDismiss)="detail.set(null)"
+            >
+              <ng-template>
+                @if (detail(); as r) {
+                  <div class="ds-sheet__body">
+                    <span class="ds-label">{{ r.program || '?' }} · {{ r.teamName }}</span>
+                    <h2>{{ r.firstName }} {{ r.lastName }}</h2>
+                    <div class="ds-list ds-block">
+                      <dl class="ds-field ds-field--row">
+                        <dt>Semaine</dt>
+                        <dd>
+                          {{ r.weekAvg | grade: decimals() }} <small class="ds-muted">{{ weekDetail(r) }}</small>
+                        </dd>
+                      </dl>
+                      <dl class="ds-field ds-field--row">
+                        <dt>Mini-jury</dt>
+                        <dd>{{ r.juryGrade | grade: decimals() }}</dd>
+                      </dl>
+                      <dl class="ds-field ds-field--row">
+                        <dt>Avant bonus</dt>
+                        <dd>{{ r.finalBeforeBonus | grade: decimals() }}</dd>
+                      </dl>
+                      <dl class="ds-field ds-field--row">
+                        <dt>Bonus de prix</dt>
+                        <dd>{{ r.bonus ? '+' + r.bonus : '—' }}</dd>
+                      </dl>
+                      <dl class="ds-field ds-field--row">
+                        <dt>Note finale</dt>
+                        <dd>
+                          <strong>{{ r.final | grade: decimals() }}</strong> / {{ maxGrade() }}
+                        </dd>
+                      </dl>
+                    </div>
+                    @if (r.issues.length) {
+                      <ul class="ds-issues">
+                        @for (i of r.issues; track i) {
+                          <li>{{ issueLabel(i) }}</li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                }
+              </ng-template>
+            </ion-modal>
+
+            <!-- One team: finalist and prize -->
+            <ion-modal
+              class="ds-sheet"
+              [isOpen]="!!rankTeam()"
+              [initialBreakpoint]="1"
+              [breakpoints]="[0, 1]"
+              (didDismiss)="rankOpen.set(null)"
+            >
+              <ng-template>
+                @if (rankTeam(); as team) {
+                  <div class="ds-sheet__body">
+                    <h2>{{ team.name }}</h2>
+                    <div class="ds-list ds-block">
+                      <ion-toggle
+                        class="ds-row"
+                        [checked]="team.finalist"
+                        [disabled]="session.readOnly()"
+                        (ionChange)="setFinalist(team, $event.detail.checked)"
+                        >Finaliste (pitch final)</ion-toggle
+                      >
+                    </div>
+                    <span class="ds-label">Prix</span>
+                    <div class="ds-choices" role="radiogroup" aria-label="Prix">
+                      @for (o of prizeChoices(); track o.value) {
+                        <button
+                          type="button"
+                          role="radio"
+                          class="ds-choice"
+                          [attr.aria-checked]="(team.prizeRank ?? null) === o.value"
+                          [disabled]="session.readOnly()"
+                          (click)="setPrize(team, o.value)"
+                        >
+                          <span class="ds-choice__dot" aria-hidden="true"></span>
+                          <span class="ds-row__main">
+                            <span class="ds-row__title">{{ o.label }}</span>
+                            @if (o.sub) {
+                              <span class="ds-row__sub">{{ o.sub }}</span>
+                            }
+                          </span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </ng-template>
+            </ion-modal>
+          } @else {
+            @if (issueCounts().length > 0 && view() !== 'ranking') {
+              <div class="row" role="group" aria-label="Filtrer par problème">
+                @for (i of issueCounts(); track i.code) {
+                  <button
+                    type="button"
+                    class="chip-btn"
+                    data-color="warning"
+                    [attr.aria-pressed]="issueFilter() === i.code"
+                    (click)="toggleIssue(i.code)"
+                  >
+                    {{ issueLabels[i.code] }} <b>{{ i.count }}</b>
+                  </button>
+                }
+              </div>
+            }
+
+            @if (view() === 'ranking') {
+              <div class="intro-row">
+                <p class="hint">
+                  Classement indicatif par note de groupe du mini-jury (validée), puis de la semaine. Le bonus de prix
+                  s’ajoute à la note finale de chaque membre (plafonnée à {{ maxGrade() }}).
+                </p>
+                <ion-button fill="outline" size="small" (click)="markTopFinalists()" [disabled]="session.readOnly()">
+                  Marquer les {{ finalistsCount() }} premières finalistes
+                </ion-button>
+              </div>
               <div class="table-wrap">
                 <table class="data data--cards">
                   <thead>
                     <tr>
-                      <th>Étudiant</th>
-                      <th>Équipe</th>
-                      <th class="num">Semaine</th>
-                      <th class="num">Mini-jury</th>
-                      <th class="num col-wide">Avant bonus</th>
-                      <th class="num">Bonus</th>
-                      <th class="num">Finale</th>
-                      <th>Statut</th>
+                      <th>Rang et équipe</th>
+                      <th class="num">Mini-jury (groupe)</th>
+                      <th class="num">Semaine (groupe)</th>
+                      <th class="num">Jurys validés</th>
+                      <th>Finaliste</th>
+                      <th>Prix</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (r of rows(); track r.email) {
+                    @for (r of ranking(); track r.teamId; let i = $index) {
+                      @let team = teamById().get(r.teamId);
                       <tr>
-                        <td class="person-cell">
-                          <span class="who__name">{{ r.lastName }} {{ r.firstName }}</span>
-                          <div class="small muted break">
-                            {{ r.program }}<span class="row-email">{{ r.program ? ' · ' : '' }}{{ r.email }}</span>
+                        <td>
+                          <div class="who">
+                            <span class="rank" [class.rank--top]="i < finalistsCount()">{{ i + 1 }}</span>
+                            <a class="who__name" [routerLink]="['/app/admin/teams', r.teamId]">{{ r.teamName }}</a>
                           </div>
                         </td>
-                        <td data-label="Équipe">{{ r.teamName }}</td>
-                        <td class="num" data-label="Semaine" [title]="weekDetail(r)">
-                          {{ r.weekAvg | grade: decimals() }}
-                        </td>
-                        <td class="num" data-label="Mini-jury">{{ r.juryGrade | grade: decimals() }}</td>
-                        <td class="num col-wide" data-label="Avant bonus">
-                          {{ r.finalBeforeBonus | grade: decimals() }}
-                        </td>
-                        <td class="num" data-label="Bonus" [class.td-empty]="!r.bonus">
-                          {{ r.bonus ? '+' + r.bonus : '—' }}
-                        </td>
-                        <td class="num" data-label="Finale">
-                          <strong>{{ r.final | grade: decimals() }}</strong>
-                        </td>
-                        <td class="status-cell span">
-                          <ion-badge [color]="r.status === 'complete' ? 'success' : 'warning'">{{
-                            r.status === 'complete' ? 'Complet' : 'Incomplet'
-                          }}</ion-badge>
-                          @if (r.issues.length) {
-                            <div class="small muted">{{ issuesText(r) }}</div>
+                        <td class="num" data-label="Mini-jury (groupe)">{{ r.juryGroup | grade: decimals() }}</td>
+                        <td class="num" data-label="Semaine (groupe)">{{ r.weekGroup | grade: decimals() }}</td>
+                        <td class="num" data-label="Jurys validés">{{ r.validatedJury }}</td>
+                        <td data-label="Finaliste">
+                          @if (team) {
+                            <ion-toggle
+                              [checked]="team.finalist"
+                              [disabled]="session.readOnly()"
+                              (ionChange)="setFinalist(team, $event.detail.checked)"
+                              aria-label="Finaliste"
+                            />
                           }
-                          @if (view() === 'preview' && everPublished() && isChanged(r)) {
-                            <div class="small">
-                              <ion-icon name="sync-outline" aria-hidden="true" /> Modifié depuis la publication
-                            </div>
+                        </td>
+                        <td class="span" data-label="Prix">
+                          @if (team) {
+                            <ion-select
+                              class="prize"
+                              interface="popover"
+                              [value]="team.prizeRank"
+                              [disabled]="session.readOnly()"
+                              (ionChange)="setPrize(team, $event.detail.value)"
+                              aria-label="Prix"
+                            >
+                              <ion-select-option [value]="null">—</ion-select-option>
+                              @for (p of prizes(); track p.rank) {
+                                <ion-select-option [value]="p.rank">{{ p.label }} (+{{ p.bonus }})</ion-select-option>
+                              }
+                            </ion-select>
                           }
                         </td>
                       </tr>
@@ -279,6 +405,103 @@ function signature(r: StudentResult): string {
                   </tbody>
                 </table>
               </div>
+            } @else {
+              <div class="filters">
+                <ion-searchbar
+                  placeholder="Nom, e-mail ou équipe"
+                  [debounce]="200"
+                  [value]="search()"
+                  (ionInput)="search.set($event.detail.value ?? '')"
+                />
+                <ion-select
+                  label="Formation"
+                  interface="popover"
+                  [value]="programFilter()"
+                  (ionChange)="programFilter.set($event.detail.value)"
+                >
+                  <ion-select-option value="">Toutes</ion-select-option>
+                  @for (p of programs(); track p.id) {
+                    <ion-select-option [value]="p.id">{{ p.id }}</ion-select-option>
+                  }
+                </ion-select>
+                <ion-select
+                  label="Statut"
+                  interface="popover"
+                  [value]="statusFilter()"
+                  (ionChange)="statusFilter.set($event.detail.value)"
+                >
+                  <ion-select-option value="">Tous</ion-select-option>
+                  <ion-select-option value="complete">Complets</ion-select-option>
+                  <ion-select-option value="incomplete">Incomplets</ion-select-option>
+                </ion-select>
+                <span class="filters__count">{{ rows().length | counted: 'étudiant' }}</span>
+              </div>
+              @if (rows().length === 0) {
+                <div class="empty">
+                  <ion-icon name="ribbon-outline" />
+                  {{
+                    view() === 'published'
+                      ? 'Aucun résultat publié.'
+                      : 'Aucun résultat : affectez des équipes et validez des évaluations.'
+                  }}
+                </div>
+              } @else {
+                <div class="table-wrap">
+                  <table class="data data--cards">
+                    <thead>
+                      <tr>
+                        <th>Étudiant</th>
+                        <th>Équipe</th>
+                        <th class="num">Semaine</th>
+                        <th class="num">Mini-jury</th>
+                        <th class="num col-wide">Avant bonus</th>
+                        <th class="num">Bonus</th>
+                        <th class="num">Finale</th>
+                        <th>Statut</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of rows(); track r.email) {
+                        <tr>
+                          <td class="person-cell">
+                            <span class="who__name">{{ r.lastName }} {{ r.firstName }}</span>
+                            <div class="small muted break">
+                              {{ r.program }}<span class="row-email">{{ r.program ? ' · ' : '' }}{{ r.email }}</span>
+                            </div>
+                          </td>
+                          <td data-label="Équipe">{{ r.teamName }}</td>
+                          <td class="num" data-label="Semaine" [title]="weekDetail(r)">
+                            {{ r.weekAvg | grade: decimals() }}
+                          </td>
+                          <td class="num" data-label="Mini-jury">{{ r.juryGrade | grade: decimals() }}</td>
+                          <td class="num col-wide" data-label="Avant bonus">
+                            {{ r.finalBeforeBonus | grade: decimals() }}
+                          </td>
+                          <td class="num" data-label="Bonus" [class.td-empty]="!r.bonus">
+                            {{ r.bonus ? '+' + r.bonus : '—' }}
+                          </td>
+                          <td class="num" data-label="Finale">
+                            <strong>{{ r.final | grade: decimals() }}</strong>
+                          </td>
+                          <td class="status-cell span">
+                            <ion-badge [color]="r.status === 'complete' ? 'success' : 'warning'">{{
+                              r.status === 'complete' ? 'Complet' : 'Incomplet'
+                            }}</ion-badge>
+                            @if (r.issues.length) {
+                              <div class="small muted">{{ issuesText(r) }}</div>
+                            }
+                            @if (view() === 'preview' && everPublished() && isChanged(r)) {
+                              <div class="small">
+                                <ion-icon name="sync-outline" aria-hidden="true" /> Modifié depuis la publication
+                              </div>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
             }
           }
         }
@@ -345,17 +568,46 @@ export class ResultsPage {
   protected readonly completeCount = computed(() => this.preview().filter((r) => r.status === 'complete').length);
   protected readonly average = computed(() => mean(this.preview().flatMap((r) => (r.final === null ? [] : [r.final]))));
 
-  protected readonly counts = computed<Stat[]>(() => {
-    const total = this.preview().length;
-    const complete = this.completeCount();
-    const left = total - complete;
-    return [
-      { value: total, label: pluralOf(total, 'étudiant') },
-      { value: complete, label: pluralOf(complete, 'complet'), tone: complete ? 'success' : 'neutral' },
-      { value: left, label: pluralOf(left, 'incomplet'), tone: left ? 'warning' : 'neutral' },
-      { value: formatGrade(this.average(), this.decimals()), label: 'de moyenne' },
-    ];
+  protected readonly wide = wideScreen();
+  protected readonly detail = signal<StudentResult | null>(null);
+  protected readonly rankOpen = signal<string | null>(null);
+  protected readonly rankTeam = computed(() => {
+    const id = this.rankOpen();
+    return id ? (this.teamById().get(id) ?? null) : null;
   });
+
+  /** Results of the current view, before the search and the filters. */
+  protected readonly source = computed(() => (this.view() === 'published' ? (this.published() ?? []) : this.preview()));
+  protected readonly incompleteCount = computed(() => this.source().filter((r) => r.status !== 'complete').length);
+
+  /** The most advanced grade: the final one, else the mini-jury, else the week. */
+  protected mainGrade(r: StudentResult): { value: number | null; label: string } {
+    if (r.final !== null) return { value: r.final, label: 'finale' };
+    if (r.juryGrade !== null) return { value: r.juryGrade, label: 'mini-jury' };
+    if (r.weekAvg !== null) return { value: r.weekAvg, label: 'semaine' };
+    return { value: null, label: 'finale' };
+  }
+
+  protected prizeLabel(rank: number | null): string {
+    return this.prizes().find((p) => p.rank === rank)?.label ?? `Prix ${rank}`;
+  }
+
+  protected readonly prizeChoices = computed(() => [
+    { value: null as number | null, label: 'Aucun prix', sub: '' },
+    ...this.prizes().map((p) => ({ value: p.rank as number | null, label: p.label, sub: `Bonus : +${p.bonus}` })),
+  ]);
+
+  protected async openExports(): Promise<void> {
+    const choice = await this.ui.menu({
+      header: 'Exporter les résultats',
+      items: [
+        { value: 'excel', label: 'Résultats et classement (Excel)', icon: 'grid-outline' },
+        { value: 'pdf', label: 'Résultats en PDF', icon: 'document-text-outline' },
+      ],
+    });
+    if (choice === 'excel') await this.exportExcel();
+    else if (choice === 'pdf') await this.exportPdf();
+  }
 
   protected readonly issueCounts = computed(() => {
     const source = this.view() === 'published' ? (this.published() ?? []) : this.preview();
@@ -395,6 +647,10 @@ export class ResultsPage {
 
   protected isChanged(r: StudentResult): boolean {
     return this.publishedByEmail().get(r.email) !== signature(r);
+  }
+
+  protected issueLabel(code: string): string {
+    return RESULT_ISSUE_LABELS[code as ResultIssue] ?? code;
   }
 
   protected issuesText(r: StudentResult): string {

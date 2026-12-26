@@ -6,73 +6,70 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { normalizeEmail, type AdminEntry } from '../../../domain/models';
 import { isValidEmail } from '../../../domain/roster-import';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
 @Component({
   selector: 'app-admins',
-  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Administrateurs</ion-title>
-        <ion-buttons slot="end">
-          <ion-button
-            class="act"
-            color="primary"
-            fill="solid"
-            (click)="add()"
-            title="Ajouter un administrateur"
-            aria-label="Ajouter un administrateur"
-            ><ion-icon slot="start" name="person-add-outline" /><span class="btn-label">Ajouter</span></ion-button
-          >
-        </ion-buttons>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <p class="hint">
-          Les administrateurs ont tous les droits sur toutes les éditions, y compris archivées : création d’éditions,
-          choix de l’édition active, attribution du rôle de coordinateur. Gardez cette liste courte.
-        </p>
+      <div class="page page--narrow">
+        <p class="ds-lead">Tous les droits, sur toutes les éditions</p>
         @if (admins() === undefined) {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 120px; border-radius: 18px" />
         } @else {
-          <ion-list lines="full" class="panel ion-no-padding">
+          <ul class="ds-list">
             @for (a of sorted(); track a.email) {
-              <ion-item>
-                <ion-icon slot="start" name="key-outline" aria-hidden="true" />
-                <div class="item-flex">
-                  <ion-label class="ion-text-wrap">
-                    <h3 class="break">{{ a.email }}</h3>
-                    <p class="break">Ajouté par {{ a.addedByEmail || '—' }} le {{ a.addedAt | frDate: 'date' }}</p>
-                  </ion-label>
-                  @if (a.email === session.email()) {
-                    <div class="item-flex__side"><ion-badge color="primary">Vous</ion-badge></div>
-                  }
-                </div>
-                @if (a.email !== session.email()) {
-                  <ion-button
-                    slot="end"
-                    class="icon-btn"
-                    fill="clear"
-                    color="danger"
+              <li class="ds-row">
+                <span class="ds-row__icon"><ion-icon name="key-outline" aria-hidden="true" /></span>
+                <span class="ds-row__main">
+                  <span class="ds-row__title break">{{ a.email }}</span>
+                  <span class="ds-row__sub"
+                    >Depuis le {{ a.addedAt | frDate: 'date'
+                    }}{{ a.addedByEmail ? ' · par ' + a.addedByEmail : '' }}</span
+                  >
+                </span>
+                @if (a.email === session.email()) {
+                  <span class="ds-badge ds-badge--info">Vous</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="ds-link-btn ds-link-btn--danger"
                     (click)="remove(a)"
-                    title="Retirer"
-                    aria-label="Retirer"
-                    ><ion-icon slot="icon-only" name="person-remove-outline"
-                  /></ion-button>
+                    [attr.aria-label]="'Retirer ' + a.email"
+                  >
+                    Retirer
+                  </button>
                 }
-              </ion-item>
+              </li>
             }
-          </ion-list>
+          </ul>
         }
+        <p class="ds-note">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true" />
+          Gardez cette liste courte : un administrateur peut créer des éditions, choisir l’édition active et nommer des
+          coordinateurs.
+        </p>
+        <div class="ds-fab-space"></div>
       </div>
+
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <button type="button" class="ds-fab" (click)="add()">
+          <ion-icon name="person-add-outline" aria-hidden="true" />Ajouter
+        </button>
+      </ion-fab>
     </ion-content>
   `,
 })

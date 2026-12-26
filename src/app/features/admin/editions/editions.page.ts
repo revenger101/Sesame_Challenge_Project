@@ -11,7 +11,7 @@ import { UiService } from '../../../core/ui/ui.service';
 import { defaultEdition, editionFromTemplate, validateEditionSettings } from '../../../domain/edition-defaults';
 import type { Edition, Role } from '../../../domain/models';
 import type { ImportRow } from '../../../domain/roster-import';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -29,95 +29,77 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
 
 @Component({
   selector: 'app-editions',
-  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Éditions</ion-title>
-        <ion-buttons slot="end">
-          <ion-button
-            class="act"
-            color="primary"
-            fill="solid"
-            (click)="openCreate()"
-            title="Nouvelle édition"
-            aria-label="Nouvelle édition"
-            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Nouvelle édition</span></ion-button
-          >
-        </ion-buttons>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <p class="hint">
-          L’édition <strong>active</strong> est celle que voient les étudiants et l’équipe pédagogique. Une édition
-          <strong>archivée</strong> reste consultable mais n’est plus modifiable (sauf par un administrateur).
+      <div class="page page--narrow">
+        <p class="ds-lead" [class.is-loading]="editions() === undefined">
+          {{ activeCount() }} active · {{ archivedCount() }} archivée{{ archivedCount() > 1 ? 's' : '' }}
         </p>
 
         @if (editions() === undefined) {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 120px; border-radius: 18px" />
         } @else if (sorted().length === 0) {
-          <div class="empty">
-            <ion-icon name="flag-outline" />
-            Aucune édition. Créez la première pour commencer.
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="flag-outline" aria-hidden="true" /></div>
+            <h3>Aucune édition</h3>
+            <p>Créez la première pour commencer.</p>
           </div>
         } @else {
-          <ion-list lines="full" class="panel ion-no-padding">
-            @for (e of sorted(); track e.id) {
-              <ion-item>
-                <ion-icon slot="start" name="flag-outline" aria-hidden="true" />
-                <div class="item-flex">
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ e.name }}</h3>
-                    <p>{{ e.year }} · {{ phaseLabels[e.phase] }}</p>
-                    @if (e.id === session.activeEditionId() || e.archived || e.id === session.editionId()) {
-                      <div class="row badges">
-                        @if (e.id === session.activeEditionId()) {
-                          <ion-badge color="success">Active</ion-badge>
-                        }
-                        @if (e.archived) {
-                          <ion-badge color="medium">Archivée</ion-badge>
-                        }
-                        @if (e.id === session.editionId()) {
-                          <ion-badge color="primary">Affichée</ion-badge>
-                        }
-                      </div>
-                    }
-                  </ion-label>
-                  <div class="item-flex__side">
-                    @if (e.id !== session.activeEditionId() && !e.archived) {
-                      <ion-button fill="outline" size="small" (click)="activate(e)">Rendre active</ion-button>
-                    }
-                    @if (e.id !== session.editionId()) {
-                      <ion-button
-                        class="icon-btn"
-                        fill="clear"
-                        (click)="view(e)"
-                        title="Afficher cette édition"
-                        aria-label="Afficher cette édition"
-                        ><ion-icon slot="icon-only" name="eye-outline"
-                      /></ion-button>
-                    }
-                    <ion-button
-                      class="icon-btn"
-                      fill="clear"
-                      [color]="e.archived ? 'primary' : 'medium'"
-                      (click)="toggleArchive(e)"
-                      [title]="e.archived ? 'Désarchiver' : 'Archiver'"
-                      [attr.aria-label]="e.archived ? 'Désarchiver' : 'Archiver'"
-                    >
-                      <ion-icon slot="icon-only" [name]="e.archived ? 'lock-open-outline' : 'archive-outline'" />
-                    </ion-button>
-                  </div>
+          @for (e of sorted(); track e.id) {
+            <section class="ds-card ds-card--pad ds-edition">
+              <div class="ds-split">
+                <span class="ds-row__main">
+                  <span class="ds-row__title">{{ e.name }}</span>
+                  <span class="ds-row__sub">{{ e.year }} · {{ phaseLabels[e.phase] }}</span>
+                </span>
+                <button
+                  type="button"
+                  class="ds-icon-btn"
+                  (click)="openMenu(e)"
+                  [attr.aria-label]="'Actions sur ' + e.name"
+                >
+                  <ion-icon name="ellipsis-horizontal" aria-hidden="true" />
+                </button>
+              </div>
+              @if (e.id === session.activeEditionId() || e.archived || e.id === session.editionId()) {
+                <div class="ds-badges" style="margin-top: 10px">
+                  @if (e.id === session.activeEditionId()) {
+                    <span class="ds-badge ds-badge--ok">Active</span>
+                  }
+                  @if (e.archived) {
+                    <span class="ds-badge">Archivée</span>
+                  }
+                  @if (e.id === session.editionId()) {
+                    <span class="ds-badge ds-badge--info">Affichée</span>
+                  }
                 </div>
-              </ion-item>
-            }
-          </ion-list>
+              }
+            </section>
+          }
         }
+        <p class="ds-note">
+          <ion-icon name="information-circle-outline" aria-hidden="true" />
+          L’édition active est celle que voient les étudiants et l’équipe pédagogique. Une édition archivée reste
+          consultable.
+        </p>
+        <div class="ds-fab-space"></div>
       </div>
+
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <button type="button" class="ds-fab" (click)="openCreate()">
+          <ion-icon name="add-outline" aria-hidden="true" />Nouvelle édition
+        </button>
+      </ion-fab>
 
       <ion-modal aria-label="Nouvelle édition" [isOpen]="!!form()" (didDismiss)="form.set(null)">
         <ng-template>
@@ -255,6 +237,29 @@ export class EditionsPage {
       await this.session.switchEdition(id);
       void this.router.navigateByUrl('/app/admin/settings');
     }
+  }
+
+  protected readonly activeCount = computed(
+    () => (this.editions() ?? []).filter((e) => e.id === this.session.activeEditionId()).length,
+  );
+  protected readonly archivedCount = computed(() => (this.editions() ?? []).filter((e) => e.archived).length);
+
+  /** Rendre active, Afficher, Archiver: the actions of one edition. */
+  protected async openMenu(e: Edition): Promise<void> {
+    const items: { value: 'activate' | 'view' | 'archive'; label: string; icon: string; destructive?: boolean }[] = [];
+    if (e.id !== this.session.activeEditionId() && !e.archived)
+      items.push({ value: 'activate', label: 'Rendre active', icon: 'flag-outline' });
+    if (e.id !== this.session.editionId())
+      items.push({ value: 'view', label: 'Afficher cette édition', icon: 'eye-outline' });
+    items.push({
+      value: 'archive',
+      label: e.archived ? 'Désarchiver' : 'Archiver',
+      icon: e.archived ? 'lock-open-outline' : 'archive-outline',
+    });
+    const choice = await this.ui.menu({ header: e.name, items });
+    if (choice === 'activate') await this.activate(e);
+    else if (choice === 'view') await this.view(e);
+    else if (choice === 'archive') await this.toggleArchive(e);
   }
 
   protected async view(e: Edition): Promise<void> {

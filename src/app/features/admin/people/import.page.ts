@@ -8,15 +8,21 @@ import { IMPORT_FIELD_LABELS, importErrorLabel, ROLE_LABELS } from '../../../cor
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { Role } from '../../../domain/models';
-import { counted, pluralOf } from '../../../domain/plural';
-import { buildImportPreview, type ImportField, type ImportPreview } from '../../../domain/roster-import';
+import { counted } from '../../../domain/plural';
+import {
+  buildImportPreview,
+  type ImportField,
+  type ImportPreview,
+  type ImportRow,
+} from '../../../domain/roster-import';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
-import { UI, type Stat } from '../../../shared/ui';
+import { UI } from '../../../shared/ui';
 
 const FIELDS: ImportField[] = ['lastName', 'firstName', 'email', 'program', 'roles'];
 const PREVIEW_ROWS = 100;
+const FIRST_ROWS = 8;
 
 @Component({
   selector: 'app-import',
@@ -24,134 +30,152 @@ const PREVIEW_ROWS = 100;
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/people" /></ion-buttons>
-        <ion-title>Importer des personnes</ion-title>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/people" text="" /></ion-buttons>
+        <ion-title>Importer</ion-title>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <div class="panel">
-          <h3>1. Préparer le fichier</h3>
-          <p class="small">
-            Une ligne par personne, avec les colonnes <strong>Nom</strong>, <strong>Prénom</strong>,
-            <strong>Adresse institutionnelle</strong>, <strong>Formation</strong> (ex. {{ programIds() }}) et,
-            facultatif, <strong>Rôles</strong> (étudiant, encadrant, évaluateur, expert, coordinateur — séparés par des
-            virgules ; étudiant par défaut).
-          </p>
-          <ion-button size="small" fill="outline" (click)="downloadTemplate()"
-            ><ion-icon slot="start" name="download-outline" />Télécharger le modèle</ion-button
-          >
-        </div>
+      <div class="page page--narrow">
+        <ol class="ds-wizard" aria-label="Étapes de l’import">
+          <li [class.is-done]="!!preview()" [attr.aria-current]="!preview() ? 'step' : null"><b>1</b>Fichier</li>
+          <li [class.is-current]="!!preview()" [attr.aria-current]="preview() ? 'step' : null"><b>2</b>Vérifier</li>
+          <li><b>3</b>Importer</li>
+        </ol>
 
-        <div class="panel">
-          <h3>2. Choisir le fichier</h3>
-          <label
-            class="dropzone"
-            [class.dropzone--over]="over()"
-            (dragover)="over.set(true)"
-            (dragleave)="over.set(false)"
-            (drop)="over.set(false)"
-          >
-            <ion-icon [name]="fileName() ? 'document-text-outline' : 'cloud-upload-outline'" aria-hidden="true" />
-            <strong>{{ fileName() || 'Choisir un fichier' }}</strong>
-            <small>{{
-              fileName() ? 'Cliquez pour en choisir un autre' : 'ou déposez-le ici · Excel (.xlsx, .xls) ou CSV'
-            }}</small>
-            <input
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              aria-label="Fichier à importer"
-              (change)="onFile($event)"
-              [disabled]="session.readOnly()"
-            />
-          </label>
-        </div>
+        <label
+          class="ds-card ds-drop"
+          [class.ds-drop--over]="over()"
+          (dragover)="over.set(true)"
+          (dragleave)="over.set(false)"
+          (drop)="over.set(false)"
+        >
+          <span class="ds-row__icon" [class.ds-row__icon--ok]="!!fileName()"
+            ><ion-icon [name]="fileName() ? 'document-text-outline' : 'cloud-upload-outline'" aria-hidden="true"
+          /></span>
+          <span class="ds-row__main">
+            <span class="ds-row__title break">{{ fileName() || 'Choisir un fichier' }}</span>
+            <span class="ds-row__sub">{{
+              fileName() ? 'Toucher pour en choisir un autre' : 'Excel (.xlsx, .xls) ou CSV, une ligne par personne'
+            }}</span>
+          </span>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            aria-label="Fichier à importer"
+            (change)="onFile($event)"
+            [disabled]="session.readOnly()"
+          />
+        </label>
+        <button type="button" class="ds-link-btn" style="margin-top: 10px" (click)="downloadTemplate()">
+          <ion-icon name="download-outline" aria-hidden="true" />Télécharger le modèle
+        </button>
+        @if (!preview()) {
+          <p class="ds-note">
+            <ion-icon name="information-circle-outline" aria-hidden="true" />
+            Colonnes : Nom, Prénom, Adresse institutionnelle, Formation ({{ programIds() }}) et, facultatif, Rôles
+            (étudiant par défaut).
+          </p>
+        }
 
         @if (preview(); as p) {
-          <div class="panel">
-            <h3>3. Vérifier</h3>
-            <app-stats [items]="counts(p)" />
-            <p class="small muted">
-              Colonnes reconnues :
-              @for (f of fields; track f) {
-                {{ fieldLabels[f] }} → {{ p.columns[f] ?? '—' }}{{ $last ? '' : ' · ' }}
-              }
-            </p>
-
-            @if (p.errors.length > 0) {
-              <div class="callout callout--danger">
-                Lignes ignorées (corrigez le fichier puis rechargez-le) :
-                <ul>
-                  @for (err of p.errors.slice(0, 30); track $index) {
-                    <li>{{ err.row ? 'Ligne ' + err.row + ' : ' : '' }}{{ errorLabel(err) }}</li>
-                  }
-                  @if (p.errors.length > 30) {
-                    <li>… et {{ p.errors.length - 30 | counted: 'autre' }}</li>
-                  }
-                </ul>
-              </div>
-            }
-
-            @if (changes().length > 0) {
-              <div class="table-wrap">
-                <table class="data data--cards">
-                  <thead>
-                    <tr>
-                      <th>Nom</th>
-                      <th>Action</th>
-                      <th>E-mail</th>
-                      <th>Formation</th>
-                      <th>Rôles</th>
-                      <th class="num">Ligne</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (r of changes().slice(0, previewRows); track r.email) {
-                      <tr>
-                        <td class="who__name">{{ r.lastName }} {{ r.firstName }}</td>
-                        <td data-label="Action">
-                          <ion-badge [color]="r.action === 'create' ? 'success' : 'primary'">{{
-                            r.action === 'create' ? 'Création' : 'Mise à jour'
-                          }}</ion-badge>
-                        </td>
-                        <td class="span" data-label="E-mail">{{ r.email }}</td>
-                        <td data-label="Formation" [class.td-empty]="!r.program">{{ r.program || '—' }}</td>
-                        <td data-label="Rôles">{{ rolesText(r.roles) }}</td>
-                        <td class="num" data-label="Ligne">{{ r.row }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              @if (changes().length > previewRows) {
-                <p class="muted small">
-                  … et {{ changes().length - previewRows | counted: 'autre ligne' : 'autres lignes' }}.
-                </p>
-              }
-            }
-          </div>
-
-          <div class="panel">
-            <h3>4. Importer</h3>
-            <ion-item lines="none" class="field-toggle">
-              <ion-checkbox [checked]="notify()" (ionChange)="notify.set($event.detail.checked)">
-                Envoyer un e-mail d’inscription aux nouvelles personnes ({{ p.summary.create }})
-              </ion-checkbox>
-            </ion-item>
-            <p class="muted small">
-              Les équipes et les comptes déjà activés sont conservés. Les rôles importés s’ajoutent aux rôles existants.
-            </p>
-            <div class="form-actions">
-              <ion-button (click)="apply()" [disabled]="changes().length === 0 || session.readOnly()">
-                <ion-icon slot="start" name="checkmark-outline" />Importer {{ changes().length | counted: 'ligne' }}
-              </ion-button>
+          <div class="ds-band ds-block">
+            <div>
+              <b>{{ p.summary.create }}</b><span>{{ p.summary.create > 1 ? 'nouvelles' : 'nouvelle' }}</span>
+            </div>
+            <div>
+              <b>{{ p.summary.update }}</b><span>{{ p.summary.update > 1 ? 'mises à jour' : 'mise à jour' }}</span>
+            </div>
+            <div [class.ds-band__bad]="p.errors.length > 0">
+              <b>{{ p.errors.length }}</b><span>{{ p.errors.length > 1 ? 'erreurs' : 'erreur' }}</span>
             </div>
           </div>
+          @if (p.summary.unchanged > 0) {
+            <p class="ds-small ds-muted">
+              {{ p.summary.unchanged | counted: 'ligne inchangée' : 'lignes inchangées' }}.
+            </p>
+          }
+
+          @if (p.errors.length > 0) {
+            <h2 class="ds-sec">À corriger</h2>
+            <ul class="ds-list">
+              @for (err of p.errors.slice(0, 30); track $index) {
+                <li class="ds-row">
+                  <span class="ds-row__icon ds-row__icon--danger"
+                    ><ion-icon name="alert-circle-outline" aria-hidden="true"
+                  /></span>
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">{{ err.row ? 'Ligne ' + err.row : 'Fichier' }}</span>
+                    <span class="ds-row__sub">{{ errorLabel(err) }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (p.errors.length > 30) {
+              <p class="ds-small ds-muted">… et {{ p.errors.length - 30 | counted: 'autre' }}</p>
+            }
+          }
+
+          @if (changes().length > 0) {
+            <div class="ds-sec ds-sec--split">
+              <h2>Aperçu</h2>
+              @if (changes().length > shown() && shown() < previewRows) {
+                <button type="button" class="ds-link-btn" (click)="shown.set(previewRows)">Tout voir</button>
+              }
+            </div>
+            <ul class="ds-list">
+              @for (r of changes().slice(0, shown()); track r.email) {
+                <li class="ds-row">
+                  <span [class]="'ds-badge ' + (r.action === 'create' ? 'ds-badge--ok' : 'ds-badge--info')">{{
+                    r.action === 'create' ? 'Ajout' : 'Modif.'
+                  }}</span>
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">{{ r.lastName }} {{ r.firstName }}</span>
+                    <span class="ds-row__sub">{{ changeText(r) }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (changes().length > shown()) {
+              <p class="ds-small ds-muted">
+                … et {{ changes().length - shown() | counted: 'autre ligne' : 'autres lignes' }}.
+              </p>
+            }
+            <ion-toggle class="ds-block" [checked]="notify()" (ionChange)="notify.set($event.detail.checked)">
+              Envoyer un e-mail d’inscription aux nouvelles personnes ({{ p.summary.create }})
+            </ion-toggle>
+            <p class="ds-note">
+              <ion-icon name="information-circle-outline" aria-hidden="true" />
+              Les équipes et les comptes activés sont conservés ; les rôles importés s’ajoutent aux rôles existants.
+            </p>
+          }
+          <p class="ds-small ds-muted">
+            Colonnes reconnues :
+            @for (f of fields; track f) {
+              {{ fieldLabels[f] }} → {{ p.columns[f] ?? '—' }}{{ $last ? '' : ' · ' }}
+            }
+          </p>
         }
       </div>
     </ion-content>
+
+    @if (preview(); as p) {
+      <ion-footer class="ds-footbar">
+        <div class="ds-savebar">
+          <span class="ds-savebar__text">{{
+            p.errors.length
+              ? p.errors.length > 1
+                ? 'Les lignes en erreur seront ignorées.'
+                : 'La ligne en erreur sera ignorée.'
+              : 'Rien n’est enregistré avant d’importer.'
+          }}</span>
+          <ion-button (click)="apply()" [disabled]="changes().length === 0 || session.readOnly()">
+            Importer {{ changes().length }}
+          </ion-button>
+        </div>
+      </ion-footer>
+    }
   `,
 })
 export class ImportPage {
@@ -172,6 +196,7 @@ export class ImportPage {
   private readonly rawRows = signal<Record<string, unknown>[] | null>(null);
   protected readonly fileName = signal('');
   protected readonly notify = signal(true);
+  protected readonly shown = signal(FIRST_ROWS);
   /** A file is being dragged over the drop area. */
   protected readonly over = signal(false);
 
@@ -195,15 +220,26 @@ export class ImportPage {
     (this.preview()?.rows ?? []).filter((r) => r.action === 'create' || r.changes.length > 0),
   );
 
-  protected counts(p: ImportPreview): Stat[] {
-    const s = p.summary;
-    return [
-      { value: s.total, label: pluralOf(s.total, 'ligne') },
-      { value: s.create, label: 'à créer', tone: s.create ? 'success' : 'neutral' },
-      { value: s.update, label: 'à mettre à jour' },
-      { value: s.unchanged, label: pluralOf(s.unchanged, 'inchangée') },
-      { value: s.invalid, label: 'en erreur', tone: s.invalid ? 'danger' : 'neutral' },
-    ];
+  /** « LM3 · étudiant » for a new person, « Formation : ING4 → LM3 » for an update. */
+  protected changeText(r: ImportRow): string {
+    if (r.action === 'create') return [r.program, this.rolesText(r.roles).toLowerCase()].filter(Boolean).join(' · ');
+    const before = this.existingMap().get(r.email);
+    return r.changes
+      .map((c) => {
+        switch (c) {
+          case 'program':
+            return `Formation : ${before?.program ?? '—'} → ${r.program ?? '—'}`;
+          case 'firstName':
+            return `Prénom : ${before?.firstName ?? '—'} → ${r.firstName}`;
+          case 'lastName':
+            return `Nom : ${before?.lastName ?? '—'} → ${r.lastName}`;
+          case 'roles': {
+            const added = r.roles.filter((x) => !before?.roles.includes(x));
+            return `Rôle${added.length > 1 ? 's' : ''} ajouté${added.length > 1 ? 's' : ''} : ${this.rolesText(added).toLowerCase()}`;
+          }
+        }
+      })
+      .join(' · ');
   }
 
   protected rolesText(roles: readonly Role[]): string {
@@ -281,6 +317,7 @@ export class ImportPage {
       );
       this.rawRows.set(null);
       this.fileName.set('');
+      this.shown.set(FIRST_ROWS);
     }
   }
 }

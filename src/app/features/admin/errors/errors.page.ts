@@ -1,17 +1,17 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
 import { ErrorReportsRepository } from '../../../core/data/error-reports.repository';
 import { UiService } from '../../../core/ui/ui.service';
 import { APP_VERSION } from '../../../core/version';
 import type { ErrorGroup, ErrorReport } from '../../../domain/error-report';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
 @Component({
   selector: 'app-errors',
-  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .entry {
       padding: 10px 0;
@@ -47,6 +47,7 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Erreurs signalées</ion-title>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
@@ -54,61 +55,102 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
     </ion-header>
 
     <ion-content>
-      <div class="page stack">
-        <p class="hint">
-          Incidents techniques rencontrés par les utilisateurs, envoyés automatiquement et regroupés par problème. Ils
-          sont supprimés au bout de 30 jours. Version de l’application : {{ version }}.
-        </p>
+      <div class="page page--narrow">
         @if (repo.groups(); as groups) {
+          <p class="ds-lead">{{ groups.length | counted: 'problème' }} · 30 derniers jours</p>
           @if (groups.length === 0) {
-            <div class="empty"><ion-icon name="checkmark-circle-outline" />Aucune erreur signalée.</div>
+            <div class="ds-card ds-empty">
+              <div class="ds-empty__ill"><ion-icon name="checkmark-circle-outline" aria-hidden="true" /></div>
+              <h3>Aucune erreur signalée</h3>
+              <p>Tout fonctionne pour les utilisateurs.</p>
+            </div>
           } @else {
-            <ion-list lines="full" class="panel ion-no-padding">
+            <ul class="ds-list">
               @for (g of groups; track g.key) {
-                <ion-item
-                  button
-                  [detail]="true"
-                  [detailIcon]="open() === g.key ? 'chevron-up-outline' : 'chevron-down-outline'"
-                  (click)="open.set(open() === g.key ? null : g.key)"
-                >
-                  <ion-label class="ion-text-wrap entry">
-                    <h3 class="break">{{ g.latest.message }}</h3>
-                    <p>
-                      {{ g.reports.length }} fois · {{ g.people | counted: 'personne' }} · dernière fois le
-                      {{ g.latest.createdAt | frDate }}
-                    </p>
-                  </ion-label>
-                </ion-item>
-                @if (open() === g.key) {
-                  <div class="ion-padding">
-                    <dl>
-                      <dt>Pages</dt>
-                      <dd>{{ g.pages.join(', ') }}</dd>
-                      <dt>Dernière personne</dt>
-                      <dd>{{ g.latest.actorEmail }}</dd>
-                      <dt>Appareil</dt>
-                      <dd>{{ g.latest.platform }} · {{ g.latest.userAgent }}</dd>
+                <li>
+                  <button type="button" class="ds-row ds-row--top" (click)="open.set(g.key)">
+                    <span class="ds-row__icon ds-row__icon--danger"
+                      ><ion-icon name="alert-circle-outline" aria-hidden="true"
+                    /></span>
+                    <span class="ds-row__main">
+                      <span class="ds-row__title break">{{ g.latest.message }}</span>
+                      <span class="ds-row__sub"
+                        >{{ g.reports.length }} fois · {{ g.people | counted: 'personne' }} ·
+                        {{ g.latest.platform }}</span
+                      >
+                      <span class="ds-row__sub ds-mono"
+                        >{{ g.latest.code ? g.latest.code + ' · ' : '' }}v{{ g.latest.version }}</span
+                      >
+                    </span>
+                    <span class="ds-row__end-line ds-small ds-muted">{{
+                      g.latest.createdAt | frDate: 'dayShort'
+                    }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <p class="ds-note">
+            <ion-icon name="information-circle-outline" aria-hidden="true" />
+            Envoyées automatiquement par l’application. Touchez une erreur pour copier le détail ou la marquer réglée.
+            @if (version !== 'local') {
+              Version actuelle : {{ version }}.
+            }
+          </p>
+
+          <ion-modal
+            class="ds-sheet"
+            [isOpen]="!!openGroup()"
+            [initialBreakpoint]="1"
+            [breakpoints]="[0, 1]"
+            (didDismiss)="open.set(null)"
+          >
+            <ng-template>
+              @if (openGroup(); as g) {
+                <div class="ds-sheet__body">
+                  <span class="ds-label">{{ g.reports.length }} fois · {{ g.people | counted: 'personne' }}</span>
+                  <h2 class="break">{{ g.latest.message }}</h2>
+                  <div class="ds-list ds-block">
+                    @if (g.latest.code) {
+                      <dl class="ds-field ds-field--row">
+                        <dt>Code</dt>
+                        <dd class="ds-mono">{{ g.latest.code }}</dd>
+                      </dl>
+                    }
+                    <dl class="ds-field ds-field--row">
                       <dt>Version</dt>
                       <dd>{{ g.latest.version }}</dd>
-                      @if (g.latest.code) {
-                        <dt>Code</dt>
-                        <dd>{{ g.latest.code }}</dd>
-                      }
                     </dl>
-                    @if (g.latest.stack) {
-                      <pre>{{ g.latest.stack }}</pre>
-                    }
-                    <div class="form-actions">
-                      <ion-button fill="outline" (click)="copy(g.latest)">Copier le détail</ion-button>
-                      <ion-button (click)="resolve(g)">Marquer comme réglée</ion-button>
-                    </div>
+                    <dl class="ds-field ds-field--row">
+                      <dt>Dernière fois</dt>
+                      <dd>{{ g.latest.createdAt | frDate }}</dd>
+                    </dl>
+                    <dl class="ds-field">
+                      <dt>Pages</dt>
+                      <dd class="break">{{ g.pages.join(', ') }}</dd>
+                    </dl>
+                    <dl class="ds-field">
+                      <dt>Dernière personne</dt>
+                      <dd class="break">{{ g.latest.actorEmail }}</dd>
+                    </dl>
+                    <dl class="ds-field">
+                      <dt>Appareil</dt>
+                      <dd class="break">{{ g.latest.platform }} · {{ g.latest.userAgent }}</dd>
+                    </dl>
                   </div>
-                }
+                  @if (g.latest.stack) {
+                    <pre class="ds-pre">{{ g.latest.stack }}</pre>
+                  }
+                  <div class="ds-actions ds-block">
+                    <ion-button fill="outline" (click)="copy(g.latest)">Copier le détail</ion-button>
+                    <ion-button (click)="resolveAndClose(g)">Marquer comme réglée</ion-button>
+                  </div>
+                </div>
               }
-            </ion-list>
-          }
+            </ng-template>
+          </ion-modal>
         } @else {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 120px; border-radius: 18px" />
         }
       </div>
     </ion-content>
@@ -119,6 +161,7 @@ export class ErrorsPage {
   private readonly ui = inject(UiService);
   protected readonly version = APP_VERSION;
   protected readonly open = signal<string | null>(null);
+  protected readonly openGroup = computed(() => this.repo.groups()?.find((g) => g.key === this.open()) ?? null);
 
   /** For the developer: everything but the person's address. */
   protected async copy(r: ErrorReport): Promise<void> {
@@ -132,6 +175,11 @@ export class ErrorsPage {
       r.stack,
     ].join('\n');
     await this.ui.busy(() => navigator.clipboard.writeText(text), { success: 'Détail copié.' });
+  }
+
+  protected async resolveAndClose(g: ErrorGroup): Promise<void> {
+    this.open.set(null);
+    await this.resolve(g);
   }
 
   protected async resolve(g: ErrorGroup): Promise<void> {

@@ -1,5 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, type WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { EditionData, live } from '../../../core/data/edition-data.service';
 import { EditionsRepository } from '../../../core/data/editions.repository';
@@ -7,21 +8,21 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { fullName, type RosterEntry } from '../../../domain/models';
 import { counted } from '../../../domain/plural';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
 type Group = 'students' | 'studentsNoTeam' | 'notActivated' | 'supervisors' | 'evaluators' | 'experts' | 'coordinators';
 
-const GROUPS: readonly { id: Group; label: string }[] = [
-  { id: 'students', label: 'Étudiants' },
-  { id: 'studentsNoTeam', label: 'Étudiants sans équipe' },
-  { id: 'notActivated', label: 'Personnes sans compte activé' },
-  { id: 'supervisors', label: 'Encadrants' },
-  { id: 'evaluators', label: 'Évaluateurs' },
-  { id: 'experts', label: 'Experts TSP' },
-  { id: 'coordinators', label: 'Coordinateurs' },
+const GROUPS: readonly { id: Group; label: string; short: string }[] = [
+  { id: 'students', label: 'Étudiants', short: 'Étudiants' },
+  { id: 'studentsNoTeam', label: 'Étudiants sans équipe', short: 'Sans équipe' },
+  { id: 'notActivated', label: 'Personnes sans compte activé', short: 'Comptes non activés' },
+  { id: 'supervisors', label: 'Encadrants', short: 'Encadrants' },
+  { id: 'evaluators', label: 'Évaluateurs', short: 'Évaluateurs' },
+  { id: 'experts', label: 'Experts TSP', short: 'Experts' },
+  { id: 'coordinators', label: 'Coordinateurs', short: 'Coordinateurs' },
 ];
 
 const LINKS: readonly { value: string; label: string }[] = [
@@ -36,10 +37,11 @@ const LINKS: readonly { value: string; label: string }[] = [
 
 @Component({
   selector: 'app-broadcast',
-  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Diffusion</ion-title>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
@@ -47,105 +49,132 @@ const LINKS: readonly { value: string; label: string }[] = [
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <div class="panel">
-          <div class="section-title">Destinataires</div>
-          <div class="check-grid">
-            @for (g of groups; track g.id) {
-              <ion-item>
-                <ion-checkbox [checked]="selected().has(g.id)" (ionChange)="toggle(g.id, $event.detail.checked)">
-                  {{ g.label }} <span class="soft">({{ groupCounts()[g.id] }})</span>
-                </ion-checkbox>
-              </ion-item>
-            }
-          </div>
-          @if (studentGroupSelected()) {
-            <div class="grid fields-gap">
-              <ion-select
-                fill="outline"
-                label="Formations"
-                labelPlacement="stacked"
-                placeholder="Toutes les formations"
-                [multiple]="true"
-                [value]="programs()"
-                (ionChange)="programs.set($event.detail.value ?? [])"
-              >
-                @for (p of editionPrograms(); track p.id) {
-                  <ion-select-option [value]="p.id">{{ p.id }}</ion-select-option>
-                }
-              </ion-select>
-              <ion-select
-                fill="outline"
-                label="Équipes"
-                labelPlacement="stacked"
-                placeholder="Toutes les équipes"
-                [multiple]="true"
-                [value]="teamIds()"
-                (ionChange)="teamIds.set($event.detail.value ?? [])"
-              >
-                @for (t of sortedTeams(); track t.id) {
-                  <ion-select-option [value]="t.id">{{ t.name }}</ion-select-option>
-                }
-              </ion-select>
-            </div>
-          }
-          <div class="recipients">
-            <span
-              ><strong>{{ recipients().length | counted: 'destinataire' }}</strong
-              ><span class="soft"> · vous ne recevez pas vos propres envois</span></span
+      <div class="page page--narrow">
+        <p class="ds-lead">Notification dans l’application, sur le téléphone et par e-mail</p>
+
+        <h2 class="ds-sec">À qui</h2>
+        <div class="ds-chips ds-chips--wrap" role="group" aria-label="Destinataires">
+          @for (g of groups; track g.id) {
+            <button
+              type="button"
+              class="ds-chip"
+              [attr.aria-pressed]="selected().has(g.id)"
+              (click)="toggle(g.id, !selected().has(g.id))"
             >
-            @if (recipients().length > 0) {
-              <ion-button size="small" fill="clear" (click)="showRecipients.set(!showRecipients())">{{
-                showRecipients() ? 'Masquer la liste' : 'Voir la liste'
-              }}</ion-button>
-            }
-          </div>
-          @if (showRecipients()) {
-            <p class="hint">{{ recipientNames() }}</p>
+              {{ g.short }} <span class="ds-chip__count">{{ groupCounts()[g.id] }}</span>
+            </button>
           }
+          @if (studentGroupSelected()) {
+            <button
+              type="button"
+              class="ds-chip"
+              [attr.aria-pressed]="programs().length + teamIds().length > 0"
+              [attr.aria-expanded]="refine()"
+              (click)="refine.set(!refine())"
+            >
+              <ion-icon name="options-outline" aria-hidden="true" />Affiner
+            </button>
+          }
+        </div>
+        @if (studentGroupSelected() && refine()) {
+          <div class="ds-card ds-card--pad stack ds-block">
+            <span class="ds-label">Formations</span>
+            <div class="ds-chips ds-chips--wrap" role="group" aria-label="Formations">
+              @for (p of editionPrograms(); track p.id) {
+                <button
+                  type="button"
+                  class="ds-chip"
+                  [attr.aria-pressed]="programs().includes(p.id)"
+                  (click)="toggleList(programs, p.id)"
+                >
+                  {{ p.id }}
+                </button>
+              }
+            </div>
+            <span class="ds-label">Équipes</span>
+            <div class="ds-chips ds-chips--wrap" role="group" aria-label="Équipes">
+              @for (t of sortedTeams(); track t.id) {
+                <button
+                  type="button"
+                  class="ds-chip"
+                  [attr.aria-pressed]="teamIds().includes(t.id)"
+                  (click)="toggleList(teamIds, t.id)"
+                >
+                  {{ t.name }}
+                </button>
+              }
+            </div>
+            <p class="ds-small ds-muted">Ne filtre que les étudiants : l’équipe pédagogique choisie reçoit toujours.</p>
+          </div>
+        }
+        <p class="ds-small ds-muted ds-recipients">
+          {{ recipients().length | counted: 'destinataire' }} · vous ne recevez pas vos propres envois
+          @if (recipients().length > 0) {
+            ·
+            <button type="button" class="ds-link-btn ds-small" (click)="showRecipients.set(!showRecipients())">
+              {{ showRecipients() ? 'masquer' : 'voir la liste' }}
+            </button>
+          }
+        </p>
+        @if (showRecipients()) {
+          <p class="ds-small">{{ recipientNames() }}</p>
+        }
+
+        <h2 class="ds-sec">Message</h2>
+        <div class="stack">
+          <ion-input
+            fill="outline"
+            label="Titre"
+            labelPlacement="stacked"
+            [maxlength]="140"
+            [counter]="true"
+            [(ngModel)]="title"
+          />
+          <ion-textarea
+            fill="outline"
+            label="Message"
+            labelPlacement="stacked"
+            [autoGrow]="true"
+            [maxlength]="1000"
+            [counter]="true"
+            [(ngModel)]="body"
+          />
+          <ion-select
+            fill="outline"
+            label="Ouvrir au toucher"
+            labelPlacement="stacked"
+            interface="popover"
+            [(ngModel)]="link"
+          >
+            @for (l of links; track l.value) {
+              <ion-select-option [value]="l.value">{{ l.label }}</ion-select-option>
+            }
+          </ion-select>
         </div>
 
-        <div class="panel">
-          <div class="section-title">Message</div>
-          <div class="form-grid">
-            <ion-item class="span"
-              ><ion-input label="Titre" labelPlacement="stacked" [maxlength]="140" [counter]="true" [(ngModel)]="title"
-            /></ion-item>
-            <ion-item class="span">
-              <ion-textarea
-                label="Texte"
-                labelPlacement="stacked"
-                [autoGrow]="true"
-                [maxlength]="1000"
-                [counter]="true"
-                [(ngModel)]="body"
-              />
-            </ion-item>
-            <ion-item class="span">
-              <ion-select
-                label="Lien ouvert au toucher"
-                labelPlacement="stacked"
-                interface="popover"
-                [(ngModel)]="link"
-              >
-                @for (l of links; track l.value) {
-                  <ion-select-option [value]="l.value">{{ l.label }}</ion-select-option>
-                }
-              </ion-select>
-            </ion-item>
-          </div>
-          <p class="hint">
-            Le message apparaît dans les notifications de l’app ; il est aussi envoyé en notification push et par e-mail
-            par la tâche planifiée (quelques minutes).
-          </p>
-          <div class="form-actions">
-            <ion-button (click)="send()" [disabled]="!canSend() || session.readOnly()"
-              ><ion-icon slot="start" name="send-outline" />Envoyer</ion-button
-            >
-          </div>
+        <h2 class="ds-sec">Aperçu</h2>
+        <div class="ds-push" aria-label="Aperçu de la notification">
+          <span class="ds-push__icon" aria-hidden="true"><ion-icon name="notifications-outline" /></span>
+          <span class="ds-row__main">
+            <span class="ds-push__app">Challenge · maintenant</span>
+            <span class="ds-row__title">{{ title().trim() || 'Titre du message' }}</span>
+            <span class="ds-row__sub ds-prewrap">{{ body().trim() || 'Le texte du message apparaît ici.' }}</span>
+          </span>
         </div>
+        <p class="ds-note">
+          <ion-icon name="information-circle-outline" aria-hidden="true" />
+          Visible tout de suite dans Messages ; la notification et l’e-mail partent en quelques minutes.
+        </p>
       </div>
     </ion-content>
+
+    <ion-footer class="ds-footbar">
+      <div class="ds-savebar">
+        <ion-button expand="block" class="ds-grow" (click)="send()" [disabled]="!canSend() || session.readOnly()">
+          <ion-icon slot="start" name="send-outline" />Envoyer à {{ recipients().length | counted: 'personne' }}
+        </ion-button>
+      </div>
+    </ion-footer>
   `,
 })
 export class BroadcastPage {
@@ -160,10 +189,15 @@ export class BroadcastPage {
   private readonly roster = live(this.data.roster$);
   private readonly teams = live(this.data.teams$);
 
-  protected readonly selected = signal<ReadonlySet<Group>>(new Set(['students']));
+  /** `?to=notActivated` (from Pilotage) preselects that group. */
+  private readonly preset = inject(ActivatedRoute).snapshot.queryParamMap.get('to');
+  protected readonly selected = signal<ReadonlySet<Group>>(
+    new Set([GROUPS.some((g) => g.id === this.preset) ? (this.preset as Group) : 'students']),
+  );
   protected readonly programs = signal<string[]>([]);
   protected readonly teamIds = signal<string[]>([]);
   protected readonly showRecipients = signal(false);
+  protected readonly refine = signal(false);
   protected readonly title = signal('');
   protected readonly body = signal('');
   protected readonly link = signal('');
@@ -235,6 +269,10 @@ export class BroadcastPage {
   protected readonly canSend = computed(
     () => this.recipients().length > 0 && this.title().trim().length > 0 && this.body().trim().length > 0,
   );
+
+  protected toggleList(list: WritableSignal<string[]>, id: string): void {
+    list.update((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  }
 
   protected toggle(g: Group, on: boolean): void {
     this.selected.update((s) => {

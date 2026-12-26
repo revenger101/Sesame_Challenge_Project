@@ -14,11 +14,11 @@ import {
   type ExistingTeam,
 } from '../../../domain/auto-assignment';
 import { fullName } from '../../../domain/models';
-import { counted, pluralOf } from '../../../domain/plural';
+import { counted } from '../../../domain/plural';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
-import { UI, type Stat } from '../../../shared/ui';
+import { UI } from '../../../shared/ui';
 
 @Component({
   selector: 'app-auto-assign',
@@ -26,127 +26,156 @@ import { UI, type Stat } from '../../../shared/ui';
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/teams" /></ion-buttons>
-        <ion-title>Affectation automatique</ion-title>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/teams" text="" /></ion-buttons>
+        <ion-title>Affectation auto</ion-title>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page stack">
-        <div class="panel">
-          <p class="small ion-no-margin">
-            Seuls les étudiants <strong>sans équipe</strong> sont affectés ; les membres actuels ne bougent pas. Les
-            équipes existantes sont d’abord complétées jusqu’aux minimums, puis de nouvelles équipes sont créées, et le
-            reste est réparti là où il y a de la place, en respectant les règles de composition de l’édition.
-          </p>
-          <div class="check-grid ion-margin-top">
-            <ion-item><ion-toggle [(ngModel)]="createTeams">Créer de nouvelles équipes</ion-toggle></ion-item>
-            <ion-item
-              ><ion-toggle [(ngModel)]="forcePlacement"
-                >Placer tout le monde, même au-delà des maximums</ion-toggle
-              ></ion-item
-            >
-          </div>
-          <div class="auto-fields">
-            <ion-input
-              fill="outline"
-              label="Préfixe des nouvelles équipes"
-              labelPlacement="stacked"
-              [(ngModel)]="prefix"
-            />
-            <ion-input
-              fill="outline"
-              label="Numéro du tirage"
-              labelPlacement="stacked"
-              type="number"
-              min="0"
-              [(ngModel)]="seed"
-            />
-            <ion-button fill="outline" (click)="reshuffle()"
-              ><ion-icon slot="start" name="shuffle-outline" />Nouveau tirage</ion-button
-            >
-          </div>
-          <p class="hint">Un même numéro redonne toujours la même répartition.</p>
-        </div>
+      <div class="page page--narrow">
+        <p class="ds-lead">Seuls les étudiants sans équipe sont placés : les membres actuels ne bougent pas.</p>
 
         @if (plan(); as p) {
-          <app-stats [items]="counts(p)" />
+          <div class="ds-band ds-band--4">
+            <div>
+              <b>{{ p.stats.candidates }}</b><span>sans équipe</span>
+            </div>
+            <div>
+              <b>{{ p.stats.placed }}</b><span>{{ p.stats.placed > 1 ? 'placés' : 'placé' }}</span>
+            </div>
+            <div [class.ds-band__bad]="p.unplaced.length > 0">
+              <b>{{ p.unplaced.length }}</b><span>non placé{{ p.unplaced.length > 1 ? 's' : '' }}</span>
+            </div>
+            <div>
+              <b>{{ p.stats.compliantBefore }}→{{ p.stats.compliantAfter }}</b
+              ><span>conformes</span>
+            </div>
+          </div>
 
           @if (p.stats.candidates === 0) {
-            <div class="empty"><ion-icon name="checkmark-circle-outline" />Tous les étudiants ont une équipe.</div>
-          } @else {
-            <div class="table-wrap">
-              <table class="data data--cards">
-                <thead>
-                  <tr>
-                    <th>Équipe</th>
-                    <th>Ajouts</th>
-                    <th class="num">Taille</th>
-                    <th>Résultat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (t of changedTeams(); track t.id) {
-                    <tr>
-                      <td>
-                        <div class="who">
-                          <app-avatar [name]="t.name" [team]="true" />
-                          <span
-                            ><span class="who__name">{{ t.name }}</span>
-                            @if (t.isNew) {
-                              <ion-badge color="primary">Nouvelle</ion-badge>
-                            }
-                          </span>
-                        </div>
-                      </td>
-                      <td class="span" data-label="Ajouts">
-                        @for (a of t.added; track a.email) {
-                          <div>
-                            {{ name(a) }} <span class="soft">· {{ a.program }}</span>
-                          </div>
-                        }
-                      </td>
-                      <td class="num" data-label="Taille">{{ t.members.length }}</td>
-                      <td data-label="Résultat">
-                        @if (t.report.compliant) {
-                          <ion-badge color="success">Conforme</ion-badge>
-                        } @else {
-                          <ion-badge [color]="t.report.incompleteOnly ? 'warning' : 'danger'">{{
-                            t.report.incompleteOnly ? 'Incomplète' : 'Non conforme'
-                          }}</ion-badge>
-                          <div class="small muted">{{ issues(t.report) }}</div>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+            <div class="ds-card ds-empty">
+              <div class="ds-empty__ill"><ion-icon name="checkmark-circle-outline" aria-hidden="true" /></div>
+              <h3>Tous les étudiants ont une équipe</h3>
+              <p>Il n’y a personne à placer.</p>
             </div>
-
+          } @else {
             @if (p.unplaced.length > 0) {
-              <div class="callout callout--danger">
-                Non placés :
-                <ul>
-                  @for (u of p.unplaced; track u.candidate.email) {
-                    <li>{{ name(u.candidate) }} ({{ u.candidate.program || '?' }}) — {{ unplacedLabels[u.reason] }}</li>
-                  }
-                </ul>
-              </div>
+              <h2 class="ds-sec">Non placés</h2>
+              <ul class="ds-list">
+                @for (u of p.unplaced; track u.candidate.email) {
+                  <li class="ds-row">
+                    <span class="ds-row__icon ds-row__icon--danger"
+                      ><ion-icon name="person-remove-outline" aria-hidden="true"
+                    /></span>
+                    <span class="ds-row__main">
+                      <span class="ds-row__title">{{ name(u.candidate) }} · {{ u.candidate.program || '?' }}</span>
+                      <span class="ds-row__sub">{{ unplacedLabels[u.reason] }}</span>
+                    </span>
+                  </li>
+                }
+              </ul>
             }
 
-            <div class="form-actions">
-              <ion-button (click)="apply(p)" [disabled]="p.stats.placed === 0 || session.readOnly()">
-                <ion-icon slot="start" name="checkmark-outline" />Appliquer
-                {{ p.stats.placed | counted: 'affectation' }}
-              </ion-button>
-            </div>
+            <h2 class="ds-sec">Changements prévus</h2>
+            <ul class="ds-list">
+              @for (t of changedTeams(); track t.id) {
+                <li class="ds-row ds-row--top">
+                  <app-avatar [name]="t.name" [team]="true" />
+                  <span class="ds-row__main">
+                    <span class="ds-row__title"
+                      >{{ t.name }}
+                      @if (t.isNew) {
+                        <span class="ds-badge ds-badge--info">Nouvelle</span>
+                      }
+                    </span>
+                    <span class="ds-row__sub">{{ addedText(t.added) }}</span>
+                    @if (!t.report.compliant) {
+                      <span class="ds-row__sub ds-warn-text">{{ issues(t.report) }}</span>
+                    }
+                  </span>
+                  <span
+                    [class]="
+                      'ds-badge ' +
+                      (t.report.compliant
+                        ? 'ds-badge--ok'
+                        : t.report.incompleteOnly
+                          ? 'ds-badge--warn'
+                          : 'ds-badge--danger')
+                    "
+                    >{{
+                      t.report.compliant ? 'Conforme' : t.report.incompleteOnly ? 'Incomplète' : 'Non conforme'
+                    }}</span
+                  >
+                </li>
+              } @empty {
+                <li class="ds-row"><span class="ds-row__sub">Aucune équipe ne change.</span></li>
+              }
+            </ul>
           }
+
+          <details class="ds-card ds-details">
+            <summary>
+              <span class="ds-row__main">
+                <span class="ds-row__title">Options</span>
+                <span class="ds-row__sub"
+                  >Nouvelles équipes : {{ createTeams() ? 'oui' : 'non' }} · au-delà des maximums :
+                  {{ forcePlacement() ? 'oui' : 'non' }}</span
+                >
+              </span>
+              <ion-icon class="ds-row__end" name="chevron-down-outline" aria-hidden="true" />
+            </summary>
+            <div class="ds-details__body stack">
+              <ion-toggle [(ngModel)]="createTeams">Créer de nouvelles équipes</ion-toggle>
+              <ion-toggle [(ngModel)]="forcePlacement">Placer tout le monde, même au-delà des maximums</ion-toggle>
+              <ion-input
+                fill="outline"
+                label="Nom des nouvelles équipes"
+                labelPlacement="stacked"
+                helperText="Suivi d’un numéro : Équipe 1, Équipe 2…"
+                [(ngModel)]="prefix"
+              />
+              <ion-input
+                fill="outline"
+                label="Numéro du tirage"
+                labelPlacement="stacked"
+                helperText="Un même numéro redonne toujours la même répartition."
+                type="number"
+                min="0"
+                [(ngModel)]="seed"
+              />
+            </div>
+          </details>
+
+          <div class="ds-list ds-block">
+            <div class="ds-row">
+              <span class="ds-row__main">
+                <span class="ds-row__title">Autre répartition</span>
+                <span class="ds-row__sub">Tirage n° {{ seed() }}</span>
+              </span>
+              <button type="button" class="ds-link-btn" (click)="reshuffle()">
+                <ion-icon name="shuffle-outline" aria-hidden="true" />Nouveau tirage
+              </button>
+            </div>
+          </div>
         } @else {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 76px; border-radius: 18px" />
         }
       </div>
     </ion-content>
+
+    @if (plan(); as p) {
+      @if (p.stats.candidates > 0) {
+        <ion-footer class="ds-footbar">
+          <div class="ds-savebar">
+            <span class="ds-savebar__text">Rien n’est enregistré avant de valider.</span>
+            <ion-button (click)="apply(p)" [disabled]="p.stats.placed === 0 || session.readOnly()">
+              Appliquer {{ p.stats.placed }}
+            </ion-button>
+          </div>
+        </ion-footer>
+      }
+    }
   `,
 })
 export class AutoAssignPage {
@@ -191,16 +220,14 @@ export class AutoAssignPage {
 
   protected readonly changedTeams = computed(() => (this.plan()?.teams ?? []).filter((t) => t.added.length > 0));
 
-  protected counts(p: AutoAssignPlan): Stat[] {
-    const s = p.stats;
-    const left = p.unplaced.length;
-    return [
-      { value: s.candidates, label: pluralOf(s.candidates, 'étudiant sans équipe', 'étudiants sans équipe') },
-      { value: s.placed, label: pluralOf(s.placed, 'placé'), tone: s.placed ? 'success' : 'neutral' },
-      { value: left, label: pluralOf(left, 'non placé', 'non placés'), tone: left ? 'danger' : 'neutral' },
-      { value: s.newTeams, label: pluralOf(s.newTeams, 'nouvelle équipe', 'nouvelles équipes') },
-      { value: `${s.compliantBefore} → ${s.compliantAfter}`, label: 'équipes conformes' },
-    ];
+  /** « Bilel Mansouri, Salma Masmoudi (ING4) · Rania Kallel (LM3) »: the people added, by programme. */
+  protected addedText(added: readonly Candidate[]): string {
+    const groups = new Map<string, string[]>();
+    for (const a of added) {
+      const key = a.program || '?';
+      groups.set(key, [...(groups.get(key) ?? []), fullName(a)]);
+    }
+    return [...groups].map(([program, names]) => `${names.join(', ')} (${program})`).join(' · ');
   }
 
   protected name(c: Candidate): string {

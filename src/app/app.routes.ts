@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, roleGuard, roleMatch, STAFF } from './core/session/guards';
+import { authGuard, guestGuard, roleGuard, roleMatch, staffHomeGuard, STAFF } from './core/session/guards';
 import { unsavedChangesGuard } from './core/ui/unsaved-changes';
 
 export const routes: Routes = [
@@ -44,7 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shell/shell.page').then((m) => m.ShellPage),
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+      {
+        path: 'home',
+        canActivate: [staffHomeGuard],
+        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+      },
       {
         path: 'calendar',
         loadComponent: () => import('./features/calendar/calendar.page').then((m) => m.CalendarPage),

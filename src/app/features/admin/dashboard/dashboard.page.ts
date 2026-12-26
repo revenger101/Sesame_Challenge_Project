@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { EditionData, live } from '../../../core/data/edition-data.service';
 import { EditionsRepository } from '../../../core/data/editions.repository';
@@ -18,10 +19,11 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { CompositionIssueCode } from '../../../domain/composition';
 import { validateEditionSettings } from '../../../domain/edition-defaults';
-import { computeDashboard, type DashboardKpis } from '../../../domain/kpi';
+import { computeDashboard, type AlertCode, type DashboardKpis } from '../../../domain/kpi';
 import {
   EDITION_PHASES,
   EDITION_ROLES,
+  type Edition,
   EVALUATION_STAGES,
   EVALUATION_STATUSES,
   type EditionPhase,
@@ -41,28 +43,65 @@ const ALERT_ICONS = {
   info: 'information-circle-outline',
 } as const;
 const shortDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' } as const;
+const ALERT_TAGS = { danger: 'Urgent', warning: 'À surveiller', info: 'Info' } as const;
+
+/** What to do about each alert, under its count in « À traiter ». */
+const ALERT_HINTS: Record<AlertCode, string> = {
+  students_without_team: 'Affectation automatique possible',
+  non_compliant_teams: 'Voir ce qui manque à chaque équipe',
+  teams_without_supervisor: 'Choisir un encadrant',
+  teams_without_sheet: 'Rappeler aux équipes de la compléter',
+  booking_conflicts: 'Déplacer le rendez-vous ou l’atelier',
+  teams_over_booking_limit: 'Voir leurs rendez-vous',
+  low_attendance: 'Voir les feuilles de présence',
+  overdue_evaluations: 'Relancer les évaluateurs',
+  teams_without_jury: 'Affecter des évaluateurs',
+  inactive_accounts: 'Envoyer un rappel',
+  results_outdated: 'Recalculer et republier',
+  pending_invitations_after_deadline: 'Voir les équipes',
+};
+
+/** Alerts that lead straight to the action rather than to the list. */
+const ALERT_ACTIONS: Partial<Record<AlertCode, string>> = {
+  students_without_team: '/app/admin/teams/auto',
+  inactive_accounts: '/app/admin/broadcast?to=notActivated',
+};
+
+const DEADLINES: readonly { key: keyof Edition['dates']; label: string }[] = [
+  { key: 'registrationOpensAt', label: 'Ouverture des inscriptions' },
+  { key: 'registrationDeadline', label: 'Clôture' },
+  { key: 'sheetDeadline', label: 'Fiches projet' },
+  { key: 'challengeStart', label: 'Début du Challenge' },
+  { key: 'challengeEnd', label: 'Fin du Challenge' },
+];
+const deadlineDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+interface Tile {
+  label: string;
+  link: string;
+  value: string | number;
+  unit?: string;
+  sub: string;
+  ratio: number | null;
+}
 
 @Component({
   selector: 'app-dashboard',
   imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...VIZ, StatusBannerComponent],
   template: `
-    <ion-header>
+    <ion-header class="ds-header-hero">
       <ion-toolbar>
-        <ion-title>Tableau de bord</ion-title>
+        <ion-title>Pilotage</ion-title>
         <ion-buttons slot="end">
           <ion-button
-            (click)="exportExcel()"
+            (click)="openExports()"
             [disabled]="!kpis()"
-            title="Exporter en Excel"
-            aria-label="Exporter en Excel"
-            ><ion-icon slot="start" name="download-outline" />Excel</ion-button
-          >
-          <ion-button (click)="exportPdf()" [disabled]="!kpis()" title="Exporter en PDF" aria-label="Exporter en PDF"
-            >PDF</ion-button
-          >
+            title="Exporter les indicateurs"
+            aria-label="Exporter les indicateurs"
+            ><ion-icon slot="icon-only" name="download-outline"
+          /></ion-button>
+          <app-me-button />
         </ion-buttons>
-        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
@@ -70,9 +109,9 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
     <ion-content class="viz">
       <div class="page page--dash">
         @if (!kpis()) {
-          <div class="viz-tiles" role="status" aria-label="Chargement des indicateurs">
-            @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
-              <div class="viz-tile">
+          <div class="ds-kpis" role="status" aria-label="Chargement des indicateurs">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="ds-kpi">
                 <ion-skeleton-text [animated]="true" style="width: 60%" />
                 <ion-skeleton-text [animated]="true" style="width: 40%; height: 30px" />
                 <ion-skeleton-text [animated]="true" style="width: 80%" />
@@ -83,139 +122,80 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
           @let k = kpis()!;
           @let e = session.edition()!;
 
-          <!-- Edition control -->
-          <section class="panel dash-edition">
-            <div class="dash-edition__top">
-              <div>
-                <h2>{{ e.name }}</h2>
-                <p class="dash-edition__meta">
-                  @if (k.registration.deadline) {
-                    Clôture des inscriptions : {{ k.registration.deadline | frDate }}
-                    @if (k.registration.open && k.registration.daysLeft !== null) {
-                      ({{ k.registration.daysLeft <= 0 ? 'aujourd’hui' : 'J-' + k.registration.daysLeft }})
-                    }
-                  } @else {
-                    Aucune date limite d’inscription définie.
-                  }
-                </p>
-              </div>
-              <div class="filters">
-                <ion-select
-                  label="Phase"
-                  interface="popover"
-                  [value]="e.phase"
-                  (ionChange)="changePhase($event.detail.value)"
-                  [disabled]="session.readOnly()"
-                >
-                  @for (p of phases; track p) {
-                    <ion-select-option [value]="p">{{ phaseLabels[p] }}</ion-select-option>
-                  }
-                </ion-select>
-                <ion-toggle
-                  [checked]="e.booking.enabled"
-                  (ionChange)="toggleBooking($event.detail.checked)"
-                  [disabled]="session.readOnly()"
-                  >Réservations</ion-toggle
-                >
-                <ion-button size="small" fill="outline" routerLink="/app/admin/settings"
-                  ><ion-icon slot="start" name="settings-outline" />Paramètres</ion-button
-                >
-              </div>
-            </div>
-            <ol class="phase-track" aria-label="Phases de l’édition">
+          <!-- Edition: phase and the next deadline -->
+          <section class="ds-welcome ds-pilot" aria-labelledby="pilot-title">
+            <h2 id="pilot-title">{{ e.name }}</h2>
+            <p>{{ phaseStep() }}</p>
+            <ol class="ds-phase" aria-hidden="true">
               @for (p of phaseTrack(); track p.id) {
-                <li
-                  [class.is-done]="p.state === 'done'"
-                  [class.is-current]="p.state === 'current'"
-                  [attr.aria-current]="p.state === 'current' ? 'step' : null"
-                  [attr.data-step]="p.step"
-                >
-                  {{ p.label }}
-                </li>
+                <li [class.is-done]="p.state === 'done'" [class.is-current]="p.state === 'current'"></li>
               }
             </ol>
+            <div class="ds-pilot__foot">
+              <span>{{ deadlineText() }}</span>
+              @if (!session.readOnly()) {
+                <button type="button" class="ds-pilot__link" (click)="openPhase()">
+                  Changer de phase<ion-icon name="chevron-forward-outline" aria-hidden="true" />
+                </button>
+              }
+            </div>
           </section>
 
-          <!-- Headline numbers -->
-          <div class="viz-tiles">
-            <app-stat-tile
-              [hero]="true"
-              label="Équipes"
-              icon="people-outline"
-              link="/app/admin/teams"
-              [value]="k.teams.total"
-              [sub]="
-                count(k.teams.compliant, 'conforme', 'conformes') +
-                ' · ' +
-                count(k.teams.incomplete, 'incomplète', 'incomplètes')
-              "
-              [ratio]="k.teams.complianceRate"
-            />
-            <app-stat-tile
-              label="Présence"
-              icon="checkmark-circle-outline"
-              link="/app/admin/attendance"
-              [value]="pct(k.attendance.rate)"
-              [sub]="count(k.attendance.sheets, 'feuille saisie', 'feuilles saisies')"
-              [ratio]="k.attendance.rate"
-              [tone]="
-                k.attendance.rate !== null && k.attendance.rate < e.attendanceAlertThreshold ? 'warning' : 'normal'
-              "
-            />
-            <app-stat-tile
-              label="Rendez-vous"
-              icon="time-outline"
-              link="/app/admin/slots"
-              [value]="k.slots.booked"
-              [unit]="'/ ' + count(k.slots.total, 'créneau', 'créneaux')"
-              [sub]="count(k.slots.upcomingFree, 'libre à venir', 'libres à venir')"
-              [ratio]="k.slots.bookingRate"
-            />
-            <app-stat-tile
-              label="Évaluations validées"
-              icon="clipboard-outline"
-              link="/app/admin/evaluations"
-              [value]="k.evaluations.validated"
-              [unit]="'/ ' + k.evaluations.countable"
-              [sub]="pct(k.evaluations.completionRate) + ' · ' + k.evaluations.overdue + ' en retard'"
-              [ratio]="k.evaluations.completionRate"
-            />
-            <app-stat-tile
-              label="Étudiants"
-              icon="person-outline"
-              link="/app/admin/people"
-              [value]="k.people.students"
-              [sub]="pct(k.people.activationRate) + ' de comptes activés'"
-            />
-            <app-stat-tile
-              label="Sans équipe"
-              icon="person-remove-outline"
-              link="/app/admin/people"
-              [value]="k.people.withoutTeam"
-              [sub]="k.people.withTeam + ' en équipe'"
-              [tone]="registrationOver() && k.people.withoutTeam > 0 ? 'critical' : 'normal'"
-            />
-            <app-stat-tile
-              label="Ateliers à venir"
-              icon="calendar-outline"
-              link="/app/admin/workshops"
-              [value]="k.workshops.upcoming"
-              [sub]="num(k.workshops.hoursPlanned) + ' h planifiées au total'"
-            />
-            <app-stat-tile
-              label="Moyenne finale"
-              icon="trophy-outline"
-              link="/app/admin/results"
-              [value]="grade(k.grades.mean)"
-              [unit]="k.grades.mean === null ? '' : '/ ' + e.grading.maxGrade"
-              [sub]="
-                k.grades.published
-                  ? 'Réussite ' + pct(k.grades.passRate) + ' · ' + count(k.grades.published, 'résultat', 'résultats')
-                  : 'Résultats non publiés'
-              "
-            />
+          <!-- What needs doing, first -->
+          <section class="ds-card ds-lift ds-todo" aria-labelledby="todo-title">
+            <div class="ds-todo__head">
+              <h3 id="todo-title">À traiter</h3>
+              @if (criticalAlerts(); as n) {
+                <span class="ds-badge ds-badge--danger">{{ count(n, 'urgent', 'urgents') }}</span>
+              }
+            </div>
+            <ul class="ds-list ds-list--flat">
+              @for (a of k.alerts; track a.code) {
+                <li>
+                  <a class="ds-row" [routerLink]="alertLink(a.code)">
+                    <span [class]="'ds-row__icon ds-row__icon--' + a.severity"
+                      ><ion-icon [name]="alertIcons[a.severity]" aria-hidden="true"
+                    /></span>
+                    <span class="ds-row__main">
+                      <span class="ds-row__title">{{ alertText(a.code, a.count) }}</span>
+                      <span class="ds-row__sub">{{ alertHints[a.code] }}</span>
+                    </span>
+                    <span class="sr-only">{{ alertTags[a.severity] }}</span>
+                    <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+                  </a>
+                </li>
+              } @empty {
+                <li class="ds-row">
+                  <span class="ds-row__icon ds-row__icon--ok"
+                    ><ion-icon name="checkmark-circle-outline" aria-hidden="true"
+                  /></span>
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">Rien à traiter</span>
+                    <span class="ds-row__sub">Aucun point d’attention pour le moment.</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <!-- Four headline numbers -->
+          <div class="ds-kpis ds-kpis--pilot">
+            @for (t of tiles(); track t.label) {
+              <a class="ds-kpi ds-kpi--link" [routerLink]="t.link">
+                <span class="ds-kpi__label">{{ t.label }}</span>
+                <span class="ds-kpi__value"
+                  >{{ t.value }}
+                  @if (t.unit) {
+                    <small> {{ t.unit }}</small>
+                  }
+                </span>
+                <span class="ds-kpi__sub">{{ t.sub }}</span>
+                <span class="ds-meter" aria-hidden="true"><span [style.width.%]="(t.ratio ?? 0) * 100"></span></span>
+              </a>
+            }
           </div>
 
+          <h2 class="dash-section">Détails</h2>
           <div class="dash-top">
             <!-- Alerts -->
             <section class="panel dash-card">
@@ -614,6 +594,60 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
           <p class="muted small">Indicateurs calculés en direct le {{ now() | frDate }}.</p>
         }
       </div>
+
+      <ion-modal
+        class="ds-sheet"
+        [isOpen]="phaseOpen()"
+        [initialBreakpoint]="1"
+        [breakpoints]="[0, 1]"
+        (didDismiss)="phaseOpen.set(false)"
+      >
+        <ng-template>
+          <div class="ds-sheet__body">
+            <h2>Phase de l’édition</h2>
+            <p>Les droits des participants suivent la phase : inscriptions, fiches, réservations.</p>
+            <div class="ds-choices" role="radiogroup" aria-label="Phase de l’édition">
+              @for (p of phaseTrack(); track p.id; let i = $index) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="ds-choice"
+                  [attr.aria-checked]="phaseChoice() === p.id"
+                  (click)="phaseChoice.set(p.id)"
+                >
+                  <span class="ds-choice__dot" aria-hidden="true"></span>
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">{{ p.label }}</span>
+                    <span class="ds-row__sub"
+                      >Étape {{ i + 1 }}{{ p.state === 'current' ? ' · phase actuelle' : '' }}</span
+                    >
+                  </span>
+                </button>
+              }
+            </div>
+            @if (session.edition(); as e) {
+              <div class="ds-list ds-block">
+                <ion-toggle
+                  class="ds-row"
+                  [checked]="e.booking.enabled"
+                  (ionChange)="toggleBooking($event.detail.checked)"
+                  >Réservations des rendez-vous experts</ion-toggle
+                >
+              </div>
+            }
+            <ion-button
+              class="ds-block"
+              expand="block"
+              [disabled]="phaseChoice() === session.edition()?.phase"
+              (click)="applyPhase()"
+              >Changer de phase</ion-button
+            >
+            <ion-button expand="block" fill="clear" routerLink="/app/admin/settings" (click)="phaseOpen.set(false)"
+              >Dates et règles : Paramètres</ion-button
+            >
+          </div>
+        </ng-template>
+      </ion-modal>
     </ion-content>
   `,
 })
@@ -624,8 +658,6 @@ export class DashboardPage {
   private readonly exporter = inject(ExportService);
   private readonly ui = inject(UiService);
 
-  protected readonly phases = EDITION_PHASES;
-  protected readonly phaseLabels = PHASE_LABELS;
   protected readonly alertLinks = ALERT_LINKS;
   protected readonly alertIcons = ALERT_ICONS;
   protected readonly alertTags = ALERT_TAGS;
@@ -692,6 +724,102 @@ export class DashboardPage {
       step: `Étape ${i + 1} sur ${EDITION_PHASES.length} · ${PHASE_LABELS[id]}`,
     }));
   });
+
+  protected readonly alertHints = ALERT_HINTS;
+  private readonly router = inject(Router);
+
+  protected alertLink(code: AlertCode): string {
+    return (!this.session.readOnly() && ALERT_ACTIONS[code]) || ALERT_LINKS[code];
+  }
+
+  protected readonly phaseStep = computed(() => {
+    const phase = this.kpis()?.phase ?? 'setup';
+    return `Étape ${EDITION_PHASES.indexOf(phase) + 1} sur ${EDITION_PHASES.length} · ${PHASE_LABELS[phase]}`;
+  });
+
+  /** The next date of the edition calendar, with a countdown (« Clôture jeu. 31 déc. · J-5 »). */
+  protected readonly deadlineText = computed(() => {
+    const e = this.session.edition();
+    const now = this.now();
+    if (!e) return '';
+    const next = DEADLINES.map((d) => ({ ...d, at: e.dates[d.key] }))
+      .filter((d): d is typeof d & { at: Date } => !!d.at && d.at.getTime() >= now.getTime())
+      .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+    if (!next) return 'Aucune échéance à venir';
+    const days = Math.ceil((next.at.getTime() - now.getTime()) / 86_400_000);
+    return `${next.label} ${deadlineDay.format(next.at)} · ${days <= 0 ? 'aujourd’hui' : 'J-' + days}`;
+  });
+
+  protected readonly tiles = computed<Tile[]>(() => {
+    const k = this.kpis();
+    if (!k) return [];
+    return [
+      {
+        label: 'Équipes',
+        link: '/app/admin/teams',
+        value: k.teams.total,
+        sub: this.count(k.teams.compliant, 'conforme', 'conformes'),
+        ratio: k.teams.complianceRate,
+      },
+      {
+        label: 'Étudiants',
+        link: '/app/admin/people',
+        value: k.people.students,
+        sub: `${this.pct(k.people.activationRate)} de comptes activés`,
+        ratio: k.people.activationRate,
+      },
+      {
+        label: 'Rendez-vous',
+        link: '/app/admin/slots',
+        value: k.slots.booked,
+        unit: `/ ${k.slots.total}`,
+        sub: this.count(k.slots.upcomingFree, 'créneau libre', 'créneaux libres'),
+        ratio: k.slots.bookingRate,
+      },
+      {
+        label: 'Évaluations',
+        link: '/app/admin/evaluations',
+        value: k.evaluations.validated,
+        unit: `/ ${k.evaluations.countable}`,
+        sub:
+          k.evaluations.countable === 0
+            ? 'Aucune affectée'
+            : k.evaluations.overdue > 0
+              ? `${k.evaluations.overdue} en retard`
+              : `${this.pct(k.evaluations.completionRate)} validées`,
+        ratio: k.evaluations.completionRate,
+      },
+    ];
+  });
+
+  // ── Phase panel ────────────────────────────────────────────────────────
+  protected readonly phaseOpen = signal(false);
+  protected readonly phaseChoice = signal<EditionPhase>('setup');
+
+  protected openPhase(): void {
+    this.phaseChoice.set(this.session.edition()?.phase ?? 'setup');
+    this.phaseOpen.set(true);
+  }
+
+  protected async applyPhase(): Promise<void> {
+    const phase = this.phaseChoice();
+    this.phaseOpen.set(false);
+    await this.changePhase(phase);
+  }
+
+  protected async openExports(): Promise<void> {
+    const choice = await this.ui.menu({
+      header: 'Exporter les indicateurs',
+      items: [
+        { value: 'excel', label: 'Indicateurs en Excel', icon: 'grid-outline' },
+        { value: 'pdf', label: 'Indicateurs en PDF', icon: 'document-text-outline' },
+        { value: 'all', label: 'Tous les exports', icon: 'download-outline' },
+      ],
+    });
+    if (choice === 'excel') await this.exportExcel();
+    else if (choice === 'pdf') await this.exportPdf();
+    else if (choice === 'all') await this.router.navigateByUrl('/app/admin/exports');
+  }
 
   // ── Chart rows ─────────────────────────────────────────────────────────
   protected readonly keyRates = computed<MeterRow[]>(() => {
@@ -1146,7 +1274,7 @@ export class DashboardPage {
       .filter((s) => s.rows.length > 0)
       .map((s) => toSection(s.name, s.rows));
     await this.ui.busy(
-      () => this.exporter.pdf(`indicateurs-${stamp()}`, { title: `Tableau de bord — ${e.name}`, sections }),
+      () => this.exporter.pdf(`indicateurs-${stamp()}`, { title: `Indicateurs — ${e.name}`, sections }),
       { message: 'Export en cours…' },
     );
   }

@@ -9,7 +9,7 @@ import { attendanceId } from '../../../domain/ids';
 import { fullName, type ActivityType, type AttendanceSheet, type AttendanceStatus } from '../../../domain/models';
 import { ratio } from '../../../domain/stats';
 import { clock } from '../../../shared/clock';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -31,69 +31,87 @@ type Filter = 'toFill' | 'filled' | 'upcoming' | 'all';
 
 @Component({
   selector: 'app-attendance',
-  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Présences</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
+          <ion-button (click)="exportExcel()" aria-label="Exporter les présences en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
+          <app-me-button />
         </ion-buttons>
-        <ion-buttons slot="end"><app-me-button /></ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment [value]="filter()" (ionChange)="filter.set($any($event.detail.value))">
-          <ion-segment-button value="toFill">À remplir ({{ counts().toFill }})</ion-segment-button>
-          <ion-segment-button value="filled">Remplies ({{ counts().filled }})</ion-segment-button>
-          <ion-segment-button value="upcoming">À venir ({{ counts().upcoming }})</ion-segment-button>
-          <ion-segment-button value="all">Toutes</ion-segment-button>
-        </ion-segment>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <p class="small muted ion-no-margin">
-          Ateliers marqués « feuille de présence » et rendez-vous avec les experts. Le taux d’assiduité par étudiant est
-          calculé sur les feuilles remplies (tableau de bord).
+      <div class="page page--narrow">
+        <p class="ds-lead" [class.is-loading]="loading()">
+          @if (averageRate() !== null) {
+            Taux moyen : {{ averageRate() | pct }}
+          } @else {
+            Aucune feuille remplie pour le moment
+          }
         </p>
+        <div class="ds-seg" role="tablist" aria-label="Feuilles de présence">
+          <button type="button" role="tab" [attr.aria-selected]="filter() === 'toFill'" (click)="filter.set('toFill')">
+            À remplir · {{ counts().toFill }}
+          </button>
+          <button type="button" role="tab" [attr.aria-selected]="filter() === 'filled'" (click)="filter.set('filled')">
+            Remplies · {{ counts().filled }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="filter() === 'upcoming'"
+            (click)="filter.set('upcoming')"
+          >
+            À venir · {{ counts().upcoming }}
+          </button>
+        </div>
         @if (loading()) {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 160px; border-radius: 18px" />
         } @else if (visible().length === 0) {
-          <div class="empty"><ion-icon name="clipboard-outline" />{{ emptyText[filter()] }}</div>
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="checkmark-circle-outline" aria-hidden="true" /></div>
+            <h3>{{ emptyText[filter()] }}</h3>
+          </div>
         } @else {
-          <ion-list lines="full" class="panel ion-no-padding">
+          <ul class="ds-list">
             @for (a of visible(); track a.type + a.id) {
-              <ion-item button [routerLink]="['/app/admin/attendance', a.type, a.id]" [detail]="true">
-                <ion-icon
-                  slot="start"
-                  [name]="a.type === 'workshop' ? 'easel-outline' : 'chatbubbles-outline'"
-                  aria-hidden="true"
-                />
-                <div class="item-flex">
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ a.title }}</h3>
-                    <p>{{ a.start | frDate: 'range' : a.end }}</p>
-                    <p>{{ a.subtitle }}</p>
-                  </ion-label>
-                  <div class="item-flex__side">
+              <li>
+                <a class="ds-ev" [attr.data-type]="a.type" [routerLink]="['/app/admin/attendance', a.type, a.id]">
+                  <span class="ds-ev__bar" aria-hidden="true"></span>
+                  <span class="ds-ev__time"
+                    >{{ a.start | frDate: 'time' }}<small>{{ a.start | frDate: 'dayShort' }}</small></span
+                  >
+                  <span class="ds-ev__main">
+                    <span class="ds-row__title">{{ a.title }}</span>
+                    <span class="ds-row__sub"
+                      >{{ a.subtitle }} · {{ a.expected }} attendu{{ a.expected > 1 ? 's' : '' }}</span
+                    >
+                  </span>
+                  <span class="ds-ev__end">
                     @if (a.sheet) {
-                      <ion-badge color="success">{{ a.presentRate | pct }} présents</ion-badge>
-                      <span class="small muted">{{ recordedCount(a.sheet) }} / {{ a.expected }} saisis</span>
+                      <span class="ds-badge ds-badge--ok">{{ a.presentRate | pct }}</span>
                     } @else if (a.start.getTime() > now().getTime()) {
-                      <ion-badge color="medium">À venir</ion-badge>
+                      <span class="ds-badge">À venir</span>
                     } @else {
-                      <ion-badge color="warning">À remplir</ion-badge>
+                      <span class="ds-badge ds-badge--warn">À remplir</span>
                     }
-                  </div>
-                </div>
-              </ion-item>
+                  </span>
+                </a>
+              </li>
             }
-          </ion-list>
+          </ul>
         }
+        <p class="ds-note">
+          <ion-icon name="information-circle-outline" aria-hidden="true" />
+          Ateliers avec feuille de présence et rendez-vous experts. Le taux par étudiant est sur le Pilotage.
+        </p>
       </div>
     </ion-content>
   `,
@@ -186,6 +204,19 @@ export class AttendancePage {
       default:
         return rows;
     }
+  });
+
+  /** Present or late, over every recorded student of the filled sheets. */
+  protected readonly averageRate = computed(() => {
+    let present = 0;
+    let recorded = 0;
+    for (const sheet of this.sheets() ?? []) {
+      for (const rec of Object.values(sheet.records)) {
+        recorded += 1;
+        if (rec.status === 'present' || rec.status === 'late') present += 1;
+      }
+    }
+    return ratio(present, recorded);
   });
 
   protected recordedCount(sheet: AttendanceSheet): number {

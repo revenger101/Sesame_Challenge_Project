@@ -16,6 +16,7 @@ import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 import { UI } from '../../../shared/ui';
+import { wideScreen } from '../../../shared/viewport';
 
 type ComplianceFilter = 'all' | 'compliant' | 'incomplete' | 'nonCompliant' | 'noSupervisor' | 'noSheet';
 
@@ -34,73 +35,108 @@ interface TeamRow {
       <ion-toolbar>
         <ion-title>Équipes</ion-title>
         <ion-buttons slot="end">
-          <ion-button
-            routerLink="/app/admin/teams/auto"
-            [disabled]="session.readOnly()"
-            title="Affectation automatique des étudiants"
-            aria-label="Affectation auto des étudiants"
-            ><ion-icon slot="start" name="shuffle-outline" /><span class="btn-label">Affectation auto</span></ion-button
-          >
-          <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
-            ><ion-icon slot="icon-only" name="download-outline"
+          <ion-button (click)="openMenu()" aria-label="Plus d’actions sur les équipes"
+            ><ion-icon slot="icon-only" name="ellipsis-horizontal"
           /></ion-button>
-          <ion-button
-            class="act"
-            color="primary"
-            fill="solid"
-            (click)="create()"
-            [disabled]="session.readOnly()"
-            title="Créer une équipe"
-            aria-label="Créer une équipe"
-            ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Créer</span></ion-button
-          >
+          <app-me-button />
         </ion-buttons>
-        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page stack">
-        <div class="filters">
-          <ion-searchbar
-            placeholder="Équipe, membre, encadrant"
-            [debounce]="200"
-            [value]="search()"
-            (ionInput)="search.set($event.detail.value ?? '')"
-          />
-          <ion-select
-            label="Afficher"
-            interface="popover"
-            [value]="filter()"
-            (ionChange)="filter.set($event.detail.value)"
-          >
-            <ion-select-option value="all">Toutes</ion-select-option>
-            <ion-select-option value="compliant">Conformes</ion-select-option>
-            <ion-select-option value="incomplete">Incomplètes</ion-select-option>
-            <ion-select-option value="nonCompliant">Non conformes</ion-select-option>
-            <ion-select-option value="noSupervisor">Sans encadrant</ion-select-option>
-            <ion-select-option value="noSheet">Fiche incomplète</ion-select-option>
-          </ion-select>
-          <ion-button size="small" fill="outline" (click)="balanceSupervisors()" [disabled]="session.readOnly()">
-            <ion-icon slot="start" name="color-wand-outline" />Répartir les encadrants
-          </ion-button>
-          <span class="filters__count" [class.is-loading]="teams() === undefined"
-            >{{ filtered().length === rows().length ? '' : filtered().length + ' / '
-            }}{{ rows().length | counted: 'équipe' }}
-            @if (studentsWithoutTeam(); as n) {
-              · {{ n | counted: 'étudiant' }} sans équipe
-            }
-          </span>
+      <div class="page">
+        <p class="ds-lead" [class.is-loading]="teams() === undefined">
+          {{ rows().length | counted: 'équipe' }} · {{ studentsInTeams() | counted: 'étudiant' }}
+        </p>
+
+        @if (studentsWithoutTeam(); as n) {
+          @if (session.readOnly()) {
+            <p class="ds-note">
+              <ion-icon name="warning-outline" aria-hidden="true" />{{ n | counted: 'étudiant' }} sans équipe
+            </p>
+          } @else {
+            <a class="ds-card ds-card--link ds-callout" routerLink="/app/admin/teams/auto">
+              <span class="ds-row__icon ds-row__icon--warning"
+                ><ion-icon name="person-remove-outline" aria-hidden="true"
+              /></span>
+              <span class="ds-row__main">
+                <span class="ds-row__title">{{ n | counted: 'étudiant' }} sans équipe</span>
+                <span class="ds-row__sub">Les répartir automatiquement</span>
+              </span>
+              <ion-icon class="ds-chev" name="chevron-forward-outline" aria-hidden="true" />
+            </a>
+          }
+        }
+
+        <ion-searchbar
+          class="ds-search"
+          placeholder="Équipe, membre, encadrant"
+          aria-label="Chercher une équipe, un membre ou un encadrant"
+          [debounce]="200"
+          [value]="search()"
+          (ionInput)="search.set($event.detail.value ?? '')"
+        />
+        <div class="ds-chips" role="group" aria-label="Filtrer les équipes">
+          @for (f of filters(); track f.value) {
+            <button
+              type="button"
+              class="ds-chip"
+              [attr.aria-pressed]="filter() === f.value"
+              (click)="filter.set(f.value)"
+            >
+              {{ f.label }} <span class="ds-chip__count">{{ f.count }}</span>
+            </button>
+          }
         </div>
+        @if (search() && teams() !== undefined) {
+          <p class="ds-small ds-muted" role="status">{{ filtered().length | counted: 'équipe' }} trouvée(s)</p>
+        }
 
         @if (teams() === undefined) {
           <ion-progress-bar type="indeterminate" />
         } @else if (filtered().length === 0) {
-          <div class="empty">
-            <ion-icon name="people-outline" />
-            {{ rows().length ? 'Aucune équipe ne correspond à ces filtres.' : 'Aucune équipe pour le moment.' }}
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="people-outline" aria-hidden="true" /></div>
+            <h3>{{ rows().length ? 'Aucune équipe trouvée' : 'Aucune équipe pour le moment' }}</h3>
+            <p>
+              {{
+                rows().length
+                  ? 'Changez la recherche ou le filtre.'
+                  : 'Les étudiants créent leurs équipes pendant les inscriptions.'
+              }}
+            </p>
           </div>
+        } @else if (!wide()) {
+          <ul class="ds-list">
+            @for (r of filtered(); track r.team.id) {
+              <li>
+                <a class="ds-row" [routerLink]="['/app/admin/teams', r.team.id]">
+                  <app-avatar [name]="r.team.name" [team]="true" />
+                  <span class="ds-row__main">
+                    <span class="ds-row__title"
+                      >{{ r.team.name }}
+                      @if (r.team.finalist) {
+                        <span class="ds-badge ds-badge--info">Finaliste</span>
+                      }
+                    </span>
+                    <span class="ds-row__sub"
+                      >{{ r.composition }} ·
+                      @if (r.team.supervisorName) {
+                        {{ r.team.supervisorName }}
+                      } @else {
+                        <span class="ds-warn-text">sans encadrant</span>
+                      }
+                      @if (!r.sheetComplete) {
+                        · <span class="ds-warn-text">fiche incomplète</span>
+                      }
+                    </span>
+                  </span>
+                  <span [class]="'ds-badge ' + complianceClass(r.report)">{{ complianceLabel(r.report) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
         } @else {
           <div class="table-wrap">
             <table class="data data--cards">
@@ -134,11 +170,7 @@ interface TeamRow {
                     </td>
                     <td data-label="Composition" [class.td-empty]="!r.composition">{{ r.composition || '—' }}</td>
                     <td data-label="Conformité" [title]="issuesText(r.report)">
-                      <ion-badge
-                        [color]="r.report.compliant ? 'success' : r.report.incompleteOnly ? 'warning' : 'danger'"
-                      >
-                        {{ r.report.compliant ? 'Conforme' : r.report.incompleteOnly ? 'Incomplète' : 'Non conforme' }}
-                      </ion-badge>
+                      <span [class]="'ds-badge ' + complianceClass(r.report)">{{ complianceLabel(r.report) }}</span>
                     </td>
                     <td data-label="Encadrant">
                       @if (r.team.supervisorName) {
@@ -167,7 +199,16 @@ interface TeamRow {
             </table>
           </div>
         }
+        <div class="ds-fab-space"></div>
       </div>
+
+      @if (!session.readOnly()) {
+        <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+          <button type="button" class="ds-fab" (click)="create()">
+            <ion-icon name="add-outline" aria-hidden="true" />Créer
+          </button>
+        </ion-fab>
+      }
     </ion-content>
   `,
 })
@@ -183,6 +224,71 @@ export class TeamsAdminPage {
   private readonly roster = live(this.data.roster$);
   protected readonly search = signal('');
   protected readonly filter = signal<ComplianceFilter>('all');
+  protected readonly wide = wideScreen();
+
+  private matches(r: TeamRow, f: ComplianceFilter): boolean {
+    switch (f) {
+      case 'compliant':
+        return r.report.compliant;
+      case 'incomplete':
+        return r.report.incompleteOnly;
+      case 'nonCompliant':
+        return !r.report.compliant && !r.report.incompleteOnly;
+      case 'noSupervisor':
+        return !r.team.supervisorEmail;
+      case 'noSheet':
+        return !r.sheetComplete;
+      default:
+        return true;
+    }
+  }
+
+  /** Filter chips with their counts; « Toutes » always, the others when they have teams. */
+  protected readonly filters = computed(() => {
+    const rows = this.rows();
+    const defs: { value: ComplianceFilter; label: string }[] = [
+      { value: 'all', label: 'Toutes' },
+      { value: 'noSupervisor', label: 'Sans encadrant' },
+      { value: 'noSheet', label: 'Fiche incomplète' },
+      { value: 'incomplete', label: 'Incomplètes' },
+      { value: 'nonCompliant', label: 'Non conformes' },
+      { value: 'compliant', label: 'Conformes' },
+    ];
+    return defs
+      .map((d) => ({ ...d, count: rows.filter((r) => this.matches(r, d.value)).length }))
+      .filter((d) => d.value === 'all' || d.count > 0 || d.value === this.filter());
+  });
+
+  protected complianceLabel(r: CompositionReport): string {
+    return r.compliant ? 'Conforme' : r.incompleteOnly ? 'Incomplète' : 'Non conforme';
+  }
+
+  protected complianceClass(r: CompositionReport): string {
+    return r.compliant ? 'ds-badge--ok' : r.incompleteOnly ? 'ds-badge--warn' : 'ds-badge--danger';
+  }
+
+  protected readonly studentsInTeams = computed(() =>
+    (this.teams() ?? []).reduce((n, t) => n + t.memberEmails.length, 0),
+  );
+
+  protected async openMenu(): Promise<void> {
+    const ro = this.session.readOnly();
+    const choice = await this.ui.menu({
+      header: 'Équipes',
+      items: [
+        ...(ro
+          ? []
+          : [
+              { value: 'auto' as const, label: 'Affectation automatique des étudiants', icon: 'shuffle-outline' },
+              { value: 'balance' as const, label: 'Répartir les encadrants', icon: 'color-wand-outline' },
+            ]),
+        { value: 'excel' as const, label: 'Exporter en Excel', icon: 'download-outline' },
+      ],
+    });
+    if (choice === 'auto') await this.router.navigateByUrl('/app/admin/teams/auto');
+    else if (choice === 'balance') await this.balanceSupervisors();
+    else if (choice === 'excel') await this.exportExcel();
+  }
 
   protected readonly rows = computed<TeamRow[]>(() => {
     const e = this.session.edition();
@@ -222,20 +328,7 @@ export class TeamsAdminPage {
         );
         if (!haystack.includes(q)) return false;
       }
-      switch (f) {
-        case 'compliant':
-          return r.report.compliant;
-        case 'incomplete':
-          return r.report.incompleteOnly;
-        case 'nonCompliant':
-          return !r.report.compliant && !r.report.incompleteOnly;
-        case 'noSupervisor':
-          return !r.team.supervisorEmail;
-        case 'noSheet':
-          return !r.sheetComplete;
-        default:
-          return true;
-      }
+      return this.matches(r, f);
     });
   });
 

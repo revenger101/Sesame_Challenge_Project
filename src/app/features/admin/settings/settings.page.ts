@@ -20,7 +20,7 @@ import {
   type MissingWeekPolicy,
 } from '../../../domain/models';
 import { settingsImpact, slugId } from '../../../domain/settings-impact';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { fromLocalInput, toLocalInput } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -61,6 +61,22 @@ const num = (v: unknown, fallback = 0): number => {
 const optionalNum = (v: unknown): number | null =>
   v === null || v === undefined || String(v).trim() === '' ? null : num(v);
 const round4 = (v: number) => Math.round(v * 10_000) / 10_000;
+
+const SETTING_LABELS: Record<string, string> = {
+  name: 'Nom',
+  year: 'Année',
+  phase: 'Phase',
+  programs: 'Formations',
+  allowedEmailDomains: 'Domaines',
+  dates: 'Dates',
+  booking: 'Rendez-vous',
+  reminderOffsetsMinutes: 'Rappels',
+  teamRules: 'Équipes',
+  grading: 'Notation',
+  depositStatuses: 'Dépôts',
+  finalistsCount: 'Finalistes',
+  attendanceAlertThreshold: 'Assiduité',
+};
 
 function stripEdition(e: Edition): Draft {
   const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = e;
@@ -139,7 +155,7 @@ function minutesText(m: number): string {
 @Component({
   selector: 'app-settings',
   host: { '(window:beforeunload)': 'onUnload($event)' },
-  imports: [MeButtonComponent, FormsModule, NgTemplateOutlet, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, FormsModule, NgTemplateOutlet, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .editor-row {
       display: grid;
@@ -198,24 +214,24 @@ function minutesText(m: number): string {
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-title>Paramètres de l’édition</ion-title>
+        <app-plus-back />
+        <ion-title>Paramètres</ion-title>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment [value]="section()" (ionChange)="section.set($any($event.detail.value))" [scrollable]="true">
-          <ion-segment-button value="general">Général</ion-segment-button>
-          <ion-segment-button value="calendar">Calendrier</ion-segment-button>
-          <ion-segment-button value="teams">Équipes</ion-segment-button>
-          <ion-segment-button value="grading">Notation</ion-segment-button>
-          <ion-segment-button value="tracking">Suivi</ion-segment-button>
-        </ion-segment>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
       @if (draft(); as d) {
-        <div class="page page--narrow stack" (ionInput)="touch()" (ionChange)="touch()">
+        <div class="page page--narrow stack ds-settings" (ionInput)="touch()" (ionChange)="touch()">
+          <p class="ds-lead">{{ session.edition()?.name }}</p>
+          <div class="ds-seg ds-seg--scroll" role="tablist" aria-label="Sections des paramètres">
+            @for (t of sections; track t.id) {
+              <button type="button" role="tab" [attr.aria-selected]="section() === t.id" (click)="section.set(t.id)">
+                {{ t.label }}
+              </button>
+            }
+          </div>
           @if (changedElsewhere()) {
             <div class="callout callout--warning row row--between">
               <span>Les paramètres ont été modifiés par quelqu’un d’autre pendant votre saisie.</span>
@@ -226,7 +242,7 @@ function minutesText(m: number): string {
           }
           @switch (section()) {
             @case ('general') {
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Édition</div>
                 <div class="form-grid">
                   <ion-item
@@ -249,7 +265,7 @@ function minutesText(m: number): string {
                 </p>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="panel__head">
                   <div class="section-title">Formations</div>
                   <ion-button size="small" fill="clear" (click)="addProgram(d)"
@@ -287,7 +303,7 @@ function minutesText(m: number): string {
                 </p>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Accès</div>
                 <div class="form-grid">
                   <ion-item>
@@ -308,7 +324,7 @@ function minutesText(m: number): string {
             }
 
             @case ('calendar') {
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Dates clés</div>
                 <div class="form-grid">
                   @for (f of dateFields; track f.key) {
@@ -327,7 +343,7 @@ function minutesText(m: number): string {
                 </div>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Rendez-vous avec les experts</div>
                 <div class="form-grid">
                   <ion-item class="field-toggle span"
@@ -376,7 +392,7 @@ function minutesText(m: number): string {
                 </div>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Rappels sur le téléphone</div>
                 <div class="form-grid">
                   <ion-item>
@@ -396,7 +412,7 @@ function minutesText(m: number): string {
             }
 
             @case ('teams') {
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Taille des équipes mixtes</div>
                 <div class="editor-fields">
                   <ion-input
@@ -418,7 +434,7 @@ function minutesText(m: number): string {
                 </div>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Composition par formation</div>
                 @for (p of d.programs; track p.id) {
                   @let rule = d.teamRules.composition[p.id];
@@ -478,7 +494,7 @@ function minutesText(m: number): string {
                 </p>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Équipes séparées</div>
                 <div class="editor-fields">
                   <ion-input
@@ -500,7 +516,7 @@ function minutesText(m: number): string {
                 </div>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Application des règles</div>
                 <div class="form-grid">
                   <ion-item>
@@ -510,7 +526,7 @@ function minutesText(m: number): string {
                       interface="popover"
                       [(ngModel)]="d.teamRules.enforcement"
                     >
-                      <ion-select-option value="flag">Accepter et signaler (tableau de bord)</ion-select-option>
+                      <ion-select-option value="flag">Accepter et signaler (Pilotage)</ion-select-option>
                       <ion-select-option value="block">Refuser l’adhésion</ion-select-option>
                     </ion-select>
                   </ion-item>
@@ -520,7 +536,7 @@ function minutesText(m: number): string {
             }
 
             @case ('grading') {
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Pondérations</div>
                 <div class="editor-fields">
                   <ion-input
@@ -567,7 +583,7 @@ function minutesText(m: number): string {
                 </p>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="panel__head">
                   <div class="section-title">Critères de groupe</div>
                   <ion-button size="small" fill="clear" (click)="addCriterion(d.grading.groupCriteria)"
@@ -577,7 +593,7 @@ function minutesText(m: number): string {
                 <ng-container *ngTemplateOutlet="criteriaEditor; context: { $implicit: d.grading.groupCriteria }" />
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="panel__head">
                   <div class="section-title">Critères individuels</div>
                   <ion-button size="small" fill="clear" (click)="addCriterion(d.grading.individualCriteria)"
@@ -589,7 +605,7 @@ function minutesText(m: number): string {
                 />
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Barème et règles</div>
                 <div class="form-grid">
                   <ion-item
@@ -636,7 +652,7 @@ function minutesText(m: number): string {
                 </div>
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="panel__head">
                   <div class="section-title">Prix et bonus</div>
                   <ion-button size="small" fill="clear" (click)="addPrize(d)"
@@ -690,7 +706,7 @@ function minutesText(m: number): string {
             }
 
             @case ('tracking') {
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="panel__head">
                   <div class="section-title">Statuts de dépôt Moodle</div>
                   <ion-button size="small" fill="clear" (click)="addStatus(d)"
@@ -750,7 +766,7 @@ function minutesText(m: number): string {
                 }
               </div>
 
-              <div class="panel">
+              <div class="panel ds-card ds-card--pad">
                 <div class="section-title">Assiduité</div>
                 <div class="form-grid">
                   <ion-item>
@@ -764,7 +780,7 @@ function minutesText(m: number): string {
                     />
                   </ion-item>
                 </div>
-                <p class="hint">Les étudiants sous ce taux sont signalés sur le tableau de bord.</p>
+                <p class="hint">Les étudiants sous ce taux sont signalés dans « À traiter », sur le Pilotage.</p>
               </div>
             }
           }
@@ -856,26 +872,22 @@ function minutesText(m: number): string {
     </ion-content>
 
     @if (draft()) {
-      <ion-footer>
-        <ion-toolbar>
-          <div class="action-bar">
-            <span class="action-bar__info">
-              @if (dirty()) {
-                Modifications non enregistrées
-              } @else {
-                Aucune modification
-              }
-            </span>
-            <div class="action-bar__buttons">
-              <ion-button fill="clear" (click)="reset()" [disabled]="!dirty()"
-                ><ion-icon slot="start" name="arrow-undo-outline" />Annuler</ion-button
-              >
-              <ion-button (click)="save()" [disabled]="!dirty() || issues().length > 0 || session.readOnly()"
-                ><ion-icon slot="start" name="checkmark-outline" />Enregistrer</ion-button
-              >
-            </div>
-          </div>
-        </ion-toolbar>
+      <ion-footer class="ds-footbar">
+        <div class="ds-savebar">
+          <span class="ds-savebar__text">
+            @if (dirty()) {
+              {{ changedLabels().length | counted: 'modification' }} · {{ changedLabels().join(', ') }}
+            } @else {
+              Aucune modification
+            }
+          </span>
+          @if (dirty()) {
+            <ion-button fill="outline" (click)="reset()">Annuler</ion-button>
+          }
+          <ion-button (click)="save()" [disabled]="!dirty() || issues().length > 0 || session.readOnly()"
+            >Enregistrer</ion-button
+          >
+        </div>
       </ion-footer>
     }
   `,
@@ -946,6 +958,25 @@ export class SettingsPage implements HasUnsavedChanges {
     const b = this.base();
     return !!n && !!b && canonicalJson(n) !== canonicalJson(normalize(stripEdition(b)));
   });
+
+  /** Areas changed in the draft, named in the save bar (« 1 modification · Phase »). */
+  protected readonly changedLabels = computed(() => {
+    const n = this.normalized() as Record<string, unknown> | null;
+    const b = this.base();
+    if (!n || !b) return [];
+    const before = normalize(stripEdition(b)) as Record<string, unknown>;
+    return Object.keys(n)
+      .filter((k) => canonicalJson(n[k]) !== canonicalJson(before[k]))
+      .map((k) => SETTING_LABELS[k] ?? k);
+  });
+
+  protected readonly sections: readonly { id: Section; label: string }[] = [
+    { id: 'general', label: 'Général' },
+    { id: 'calendar', label: 'Calendrier' },
+    { id: 'teams', label: 'Équipes' },
+    { id: 'grading', label: 'Notation' },
+    { id: 'tracking', label: 'Suivi' },
+  ];
 
   protected readonly issues = computed(() => {
     const n = this.normalized();

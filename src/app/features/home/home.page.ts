@@ -26,13 +26,6 @@ interface Step {
   action?: { label: string; link: string; tab?: string };
 }
 
-interface RoleLink {
-  link: string;
-  icon: string;
-  title: string;
-  text: string;
-}
-
 /** Length of the progress ring (2π × 18). */
 const RING = 113.1;
 
@@ -239,27 +232,6 @@ const RING = 113.1;
           }
         }
 
-        @if (session.isStaff()) {
-          <ul
-            class="ds-list"
-            [class.ds-lift]="!isEvaluator() && !isSupervisor() && !isExpert()"
-            style="margin-top: 12px"
-          >
-            @for (l of staffLinks; track l.link) {
-              <li>
-                <a class="ds-row" [routerLink]="l.link">
-                  <span class="ds-row__icon"><ion-icon [name]="l.icon" aria-hidden="true" /></span>
-                  <span class="ds-row__main">
-                    <span class="ds-row__title">{{ l.title }}</span>
-                    <span class="ds-row__sub">{{ l.text }}</span>
-                  </span>
-                  <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
-                </a>
-              </li>
-            }
-          </ul>
-        }
-
         <h2 class="ds-sec">Prochaine activité</h2>
         @if (agenda.loading()) {
           <ion-skeleton-text animated style="height: 76px; border-radius: 18px" />
@@ -452,17 +424,6 @@ export class HomePage {
   protected readonly ringDash = computed(
     () => `${((this.doneCount() / this.steps().length) * RING).toFixed(1)} ${RING}`,
   );
-
-  /** The coordination's entry points (the merged Pilotage screen comes with the backoffice phase). */
-  protected readonly staffLinks: readonly RoleLink[] = [
-    {
-      link: '/app/admin/dashboard',
-      icon: 'stats-chart-outline',
-      title: 'Pilotage',
-      text: 'Indicateurs et points d’attention',
-    },
-    { link: '/app/admin/teams', icon: 'people-outline', title: 'Équipes', text: 'Composition, encadrants, dépôts' },
-  ];
 
   protected memberCount(ev: Evaluation): number {
     return Object.keys(ev.members).length;

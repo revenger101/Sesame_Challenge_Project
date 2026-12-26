@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonIcon } from '@ionic/angular';
+import { IonBackButton, IonButtons, IonIcon } from '@ionic/angular';
 
 import type { ActivityType } from '../core/data/agenda.service';
 import { SessionService } from '../core/session/session.service';
 
 import { AvatarComponent } from './ui';
+import { wideScreen } from './viewport';
 
 /**
  * Building blocks of the mobile design (design/mocks). Styles: theme/_ds.scss,
@@ -125,4 +126,22 @@ export class StepperComponent {
   }
 }
 
-export const DS = [TypeLabelComponent, MeButtonComponent, StepperComponent] as const;
+/**
+ * « ‹ Plus » at the start of the header of a backoffice tool, on a phone: the
+ * tools open from the « Plus » tab. A computer has the side menu instead.
+ */
+@Component({
+  selector: 'app-plus-back',
+  imports: [IonButtons, IonBackButton],
+  host: { slot: 'start' },
+  template: `
+    @if (!wide()) {
+      <ion-buttons><ion-back-button defaultHref="/app/more" text="Plus" /></ion-buttons>
+    }
+  `,
+})
+export class PlusBackComponent {
+  protected readonly wide = wideScreen();
+}
+
+export const DS = [TypeLabelComponent, MeButtonComponent, StepperComponent, PlusBackComponent] as const;

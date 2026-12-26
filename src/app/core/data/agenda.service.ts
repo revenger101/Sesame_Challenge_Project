@@ -13,7 +13,7 @@ export type AgendaKind = 'workshop' | 'booking' | 'evaluation';
 /** Colour family of an activity (tokens --t-*): what the dot next to its name shows. */
 export type ActivityType = 'event' | 'workshop' | 'booking' | 'jury' | 'other';
 
-const WORKSHOP_TYPES: Record<WorkshopKind, ActivityType> = {
+export const WORKSHOP_TYPES: Record<WorkshopKind, ActivityType> = {
   workshop: 'workshop',
   pitch: 'workshop',
   jury: 'jury',

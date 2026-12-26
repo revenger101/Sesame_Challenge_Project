@@ -60,8 +60,7 @@ export class NavService {
     badge: () => this.inbox.unread(),
   };
   readonly dashboard: NavItem = {
-    label: 'Tableau de bord',
-    short: 'Pilotage',
+    label: 'Pilotage',
     icon: 'stats-chart-outline',
     url: '/app/admin/dashboard',
   };
@@ -160,7 +159,8 @@ export class NavService {
   readonly sections = computed<NavSection[]>(() => {
     const roles = this.session.roles();
     const allowed = (r?: AppRole[]) => !r || r.some((x) => roles.includes(x));
-    const seen = new Set<string>();
+    // The coordination's Accueil is Pilotage: no second entry for it.
+    const seen = new Set<string>(this.session.isStaff() ? [this.home.url] : []);
     return this.allSections
       .filter((s) => allowed(s.roles))
       .map((s) => ({
@@ -216,8 +216,7 @@ export class NavService {
 
   /**
    * The tab to highlight: the one whose address starts the current one. The
-   * coordination's tools opened from « Plus » keep « Plus » lit, and its
-   * Accueil stays under Pilotage until the two screens are merged.
+   * coordination's tools opened from « Plus » keep « Plus » lit.
    */
   readonly activeTab = computed<string | null>(() => {
     const path = this.url().split(/[?#]/)[0]!;
@@ -226,7 +225,6 @@ export class NavService {
       .sort((a, b) => b.url.length - a.url.length)[0];
     if (hit) return hit.url;
     if (!this.session.isStaff()) return null;
-    if (path === this.home.url) return this.dashboard.url;
     return path.startsWith('/app/admin/') || path === this.notifications.url ? this.more.url : null;
   });
 

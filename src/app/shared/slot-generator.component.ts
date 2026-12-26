@@ -1,6 +1,7 @@
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import type { EditionDates } from '../domain/models';
 import { generateSlotTimes, type Interval } from '../domain/overlap';
 
 import { shortDay } from './format';
@@ -22,6 +23,22 @@ function at(date: string, time: string): Date | null {
  * Splits a time range of one day into consecutive slots, skipping those that
  * overlap the expert's existing slots. Used by experts and by the coordinator.
  */
+const MAX_DAY_CHIPS = 14;
+
+/** Challenge days from today on, offered as chips when adding slots. */
+export function challengeDayChips(dates: EditionDates | undefined, now: Date): Date[] {
+  if (!dates?.challengeStart || !dates.challengeEnd) return [];
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const out: Date[] = [];
+  const s = dates.challengeStart;
+  const day = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  while (day <= dates.challengeEnd && out.length < MAX_DAY_CHIPS) {
+    if (day >= today) out.push(new Date(day));
+    day.setDate(day.getDate() + 1);
+  }
+  return out;
+}
+
 @Component({
   selector: 'app-slot-generator',
   imports: [FormsModule, ...IONIC, ...SHARED_PIPES],

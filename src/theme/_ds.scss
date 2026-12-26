@@ -1771,3 +1771,746 @@ ion-footer.ds-footbar {
 .slot-form--bare {
   margin-top: 12px;
 }
+
+/* ── Phase 5: backoffice ───────────────────────────────────────────────── */
+
+/* Pilotage: edition band with the phase track and the next deadline. */
+.ds-pilot {
+  padding-bottom: 58px;
+}
+
+.ds-phase {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .is-done {
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  .is-current {
+    background: var(--teal-400);
+  }
+}
+
+.ds-pilot__foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.8rem;
+}
+
+.ds-pilot__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.ds-todo {
+  padding: 14px 16px 4px;
+}
+
+.ds-todo__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+
+.ds-row__icon--danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.ds-row__icon--warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.ds-row__icon--info {
+  background: var(--navy-50);
+  color: var(--navy-600);
+}
+
+.ds-row__icon--ok {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.ds-kpis--pilot {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ds-kpi--link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+
+  .ds-kpi__label,
+  .ds-kpi__value,
+  .ds-kpi__sub {
+    display: block;
+  }
+
+  &:hover {
+    border-color: var(--ink-200);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ── Phase 5: lists, sheets and forms of the backoffice ─────────────────── */
+
+ion-searchbar.ds-search {
+  --border-radius: 14px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.ds-warn-text {
+  color: var(--status-warning);
+  font-weight: 600;
+}
+
+.ds-mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ds-pre {
+  margin: 12px 0 0;
+  max-height: 220px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--ink-50);
+  color: var(--ink-700);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ds-note--warn {
+  color: var(--status-warning);
+}
+
+.ds-grow {
+  flex: 1;
+}
+
+.ds-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ds-scroll {
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.ds-callout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-color: var(--status-warning-line);
+  background: var(--status-warning-bg);
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+/* Value at the end of a setting row (Encadrant › Mme Ben Ali). */
+.ds-row__value {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--ink-500);
+  font-size: 0.88rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Label and value on one line (error detail). */
+.ds-field--row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+
+  dt {
+    flex: none;
+    margin: 0;
+  }
+
+  dd {
+    text-align: right;
+  }
+}
+
+.ds-icon-btn--danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+button.ds-icon-btn {
+  border: 0;
+  cursor: pointer;
+}
+
+.ds-chip--add {
+  border-style: dashed;
+  color: var(--navy-600);
+}
+
+.ds-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Tabs that scroll sideways when there are more than three. */
+.ds-seg--scroll {
+  margin-left: -16px;
+  margin-right: -16px;
+  border-radius: 0;
+  overflow-x: auto;
+  background: none;
+  gap: 6px;
+  padding: 2px 16px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex: none;
+    padding: 6px 14px;
+    background: var(--ink-100);
+
+    &[aria-selected='true'] {
+      background: var(--navy-700);
+      color: #ffffff;
+      box-shadow: none;
+    }
+  }
+}
+
+/* Slot row: dimmer when free. */
+.ds-row--slot .ds-row__title {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Four numbers in a band; the bad one in red. */
+.ds-band--4 {
+  grid-template-columns: repeat(4, 1fr);
+
+  b {
+    font-size: 1.2rem;
+  }
+}
+
+.ds-band__bad b {
+  color: var(--status-danger);
+}
+
+/* Folding card (auto-assign options). */
+.ds-details {
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring-inset);
+    }
+  }
+
+  &[open] summary .ds-row__end {
+    transform: rotate(180deg);
+  }
+}
+
+.ds-details__body {
+  padding: 4px 16px 16px;
+}
+
+/* Import steps: 1 Fichier · 2 Vérifier · 3 Importer. */
+.ds-wizard {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 3px solid var(--ink-200);
+    color: var(--ink-500);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  b {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink-100);
+    font-size: 0.78rem;
+  }
+
+  li[aria-current='step'],
+  li.is-current {
+    border-color: var(--navy-600);
+    color: var(--ink-900);
+
+    b {
+      background: var(--navy-600);
+      color: #ffffff;
+    }
+  }
+
+  li.is-done {
+    border-color: var(--teal-600);
+
+    b {
+      background: var(--teal-600);
+      color: #ffffff;
+    }
+  }
+}
+
+/* File picker card: the input covers the card. */
+.ds-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--ink-300);
+  cursor: pointer;
+
+  input[type='file'] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-drop--over {
+  border-color: var(--navy-600);
+  background: var(--navy-50);
+}
+
+/* Workshop row with the « Présences » shortcut under it. */
+.ds-ev-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-ev__action {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 10px 32px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-50);
+  color: var(--teal-700);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Attendance sheet: search + « Tous présents », then P R A E per student. */
+.ds-sheet-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .ds-search {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.ds-att__legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 10px 16px 6px;
+
+  span {
+    width: 40px;
+    color: var(--ink-500);
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+.ds-att {
+  padding-right: 10px;
+}
+
+.ds-att__choices {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.ds-att__btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ink-200);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--ink-500);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[aria-checked='true'] {
+    color: #ffffff;
+
+    &[data-status='present'] {
+      border-color: var(--status-success);
+      background: var(--status-success);
+    }
+    &[data-status='late'] {
+      border-color: var(--status-warning);
+      background: var(--status-warning);
+    }
+    &[data-status='absent'] {
+      border-color: var(--status-danger);
+      background: var(--status-danger);
+    }
+    &[data-status='excused'] {
+      border-color: var(--navy-600);
+      background: var(--navy-600);
+    }
+  }
+}
+
+/* Evaluations, one card per team. */
+.ds-evteam {
+  margin-bottom: 12px;
+
+  .ds-invite__who {
+    margin-bottom: 4px;
+  }
+}
+
+.ds-evteam__stage {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ink-100);
+
+  .ds-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--ink-500);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .ds-chips--wrap {
+    margin: 0;
+  }
+}
+
+.ds-evchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 3px 12px 3px 4px;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-pill);
+  background: var(--app-surface);
+  color: var(--ink-700);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  .initials {
+    width: 26px;
+    height: 26px;
+    font-size: 0.68rem;
+  }
+
+  &[data-state*='--ok'] {
+    border-color: var(--status-success-line);
+    background: var(--status-success-bg);
+  }
+  &[data-state*='--info'] {
+    border-color: var(--status-info-line);
+    background: var(--status-info-bg);
+  }
+  &[data-state*='--warn'] {
+    border-color: var(--status-warning-line);
+    background: var(--status-warning-bg);
+  }
+  &[data-state*='--danger'] {
+    border-color: var(--status-danger-line);
+    background: var(--status-danger-bg);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-evchip__state {
+  color: var(--ink-500);
+  font-weight: 500;
+}
+
+/* Results: publication state, ranking numbers. */
+.ds-publish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ds-rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink-100);
+  color: var(--ink-700);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-rank--top {
+  background: var(--navy-700);
+  color: #ffffff;
+}
+
+.ds-row > .ds-score {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+/* Broadcast: how the notification will look on a phone. */
+.ds-push {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--ink-100);
+}
+
+.ds-push__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--navy-700);
+  color: #ffffff;
+  font-size: 18px;
+}
+
+.ds-push__app {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-500);
+  font-size: 0.74rem;
+}
+
+/* Exports: Excel / PDF chips at the end of each row. */
+.ds-export {
+  flex-wrap: wrap;
+}
+
+.ds-export__formats {
+  flex: none;
+  display: flex;
+  gap: 6px;
+
+  .ds-chip {
+    height: 34px;
+    padding: 0 12px;
+  }
+}
+
+/* Editions. */
+.ds-edition {
+  margin-bottom: 12px;
+}
+
+/* Settings: the old section titles, as small labels. */
+.ds-settings {
+  .section-title {
+    margin: 0 0 10px;
+    color: var(--ink-500);
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+/* A toggle used as a whole row. Ionic forces content-box on it, so the row
+   fills its parent with width: auto instead of 100 % plus padding. */
+ion-toggle.ds-row {
+  width: auto;
+  --track-background-checked: var(--teal-600);
+}
+
+/* Tabs size to their label (« Évaluations · 3 ») and never wrap. */
+.ds-seg button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+/* Two things on one line, pushed apart (identity + edit button). */
+.ds-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+
+  > :first-child {
+    min-width: 0;
+  }
+}
+
+/* Two fields side by side, stacked on narrow phones (date and time). */
+@media (max-width: 480px) {
+  .ds-two--stack {
+    grid-template-columns: 1fr;
+  }
+}
+
+ion-toggle.ds-row::part(label),
+.ds-row > ion-toggle::part(label) {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+a.ds-invite__who {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Score at the end of a result row: the number over its label. */
+.ds-row > .ds-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+
+  small {
+    color: var(--ink-500);
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+}
+
+.ds-recipients {
+  margin: 4px 4px 0;
+
+  .ds-link-btn {
+    padding: 0 2px;
+    vertical-align: baseline;
+  }
+}

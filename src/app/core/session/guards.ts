@@ -38,6 +38,17 @@ export function roleGuard(...roles: AppRole[]): CanActivateFn {
   };
 }
 
+/**
+ * Accueil of the coordination is Pilotage: one start screen with what to deal
+ * with first, then the numbers.
+ */
+export const staffHomeGuard: CanActivateFn = async () => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+  await session.whenResolved();
+  return session.isStaff() ? router.parseUrl('/app/admin/dashboard') : true;
+};
+
 /** Picks one of several routes sharing a path, by role (e.g. `slots` for students or experts). */
 export function roleMatch(...roles: AppRole[]): CanMatchFn {
   return async () => {

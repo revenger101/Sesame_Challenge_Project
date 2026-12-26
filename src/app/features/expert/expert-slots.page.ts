@@ -14,13 +14,12 @@ import { MeButtonComponent } from '../../shared/ds';
 import { capitalize, dayKey, groupByDay, lowerDay, shortDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
-import { SlotGeneratorComponent, type SlotBatch } from '../../shared/slot-generator.component';
+import { challengeDayChips, SlotGeneratorComponent, type SlotBatch } from '../../shared/slot-generator.component';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
 import { UI } from '../../shared/ui';
 
 const PAST = 'past';
 /** At most this many Challenge days are offered as chips when adding slots. */
-const MAX_DAY_CHIPS = 14;
 
 interface DayView {
   key: string;
@@ -306,18 +305,7 @@ export class ExpertSlotsPage {
   protected readonly selectedSlot = computed(() => this.mySlots().find((s) => s.id === this.selected()) ?? null);
 
   /** Challenge days from today on, offered as chips in « Ajouter des créneaux ». */
-  protected readonly challengeDays = computed(() => {
-    const d = this.session.edition()?.dates;
-    if (!d?.challengeStart || !d.challengeEnd) return [];
-    const today = new Date(this.now().getFullYear(), this.now().getMonth(), this.now().getDate());
-    const out: Date[] = [];
-    const day = new Date(d.challengeStart.getFullYear(), d.challengeStart.getMonth(), d.challengeStart.getDate());
-    while (day <= d.challengeEnd && out.length < MAX_DAY_CHIPS) {
-      if (day >= today) out.push(new Date(day));
-      day.setDate(day.getDate() + 1);
-    }
-    return out;
-  });
+  protected readonly challengeDays = computed(() => challengeDayChips(this.session.edition()?.dates, this.now()));
 
   /** The place of the last slot created: most experts always use the same office. */
   protected readonly lastLocation = computed(() => {

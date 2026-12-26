@@ -4,9 +4,11 @@ const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numer
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const timeFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const weekdayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+const dayShortFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
 const shortFmt = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export type DateFormat = 'date' | 'day' | 'time' | 'datetime' | 'short' | 'range';
+/** `dayShort`: « sam. 2 », under a time in a list. */
+export type DateFormat = 'date' | 'day' | 'dayShort' | 'time' | 'datetime' | 'short' | 'range';
 
 export function formatDate(value: Date | null | undefined, format: DateFormat = 'datetime', end?: Date | null): string {
   if (!value) return '—';
@@ -15,6 +17,8 @@ export function formatDate(value: Date | null | undefined, format: DateFormat = 
       return dateFmt.format(value);
     case 'day':
       return capitalize(dayFmt.format(value));
+    case 'dayShort':
+      return dayShortFmt.format(value);
     case 'time':
       return timeFmt.format(value);
     case 'short':

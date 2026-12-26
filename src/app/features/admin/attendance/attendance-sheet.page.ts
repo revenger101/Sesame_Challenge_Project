@@ -2,18 +2,19 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 
 import { EditionData, live } from '../../../core/data/edition-data.service';
 import { ScheduleRepository } from '../../../core/data/schedule.repository';
-import { ATTENDANCE_COLORS, ATTENDANCE_LABELS } from '../../../core/i18n/fr';
+import { ATTENDANCE_LABELS } from '../../../core/i18n/fr';
 import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { type HasUnsavedChanges, warnOnUnload } from '../../../core/ui/unsaved-changes';
 import { expectedStudents } from '../../../domain/audience';
 import { attendanceId } from '../../../domain/ids';
 import type { ActivityType, AttendanceRecord, AttendanceStatus } from '../../../domain/models';
-import { counted, pluralOf } from '../../../domain/plural';
+import { counted } from '../../../domain/plural';
+import { normalizeKey } from '../../../domain/roster-import';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
-import { UI, type Stat } from '../../../shared/ui';
+import { UI } from '../../../shared/ui';
 
 interface Attendee {
   email: string;
@@ -42,94 +43,110 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/attendance" /></ion-buttons>
-        <ion-title>Feuille de présence</ion-title>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/attendance" text="" /></ion-buttons>
+        <ion-title>{{ activity()?.title || 'Feuille de présence' }}</ion-title>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
+      <div class="page page--narrow">
         @if (activity(); as a) {
-          <div class="panel">
-            <h2 class="ion-no-margin">{{ a.title }}</h2>
-            <p class="muted ion-no-margin">
-              {{ a.start | frDate: 'range' : a.end }}{{ a.place ? ' · ' + a.place : '' }}
-            </p>
-            @if (sheet(); as s) {
-              <p class="hint">Dernière saisie par {{ s.updatedByEmail }} le {{ s.updatedAt | frDate }}</p>
-            }
-          </div>
-
-          <app-stats [items]="counts()" />
-
-          <div class="day-head ion-no-margin">
-            <div class="section-title">{{ a.attendees.length | counted: 'étudiant' }}</div>
-            <ion-button fill="outline" size="small" (click)="markAll('present')" [disabled]="session.readOnly()"
-              ><ion-icon slot="start" name="checkmark-outline" />Tous présents</ion-button
-            >
-          </div>
+          <p class="ds-lead">{{ a.start | frDate: 'range' : a.end }}{{ a.place ? ' · ' + a.place : '' }}</p>
+          @if (sheet(); as s) {
+            <p class="ds-small ds-muted">Dernière saisie par {{ s.updatedByEmail }} le {{ s.updatedAt | frDate }}</p>
+          }
 
           @if (a.attendees.length === 0) {
-            <div class="empty"><ion-icon name="people-outline" />Aucun étudiant attendu pour cette activité.</div>
+            <div class="ds-card ds-empty">
+              <div class="ds-empty__ill"><ion-icon name="people-outline" aria-hidden="true" /></div>
+              <h3>Aucun étudiant attendu</h3>
+              <p>Le public de l’activité ne compte aucun étudiant.</p>
+            </div>
           } @else {
-            <ion-list lines="full" class="panel ion-no-padding">
-              @for (p of a.attendees; track p.email) {
-                <ion-item>
-                  <app-avatar slot="start" [name]="p | fullName" />
-                  <div class="item-flex">
-                    <ion-label class="ion-text-wrap">
-                      <h3>{{ p.lastName }} {{ p.firstName }}</h3>
-                      <p>{{ p.program || '—' }} · {{ teamName(p.teamId) }}</p>
-                      @if (p.extra) {
-                        <p>Plus attendu à cette activité</p>
-                      }
-                    </ion-label>
-                    <div class="item-flex__side">
-                      <div class="choice" role="group" [attr.aria-label]="'Présence de ' + (p | fullName)">
-                        @for (s of statuses; track s) {
-                          @let on = records()[p.email]?.status === s;
-                          <ion-button
-                            class="choice__btn"
-                            [class.choice__btn--on]="on"
-                            [fill]="on ? 'solid' : 'clear'"
-                            [color]="on ? colors[s] : undefined"
-                            [attr.aria-pressed]="on"
-                            [disabled]="session.readOnly()"
-                            (click)="set(p, s)"
-                            >{{ labels[s] }}</ion-button
-                          >
-                        }
-                      </div>
-                    </div>
-                  </div>
-                </ion-item>
+            <div class="ds-sheet-tools">
+              <ion-searchbar
+                class="ds-search"
+                placeholder="Nom"
+                aria-label="Chercher un étudiant"
+                [debounce]="150"
+                [value]="query()"
+                (ionInput)="query.set($event.detail.value ?? '')"
+              />
+              @if (!session.readOnly()) {
+                <ion-button fill="outline" (click)="markAll('present')">Tous présents</ion-button>
               }
-            </ion-list>
+            </div>
+            <div class="ds-att__legend" aria-hidden="true">
+              @for (st of statuses; track st) {
+                <span>{{ shortLabels[st] }}</span>
+              }
+            </div>
+            <ul class="ds-list">
+              @for (p of shown(); track p.email) {
+                @let current = records()[p.email]?.status;
+                <li class="ds-row ds-att">
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">{{ p.lastName }} {{ p.firstName }}</span>
+                    <span class="ds-row__sub"
+                      >{{ teamName(p.teamId) }}
+                      @if (p.extra) {
+                        · <span class="ds-warn-text">plus attendu</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="ds-att__choices" role="radiogroup" [attr.aria-label]="'Présence de ' + (p | fullName)">
+                    @for (st of statuses; track st) {
+                      <button
+                        type="button"
+                        role="radio"
+                        class="ds-att__btn"
+                        [attr.data-status]="st"
+                        [attr.aria-checked]="current === st"
+                        [attr.aria-label]="labels[st]"
+                        [title]="labels[st]"
+                        [disabled]="session.readOnly()"
+                        (click)="set(p, st)"
+                      >
+                        {{ letters[st] }}
+                      </button>
+                    }
+                  </span>
+                </li>
+              } @empty {
+                <li class="ds-row"><span class="ds-row__sub">Aucun étudiant trouvé.</span></li>
+              }
+            </ul>
+            <p class="ds-small ds-muted">
+              {{ summary().present | counted: 'présent' }} · {{ summary().late }} en retard ·
+              {{ summary().absent | counted: 'absent' }} · {{ summary().excused | counted: 'excusé' }}
+            </p>
           }
         } @else if (loading()) {
-          <ion-progress-bar type="indeterminate" />
+          <ion-skeleton-text animated style="height: 240px; border-radius: 18px" />
         } @else {
-          <div class="empty"><ion-icon name="alert-circle-outline" />Activité introuvable (supprimée ?).</div>
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="alert-circle-outline" aria-hidden="true" /></div>
+            <h3>Activité introuvable</h3>
+            <p>Elle a peut-être été supprimée.</p>
+          </div>
         }
       </div>
     </ion-content>
 
-    @if (activity() && !session.readOnly()) {
-      <ion-footer>
-        <ion-toolbar>
-          <div class="action-bar">
-            <div class="action-bar__info">
-              {{ dirty() ? 'Modifications non enregistrées' : 'Aucune modification' }}
-            </div>
-            <div class="action-bar__buttons">
-              <ion-button (click)="save()" [disabled]="!dirty()"
-                ><ion-icon slot="start" name="checkmark-outline" />Enregistrer</ion-button
-              >
-            </div>
+    @if (activity(); as a) {
+      @if (!session.readOnly() && a.attendees.length > 0) {
+        <ion-footer class="ds-footbar">
+          <div class="ds-savebar">
+            <span class="ds-savebar__text"
+              >{{ a.attendees.length - summary().unset }} sur {{ a.attendees.length }} renseigné{{
+                a.attendees.length - summary().unset > 1 ? 's' : ''
+              }}</span
+            >
+            <ion-button (click)="save()" [disabled]="!dirty()">Enregistrer</ion-button>
           </div>
-        </ion-toolbar>
-      </ion-footer>
+        </ion-footer>
+      }
     }
   `,
 })
@@ -153,7 +170,21 @@ export class AttendanceSheetPage implements HasUnsavedChanges {
 
   protected readonly statuses = STATUSES;
   protected readonly labels = ATTENDANCE_LABELS;
-  protected readonly colors = ATTENDANCE_COLORS;
+  protected readonly letters: Record<AttendanceStatus, string> = { present: 'P', late: 'R', absent: 'A', excused: 'E' };
+  protected readonly shortLabels: Record<AttendanceStatus, string> = {
+    present: 'Prés.',
+    late: 'Retard',
+    absent: 'Abs.',
+    excused: 'Excusé',
+  };
+  protected readonly query = signal('');
+  protected readonly shown = computed(() => {
+    const q = normalizeKey(this.query());
+    const list = this.activity()?.attendees ?? [];
+    return q
+      ? list.filter((p) => normalizeKey(`${p.firstName}${p.lastName}${p.lastName}${p.firstName}`).includes(q))
+      : list;
+  });
 
   private readonly workshops = live(this.data.workshops$);
   private readonly bookings = live(this.data.bookings$);
@@ -245,17 +276,6 @@ export class AttendanceSheetPage implements HasUnsavedChanges {
     const records = this.records();
     for (const p of this.activity()?.attendees ?? []) out[records[p.email]?.status ?? 'unset'] += 1;
     return out;
-  });
-
-  protected readonly counts = computed<Stat[]>(() => {
-    const s = this.summary();
-    return [
-      { value: s.present, label: pluralOf(s.present, 'présent'), tone: 'success' },
-      { value: s.late, label: 'en retard', tone: s.late ? 'warning' : 'neutral' },
-      { value: s.absent, label: pluralOf(s.absent, 'absent'), tone: s.absent ? 'danger' : 'neutral' },
-      { value: s.excused, label: pluralOf(s.excused, 'excusé') },
-      { value: s.unset, label: 'à saisir' },
-    ];
   });
 
   protected teamName(teamId: string | null): string {

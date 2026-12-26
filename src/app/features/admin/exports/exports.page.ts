@@ -19,7 +19,7 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { Edition } from '../../../domain/models';
 import { counted } from '../../../domain/plural';
-import { MeButtonComponent } from '../../../shared/ds';
+import { DS } from '../../../shared/ds';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -33,6 +33,8 @@ interface ExportDef {
   icon: string;
   title: string;
   description: string;
+  /** Short line under the title, only where it helps. */
+  hint?: string;
   pdf?: boolean;
 }
 
@@ -79,6 +81,7 @@ const EXPORTS: readonly ExportDef[] = [
     icon: 'stats-chart-outline',
     title: 'Notes détaillées',
     description: 'Chaque critère, chaque étudiant, chaque évaluation : le fichier de délibération.',
+    hint: 'Fichier de délibération',
   },
   {
     id: 'results',
@@ -92,15 +95,17 @@ const EXPORTS: readonly ExportDef[] = [
     icon: 'shield-checkmark-outline',
     title: 'Journal d’audit',
     description: 'Toutes les modifications tracées (5 000 dernières).',
+    hint: '5 000 dernières modifications',
   },
 ];
 
 @Component({
   selector: 'app-exports',
-  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [...DS, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
+        <app-plus-back />
         <ion-title>Exports</ion-title>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
@@ -108,56 +113,70 @@ const EXPORTS: readonly ExportDef[] = [
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
-        <div class="panel intro-row">
-          <div>
-            <h2>Export complet</h2>
-            <p class="hint">
-              Un classeur Excel avec toutes les feuilles ci-dessous, sauf le journal. Les indicateurs s’exportent depuis
-              le <a routerLink="/app/admin/dashboard">tableau de bord</a>, en Excel et en PDF.
-            </p>
-          </div>
-          <ion-button (click)="exportAll()" [disabled]="!ready()"
-            ><ion-icon slot="start" name="download-outline" />Tout exporter</ion-button
-          >
-        </div>
-
-        <ion-list lines="full" class="panel ion-no-padding">
-          @for (x of exports; track x.id) {
-            <ion-item>
-              <ion-icon slot="start" [name]="x.icon" aria-hidden="true" />
-              <div class="item-flex">
-                <ion-label class="ion-text-wrap">
-                  <h3>{{ x.title }}</h3>
-                  <p>{{ x.description }}</p>
-                </ion-label>
-                <div class="item-flex__side">
-                  <ion-button
-                    fill="outline"
-                    size="small"
-                    (click)="exportOne(x.id)"
-                    [disabled]="!ready()"
-                    [attr.aria-label]="x.title + ' en Excel'"
-                    >Excel</ion-button
-                  >
-                  @if (x.pdf) {
-                    <ion-button
-                      fill="outline"
-                      size="small"
-                      (click)="exportPdf(x.id)"
-                      [disabled]="!ready()"
-                      [attr.aria-label]="x.title + ' en PDF'"
-                      >PDF</ion-button
-                    >
-                  }
-                </div>
-              </div>
-            </ion-item>
-          }
-        </ion-list>
+      <div class="page page--narrow">
+        <p class="ds-lead">Fichiers Excel et PDF de l’édition</p>
         @if (!ready()) {
           <ion-progress-bar type="indeterminate" />
         }
+        <ul class="ds-list">
+          <li class="ds-row ds-export">
+            <span class="ds-row__icon"><ion-icon name="download-outline" aria-hidden="true" /></span>
+            <span class="ds-row__main">
+              <span class="ds-row__title">Export complet</span>
+              <span class="ds-row__sub">Un classeur avec toutes les feuilles, sauf le journal</span>
+            </span>
+            <span class="ds-export__formats">
+              <button
+                type="button"
+                class="ds-chip"
+                (click)="exportAll()"
+                [disabled]="!ready()"
+                aria-label="Export complet en Excel"
+              >
+                Excel
+              </button>
+            </span>
+          </li>
+        </ul>
+        <ul class="ds-list ds-block">
+          @for (x of exports; track x.id) {
+            <li class="ds-row ds-export">
+              <span class="ds-row__icon"><ion-icon [name]="x.icon" aria-hidden="true" /></span>
+              <span class="ds-row__main">
+                <span class="ds-row__title">{{ x.title }}</span>
+                @if (x.hint) {
+                  <span class="ds-row__sub">{{ x.hint }}</span>
+                }
+              </span>
+              <span class="ds-export__formats">
+                <button
+                  type="button"
+                  class="ds-chip"
+                  (click)="exportOne(x.id)"
+                  [disabled]="!ready()"
+                  [attr.aria-label]="x.title + ' en Excel'"
+                >
+                  Excel
+                </button>
+                @if (x.pdf) {
+                  <button
+                    type="button"
+                    class="ds-chip"
+                    (click)="exportPdf(x.id)"
+                    [disabled]="!ready()"
+                    [attr.aria-label]="x.title + ' en PDF'"
+                  >
+                    PDF
+                  </button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        <p class="ds-note">
+          <ion-icon name="information-circle-outline" aria-hidden="true" />
+          Les indicateurs s’exportent depuis le Pilotage, en Excel et en PDF.
+        </p>
       </div>
     </ion-content>
   `,
