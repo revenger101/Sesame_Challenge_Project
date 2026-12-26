@@ -6,7 +6,7 @@
  */
 
 ion-input.input-fill-outline.sc-ion-input-md-h {
-  --background: #ffffff;
+  --background: var(--app-surface);
   --border-color: var(--ink-400);
   --border-radius: 10px;
   --padding-start: 14px;
@@ -53,7 +53,7 @@ ion-input.input-fill-outline ion-input-password-toggle {
 
 /* Outlined textarea: same box as the input. */
 ion-textarea.textarea-fill-outline.sc-ion-textarea-md-h {
-  --background: #ffffff;
+  --background: var(--app-surface);
   --border-color: var(--ink-400);
   --border-radius: 10px;
   --padding-start: 14px;
@@ -83,7 +83,7 @@ ion-textarea.textarea-fill-outline.has-focus.sc-ion-textarea-md-h {
 
 /* Outlined select (shadow DOM: custom properties and ::part only). */
 ion-select.select-fill-outline {
-  --background: #ffffff;
+  --background: var(--app-surface);
   --border-color: var(--ink-400);
   --border-radius: 10px;
   --padding-start: 14px;

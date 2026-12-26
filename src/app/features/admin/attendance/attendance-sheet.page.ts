@@ -43,7 +43,9 @@ const STATUSES: readonly AttendanceStatus[] = ['present', 'late', 'absent', 'exc
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/attendance" text="" /></ion-buttons>
+        <ion-buttons slot="start"
+          ><ion-back-button defaultHref="/app/admin/attendance" text="" aria-label="Retour"
+        /></ion-buttons>
         <ion-title>{{ activity()?.title || 'Feuille de présence' }}</ion-title>
       </ion-toolbar>
       <app-status-banner />

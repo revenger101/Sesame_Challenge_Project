@@ -24,50 +24,12 @@ ion-badge {
   box-shadow: inset 0 0 0 1px var(--badge-line, transparent);
 }
 
-/* Background, text and hairline of each soft badge; all text pairs are ≥ 5.7:1. */
-$soft: (
-  primary: (
-    #eef3fb,
-    #003283,
-    #c9d8f2,
-  ),
-  secondary: (
-    #e8f8f7,
-    #0e5e5a,
-    #b4e6e2,
-  ),
-  tertiary: (
-    #f1eefa,
-    #4a3896,
-    #d6cdf0,
-  ),
-  success: (
-    #e6f5ec,
-    #156c43,
-    #b5dec6,
-  ),
-  warning: (
-    #fff3dc,
-    #8a5300,
-    #f1d49a,
-  ),
-  danger: (
-    #fdecea,
-    #b42318,
-    #f5c2bc,
-  ),
-  medium: (
-    #eef1f6,
-    #4a5670,
-    #d9dfea,
-  ),
-);
-
-@each $name, $c in $soft {
+/* Soft badges: background, text and hairline are tokens (theme/variables.scss). */
+@each $name in primary, secondary, tertiary, success, warning, danger, medium {
   ion-badge.ion-color-#{$name} {
-    --ion-color-base: #{list.nth($c, 1)} !important;
-    --ion-color-contrast: #{list.nth($c, 2)} !important;
-    --badge-line: #{list.nth($c, 3)};
+    --ion-color-base: var(--badge-#{$name}) !important;
+    --ion-color-contrast: var(--badge-#{$name}-text) !important;
+    --badge-line: var(--badge-#{$name}-line);
   }
 }
 
@@ -440,8 +402,8 @@ ion-alert.md .alert-button {
   min-height: 40px;
   padding: 0 16px;
   border-radius: 10px;
-  background: var(--navy-600);
-  color: #ffffff;
+  background: var(--fill);
+  color: var(--on-fill);
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -453,7 +415,7 @@ ion-alert.md .alert-button .alert-button-inner {
 }
 
 ion-alert.md .alert-button:hover {
-  background: var(--navy-700);
+  background: var(--fill-strong);
 }
 
 ion-alert.md .alert-button.alert-button-role-cancel {
@@ -468,11 +430,11 @@ ion-alert.md .alert-button.alert-button-role-cancel:hover {
 
 ion-alert.md .alert-button.alert-danger {
   background: var(--status-danger);
-  color: #ffffff;
+  color: var(--on-fill);
 }
 
 ion-alert.md .alert-button.alert-danger:hover {
-  background: #9e1f15;
+  background: var(--fill-danger-strong);
 }
 
 /* ── Loading bars ────────────────────────────────────────────────────────── */

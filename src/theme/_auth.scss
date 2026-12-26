@@ -23,7 +23,7 @@
   color: #ffffff;
   background:
     radial-gradient(420px 260px at 100% 0%, rgba(57, 193, 187, 0.28), transparent 65%),
-    linear-gradient(160deg, var(--navy-800), var(--navy-600));
+    linear-gradient(160deg, var(--band-from), var(--band-to));
 
   img {
     display: block;
@@ -70,7 +70,7 @@
   margin: -40px auto 24px;
   padding: 28px 22px 24px;
   border-radius: var(--radius-lg);
-  background: #ffffff;
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
   box-shadow: var(--shadow-md);
 }
@@ -160,12 +160,12 @@
     color: #ffffff;
     background:
       radial-gradient(700px 420px at 100% 0%, rgba(57, 193, 187, 0.25), transparent 60%),
-      linear-gradient(160deg, var(--navy-800), var(--navy-600));
+      linear-gradient(160deg, var(--band-from), var(--band-to));
   }
 
   .auth__main {
     justify-content: center;
-    background: #ffffff;
+    background: var(--app-surface);
   }
 
   .auth__panel {
@@ -419,8 +419,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--navy-600);
-    color: #fff;
+    background: var(--fill);
+    color: var(--on-fill);
     font-weight: 600;
   }
 
@@ -454,8 +454,8 @@
   left: 16px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--navy-600);
-  color: #fff;
+  background: var(--fill);
+  color: var(--on-fill);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -525,17 +525,17 @@ h2.divider {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid #747775;
+  border: 1px solid var(--google-line);
   border-radius: var(--app-radius);
-  background: #ffffff;
-  color: #1f1f1f;
+  background: var(--google-bg);
+  color: var(--google-text);
   font: inherit;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
 
   &:hover {
-    background: #f6f8fc;
+    background: var(--google-hover);
   }
 
   &:focus-visible {

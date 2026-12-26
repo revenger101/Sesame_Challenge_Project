@@ -5,6 +5,7 @@ import { AUTH } from '../../core/firebase/firebase.providers';
 import { DeviceNotificationsService, type PushState } from '../../core/notifications/device-notifications.service';
 import { SessionService } from '../../core/session/session.service';
 import { InstallService } from '../../core/ui/install.service';
+import { ThemeService, type ThemeChoice } from '../../core/ui/theme.service';
 import { UiService } from '../../core/ui/ui.service';
 import { APP_VERSION } from '../../core/version';
 import { IONIC } from '../../shared/ionic';
@@ -23,7 +24,7 @@ const PUSH_LABELS: Record<PushState, string> = {
 
 /**
  * « Moi », opened from the avatar of the page headers: who is signed in, the
- * pages without a phone tab, notifications, help and sign-out. It replaces
+ * pages without a phone tab, notifications, appearance, help and sign-out. It replaces
  * the ☰ menu on a phone; on a computer the side menu links here too.
  */
 @Component({
@@ -32,7 +33,9 @@ const PUSH_LABELS: Record<PushState, string> = {
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button [defaultHref]="nav.start()" text="" /></ion-buttons>
+        <ion-buttons slot="start"
+          ><ion-back-button [defaultHref]="nav.start()" text="" aria-label="Retour"
+        /></ion-buttons>
         <ion-title>Moi</ion-title>
       </ion-toolbar>
       <app-status-banner />
@@ -118,6 +121,26 @@ const PUSH_LABELS: Record<PushState, string> = {
 
         <h2 class="ds-sec">Application</h2>
         <div class="ds-list">
+          <div class="ds-row ds-row--stack">
+            <span class="ds-row__icon"><ion-icon name="contrast-outline" aria-hidden="true" /></span>
+            <span class="ds-row__main">
+              <span class="ds-row__title" id="theme-label">Apparence</span>
+              <span class="ds-row__sub">« Automatique » suit le réglage du téléphone.</span>
+              <span class="ds-seg ds-seg--inline" role="radiogroup" aria-labelledby="theme-label">
+                @for (option of themes; track option.value) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="theme.choice() === option.value"
+                    [attr.aria-selected]="theme.choice() === option.value"
+                    (click)="theme.set(option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                }
+              </span>
+            </span>
+          </div>
           <a class="ds-row" routerLink="/aide">
             <span class="ds-row__icon"><ion-icon name="help-circle-outline" aria-hidden="true" /></span>
             <span class="ds-row__main ds-row__title">Aide et guides</span>
@@ -172,6 +195,12 @@ export class ProfilePage {
   private readonly auth = inject(AUTH);
   private readonly ui = inject(UiService);
   protected readonly install = inject(InstallService);
+  protected readonly theme = inject(ThemeService);
+  protected readonly themes: { value: ThemeChoice; label: string }[] = [
+    { value: 'system', label: 'Automatique' },
+    { value: 'light', label: 'Clair' },
+    { value: 'dark', label: 'Sombre' },
+  ];
   protected readonly pushLabels = PUSH_LABELS;
   protected readonly version = APP_VERSION;
 

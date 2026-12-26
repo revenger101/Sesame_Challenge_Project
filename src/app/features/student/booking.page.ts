@@ -37,7 +37,7 @@ const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
     <ion-header>
       <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/app/home" text="" />
+          <ion-back-button defaultHref="/app/home" text="" aria-label="Retour" />
         </ion-buttons>
         <ion-title>Rendez-vous expert</ion-title>
         <ion-buttons slot="end"><app-me-button /></ion-buttons>

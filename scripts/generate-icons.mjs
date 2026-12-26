@@ -326,12 +326,19 @@ const android = {
   'ic_stat_challenge.xml': vector(24, 0.92, { inner: WHITE }),
   'splash_icon.xml': vector(288, 0.5, { outer: TEAL, inner: NAVY }),
 };
+// Dark mode (drawable-night): the navy S would vanish on the night-blue splash.
+const androidNight = {
+  'splash_icon.xml': vector(288, 0.5, { outer: TEAL, inner: WHITE }),
+};
 
 // ── Output ───────────────────────────────────────────────────────────────────
 
 const files = {
   ...web,
   ...Object.fromEntries(Object.entries(android).map(([name, xml]) => [`design/android/res/drawable/${name}`, xml])),
+  ...Object.fromEntries(
+    Object.entries(androidNight).map(([name, xml]) => [`design/android/res/drawable-night/${name}`, xml]),
+  ),
 };
 for (const [path, data] of Object.entries(files)) {
   const target = resolve(ROOT, path);

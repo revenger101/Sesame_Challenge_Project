@@ -10,8 +10,9 @@
 
     <base href="/" />
 
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#003c9a" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#003c9a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a1a3c" media="(prefers-color-scheme: dark)" />
     <meta
       name="viewport"
       content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
@@ -81,6 +82,21 @@
         color: #4a5670;
         visibility: hidden;
         animation: splash-slow 0s linear 10s forwards;
+      }
+      /* Follows the phone's setting (the in-app choice applies once the app has started). */
+      @media (prefers-color-scheme: dark) {
+        .splash {
+          background: #0d1424;
+        }
+        .splash__bar {
+          background: #1e3566;
+        }
+        .splash__slow {
+          color: #97a2ba;
+        }
+        .splash .splash__s {
+          fill: #ffffff;
+        }
       }
       @keyframes splash-slow {
         to {

@@ -11,8 +11,9 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   plugins: {
-    // The app has no dark theme: dark icons on light bars, whatever the phone's setting.
-    SystemBars: { style: 'LIGHT' },
+    // Follows the phone at start-up; theme.service.ts then matches the icons to
+    // the appearance chosen in « Moi » (Automatique, Clair, Sombre).
+    SystemBars: { style: 'DEFAULT' },
     PushNotifications: {
       // While the app is open, it shows the message itself (device-notifications.service.ts).
       presentationOptions: [],

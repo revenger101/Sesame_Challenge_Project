@@ -21,15 +21,15 @@
 }
 
 .viz-tone--series {
-  background: #1e57b5;
+  background: var(--navy-500);
 }
 
 .viz-tone--warning {
-  background: #bd8010;
+  background: var(--viz-warning-fill);
 }
 
 .viz-tone--critical {
-  background: #b42318;
+  background: var(--status-danger);
 }
 
 .viz-tone--neutral {
@@ -451,7 +451,7 @@
 
 .viz-tile--hero {
   border-color: transparent;
-  background: var(--motif-stripes), linear-gradient(135deg, var(--navy-800), var(--navy-600));
+  background: var(--motif-stripes), linear-gradient(135deg, var(--band-from), var(--band-to));
 }
 
 .viz-tile--hero .viz-tile__label,
@@ -517,7 +517,7 @@
   max-width: min(280px, 100%);
   padding: 7px 11px;
   border-radius: var(--radius-sm);
-  background: var(--ink-900);
+  background: var(--inverse);
   color: #fff;
   font-size: 0.78rem;
   font-weight: 500;

@@ -1,6 +1,6 @@
 /**
- * Installs the SESAME launcher icon, splash screen and notification icon in the
- * Android project. Run it once after `npx cap add android`, and again after
+ * Installs the SESAME launcher icon, splash screen (light and dark) and
+ * notification icon in the Android project, and the DayNight app theme. Run it once after `npx cap add android`, and again after
  * `npm run icons`; running it twice changes nothing.
  *
  *   npm run android:brand [-- <android folder>]
@@ -42,5 +42,13 @@ for (const folder of readdirSync(RES)) {
 }
 
 cpSync(SOURCE, RES, { recursive: true });
-writeFileSync(STYLES, styles.replace(block, LAUNCH_STYLE));
+// DayNight: the web view then reports the phone's dark mode to the page
+// (prefers-color-scheme), and Android picks the values-night splash colours.
+writeFileSync(
+  STYLES,
+  styles
+    .replace(block, LAUNCH_STYLE)
+    .replace('parent="Theme.AppCompat.Light.NoActionBar"', 'parent="Theme.AppCompat.DayNight.NoActionBar"')
+    .replace('parent="Theme.AppCompat.Light.DarkActionBar"', 'parent="Theme.AppCompat.DayNight.DarkActionBar"'),
+);
 console.log(`✓ SESAME icons and splash screen installed in ${RES}`);

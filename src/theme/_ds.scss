@@ -85,12 +85,24 @@
   }
 
   a {
+    /* A tap target of 32 px without moving the title (WCAG 2.5.8). */
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin: -8px -6px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
     color: var(--navy-600);
     font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
     text-decoration: none;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
   }
 }
 
@@ -229,9 +241,9 @@
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    border-color: var(--navy-700);
-    background: var(--navy-700);
-    color: #ffffff;
+    border-color: var(--fill-strong);
+    background: var(--fill-strong);
+    color: var(--on-fill);
   }
 
   &:focus-visible {
@@ -631,7 +643,7 @@ ion-modal.ds-sheet {
   overflow: hidden;
   background:
     radial-gradient(260px 180px at 100% 0%, rgba(57, 193, 187, 0.28), transparent 70%),
-    linear-gradient(160deg, var(--navy-800), var(--navy-600));
+    linear-gradient(160deg, var(--band-from), var(--band-to));
   color: #ffffff;
 
   &::after {
@@ -696,7 +708,7 @@ ion-modal.ds-sheet {
     box-shadow: none;
 
     ion-toolbar:first-of-type {
-      --background: var(--navy-800);
+      --background: var(--band-from);
       --color: #ffffff;
       --border-width: 0;
     }
@@ -965,12 +977,12 @@ ion-modal.ds-sheet {
     }
 
     &[aria-pressed='true'] {
-      border-color: var(--navy-700);
-      background: var(--navy-700);
-      color: rgba(255, 255, 255, 0.82);
+      border-color: var(--fill-strong);
+      background: var(--fill-strong);
+      color: color-mix(in srgb, var(--on-fill) 82%, transparent);
 
       b {
-        color: #ffffff;
+        color: var(--on-fill);
       }
     }
 
@@ -1002,7 +1014,7 @@ ion-modal.ds-sheet {
   margin: 0 0 14px;
   padding: 3px;
   border-radius: 13px;
-  background: var(--ink-100);
+  background: var(--seg-track);
 
   button {
     flex: 1;
@@ -1018,7 +1030,7 @@ ion-modal.ds-sheet {
     cursor: pointer;
 
     &[aria-selected='true'] {
-      background: var(--app-surface);
+      background: var(--seg-on);
       color: var(--ink-900);
       font-weight: 650;
       box-shadow: 0 1px 3px rgba(16, 27, 51, 0.12);
@@ -1115,8 +1127,8 @@ ion-fab:has(> .ds-fab) {
   padding: 0 22px;
   border: 0;
   border-radius: 18px;
-  background: var(--navy-600);
-  color: #ffffff;
+  background: var(--fill);
+  color: var(--on-fill);
   font: inherit;
   font-size: 0.95rem;
   font-weight: 650;
@@ -1624,7 +1636,7 @@ ion-footer.ds-footbar {
   border: 2px solid var(--app-surface);
   border-radius: 50%;
   background: var(--status-success);
-  color: #ffffff;
+  color: var(--on-fill);
   font-size: 0.62rem;
   font-weight: 700;
 }
@@ -2128,8 +2140,8 @@ button.ds-icon-btn {
     color: var(--ink-900);
 
     b {
-      background: var(--navy-600);
-      color: #ffffff;
+      background: var(--fill);
+      color: var(--on-fill);
     }
   }
 
@@ -2138,7 +2150,7 @@ button.ds-icon-btn {
 
     b {
       background: var(--teal-600);
-      color: #ffffff;
+      color: var(--on-fill);
     }
   }
 }
@@ -2255,7 +2267,7 @@ button.ds-icon-btn {
   }
 
   &[aria-checked='true'] {
-    color: #ffffff;
+    color: var(--on-fill);
 
     &[data-status='present'] {
       border-color: var(--status-success);
@@ -2375,8 +2387,8 @@ button.ds-icon-btn {
 }
 
 .ds-rank--top {
-  background: var(--navy-700);
-  color: #ffffff;
+  background: var(--fill-strong);
+  color: var(--on-fill);
 }
 
 .ds-row > .ds-score {
@@ -2403,7 +2415,7 @@ button.ds-icon-btn {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--navy-700);
+  background: var(--band-to);
   color: #ffffff;
   font-size: 18px;
 }
@@ -2509,8 +2521,21 @@ a.ds-invite__who {
 .ds-recipients {
   margin: 4px 4px 0;
 
+  /* Part of the sentence, so laid out as a link (WCAG 2.5.8 inline exception). */
   .ds-link-btn {
+    display: inline;
     padding: 0 2px;
     vertical-align: baseline;
   }
+}
+
+/* ── Phase 6 ───────────────────────────────────────────────────────────── */
+
+/* A row whose control sits under its text (« Apparence » in « Moi »). */
+.ds-row--stack {
+  align-items: flex-start;
+}
+
+.ds-seg--inline {
+  margin: 10px 0 2px;
 }

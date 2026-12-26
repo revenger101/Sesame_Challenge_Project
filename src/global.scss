@@ -1,5 +1,5 @@
 /*
- * Global styles of the Challenge app — SESAME brand, light theme only.
+ * Global styles of the Challenge app — SESAME brand, light and dark themes.
  * Tokens live in theme/variables.scss; the design reference is
  * design/style-preview.html. Component styles stay small: shared patterns
  * (panels, callouts, tables, data viz) are defined once here.
@@ -23,7 +23,7 @@
 @import '@ionic/angular/css/text-transformation.css';
 @import '@ionic/angular/css/flex-utils.css';
 
-/* No dark palette: the app is light only (color-scheme: light in index.html). */
+/* Dark mode: tokens only, in theme/variables.scss (dark-tokens). */
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
 
@@ -217,8 +217,8 @@ ion-modal.modal-wide {
 
 ion-toast {
   --border-radius: var(--radius-md);
-  --background: var(--ink-900);
-  --color: #ffffff;
+  --background: var(--inverse);
+  --color: var(--on-inverse);
   --button-color: var(--teal-200);
   --box-shadow: var(--shadow-lg);
 }
@@ -230,7 +230,7 @@ ion-toast.update-toast {
   --start: 0;
   --end: 0;
   --border-radius: var(--radius-lg);
-  --background: #ffffff;
+  --background: var(--app-surface);
   --color: var(--ink-900);
   --border-color: var(--navy-100);
   --border-style: solid;
@@ -268,8 +268,8 @@ ion-toast.update-toast {
     min-height: 40px;
     padding: 0 18px;
     border-radius: var(--radius-pill);
-    background: var(--navy-600);
-    color: #ffffff;
+    background: var(--fill);
+    color: var(--on-fill);
     font-weight: 600;
     text-transform: none;
     letter-spacing: 0;
@@ -510,7 +510,7 @@ table.data tbody tr {
 }
 
 table.data tbody tr:hover td {
-  background: #f8fafe;
+  background: var(--row-hover);
 }
 
 table.data tr.clickable {

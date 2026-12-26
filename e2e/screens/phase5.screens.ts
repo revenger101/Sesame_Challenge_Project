@@ -7,7 +7,9 @@ import { settle, signIn } from '../fixtures';
 
 /** Phase 5 check: the backoffice at phone size. Output: screens-out/p5/. */
 const ROOT = path.resolve(__dirname, '../..');
-const OUT = path.join(ROOT, 'screens-out', 'p5');
+/** SCREENS_SCHEME=dark: the same screens in dark mode, in screens-out/p5-dark/. */
+const DARK = process.env['SCREENS_SCHEME'] === 'dark';
+const OUT = path.join(ROOT, 'screens-out', DARK ? 'p5-dark' : 'p5');
 const D = 'sesame.com.tn';
 
 test.describe.configure({ mode: 'serial' });
@@ -29,6 +31,7 @@ async function as(browser: Browser, email: string, wide: boolean, fn: (page: Pag
           baseURL: 'http://127.0.0.1:4310',
           locale: 'fr-FR',
           timezoneId: 'Africa/Tunis',
+          colorScheme: DARK ? 'dark' : 'light',
         }
       : {
           viewport: { width: 390, height: 844 },
@@ -39,6 +42,7 @@ async function as(browser: Browser, email: string, wide: boolean, fn: (page: Pag
           baseURL: 'http://127.0.0.1:4310',
           locale: 'fr-FR',
           timezoneId: 'Africa/Tunis',
+          colorScheme: DARK ? 'dark' : 'light',
         },
   );
   const page = await context.newPage();

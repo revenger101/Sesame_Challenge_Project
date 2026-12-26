@@ -26,7 +26,9 @@ import { UI } from '../../../shared/ui';
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/teams" text="" /></ion-buttons>
+        <ion-buttons slot="start"
+          ><ion-back-button defaultHref="/app/admin/teams" text="" aria-label="Retour"
+        /></ion-buttons>
         <ion-title>Affectation auto</ion-title>
       </ion-toolbar>
       <app-status-banner />

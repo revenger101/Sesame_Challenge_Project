@@ -100,8 +100,9 @@ async function shot(page: Page, key: string, text?: string): Promise<void> {
   await page.screenshot({ path: path.join(SHOTS, `${key}.png`) });
 }
 
+/** Opens the first row (or card) of a list that leads to a detail page. */
 async function openFirst(page: Page): Promise<void> {
-  await current(page).locator('ion-list ion-item[detail]').first().click();
+  await current(page).locator('a.ds-row, a.ds-card--link').first().click();
   await page.waitForURL(/\/app\/[a-z]+\/[^/]+$/);
   await settle(page);
   await page.waitForTimeout(600);
@@ -124,9 +125,13 @@ test('captures, inscriptions ouvertes', async ({ browser }) => {
     await shot(page, 'debut.navigation');
     await go(page, '/app/team');
     await shot(page, 'etudiant.equipe-conformite');
-    await shot(page, 'etudiant.equipe-quitter', 'Quitter l’équipe');
     await tab(page, 'Fiche projet');
     await shot(page, 'etudiant.fiche-projet');
+    // « Quitter l’équipe » sits in the ⋯ menu.
+    await current(page).getByRole('button', { name: 'Plus d’actions sur l’équipe' }).click();
+    await page.locator('ion-action-sheet').waitFor();
+    await page.waitForTimeout(500);
+    await shot(page, 'etudiant.equipe-quitter');
   });
 });
 
@@ -149,13 +154,30 @@ test('captures, semaine du Challenge', async ({ browser }) => {
     await shot(page, 'evaluateur.mes-evaluations');
     await openFirst(page);
     await shot(page, 'evaluateur.noter');
-    await shot(page, 'evaluateur.valider', 'À compléter avant validation');
-    await shot(page, 'evaluateur.remarques', 'Conseil');
+    await tab(page, 'Remarques');
+    await shot(page, 'evaluateur.remarques');
+    // The checklist ends the page, above the bar fixed at the bottom.
+    await current(page)
+      .locator('ion-content')
+      .first()
+      .evaluate((c) => (c as HTMLElement & { scrollToBottom: (d: number) => Promise<void> }).scrollToBottom(0));
+    await page.waitForTimeout(400);
+    await shot(page, 'evaluateur.valider');
   });
   await as(browser, PHONE, `expert1@${D}`, async (page) => {
     await go(page, '/app/slots');
+    await shot(page, 'expert.creneaux-suivre');
+    await current(page).getByRole('button', { name: 'Créneaux', exact: true }).click();
+    const sheet = page.locator('ion-modal.ds-sheet').last();
+    await sheet.waitFor();
+    await sheet.locator('.ds-chip', { hasText: 'mar. 29' }).click();
+    await page.waitForTimeout(600);
     await shot(page, 'expert.creneaux-ajouter');
-    await shot(page, 'expert.creneaux-suivre', 'Réservé par');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await current(page).locator('button.ds-row--slot', { hasText: 'Réservé' }).first().click();
+    await page.waitForTimeout(700);
+    await shot(page, 'expert.creneaux-modifier');
   });
   await as(browser, DESKTOP, `coordination@${D}`, async (page) => {
     const pages: [string, string, string?][] = [

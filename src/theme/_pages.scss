@@ -120,8 +120,8 @@ ion-modal li {
 /* ── Primary action of a page, in its toolbar ────────────────────────────── */
 
 ion-toolbar ion-buttons ion-button.act {
-  --background: var(--navy-600);
-  --background-hover: var(--navy-700);
+  --background: var(--fill);
+  --background-hover: var(--fill-strong);
   --background-hover-opacity: 1;
   --color: #ffffff;
   --border-radius: 10px;
@@ -195,8 +195,8 @@ ion-button.act::part(native) {
 }
 
 .initials[data-tint='2'] {
-  background: #e6e0f7;
-  color: #4a3896;
+  background: var(--tint-violet);
+  color: var(--tint-violet-text);
 }
 
 .initials[data-tint='3'] {
@@ -615,14 +615,14 @@ table.data ion-button.icon-btn ion-icon {
 
 .chip-btn[data-color='tertiary'] {
   --chip: var(--ion-color-tertiary);
-  --chip-line: #cfc6ee;
+  --chip-line: var(--tertiary-line);
 }
 
 /* Filter switched on. */
 .chip-btn[aria-pressed='true'] {
   background: var(--chip);
   border-color: var(--chip);
-  color: #ffffff;
+  color: var(--on-fill);
 }
 
 /* Inside a table the colour is the status: tinted, not outlined. */
@@ -665,7 +665,7 @@ table.data .chip-btn[data-color='medium'] {
 }
 
 .choice ion-button.choice__btn:not(.choice__btn--on) {
-  --background-hover: #ffffff;
+  --background-hover: var(--app-surface);
   --background-hover-opacity: 1;
   --color: var(--ink-600);
 }
@@ -1199,7 +1199,7 @@ table.data ion-select.prize {
   gap: 18px 32px;
   padding: 26px 28px;
   border-radius: var(--radius-lg);
-  background: var(--motif-stripes), linear-gradient(120deg, var(--navy-800), var(--navy-600));
+  background: var(--motif-stripes), linear-gradient(120deg, var(--band-from), var(--band-to));
   color: #ffffff;
   box-shadow: var(--shadow-md);
 

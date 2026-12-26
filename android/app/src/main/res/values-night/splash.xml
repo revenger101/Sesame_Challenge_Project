@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: same as the dark splash screen of index.html -->
+    <color name="splash_background">#0D1424</color>
+</resources>

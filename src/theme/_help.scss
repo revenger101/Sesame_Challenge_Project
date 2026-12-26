@@ -16,7 +16,7 @@
   color: #ffffff;
   background:
     radial-gradient(460px 280px at 100% 0%, rgba(57, 193, 187, 0.28), transparent 65%),
-    linear-gradient(160deg, var(--navy-800), var(--navy-600));
+    linear-gradient(160deg, var(--band-from), var(--band-to));
 }
 
 .help__band-inner,
@@ -107,8 +107,8 @@
 }
 
 .help__tab--on {
-  border-color: #ffffff;
-  background: #ffffff;
+  border-color: var(--app-surface);
+  background: var(--app-surface);
   color: var(--navy-700);
   font-weight: 600;
 
@@ -117,7 +117,7 @@
   }
 
   &:hover {
-    background: #ffffff;
+    background: var(--app-surface);
   }
 }
 

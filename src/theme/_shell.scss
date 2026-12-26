@@ -12,11 +12,11 @@ ion-split-pane {
 
 ion-menu.side-menu {
   --width: 288px;
-  --background: var(--navy-800);
+  --background: var(--band-from);
 }
 
 .side-menu__content {
-  --background: var(--navy-800);
+  --background: var(--band-from);
   --color: #ffffff;
 }
 
@@ -235,7 +235,7 @@ ion-menu-toggle {
   display: grid;
   place-items: center;
   background: var(--ion-color-danger);
-  color: #ffffff;
+  color: var(--ion-color-danger-contrast);
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -360,7 +360,7 @@ ion-menu-toggle {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     padding: 4px 4px calc(4px + var(--ion-safe-area-bottom, 0px));
-    background: #ffffff;
+    background: var(--app-surface);
     border-top: 1px solid var(--app-border);
     box-shadow: 0 -4px 16px rgba(16, 27, 51, 0.05);
   }
@@ -417,12 +417,12 @@ ion-menu-toggle {
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--app-surface);
   border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
   background: var(--ion-color-danger);
-  color: #ffffff;
+  color: var(--ion-color-danger-contrast);
   font-size: 0.62rem;
   font-weight: 700;
   line-height: 1;

@@ -30,7 +30,9 @@ const FIRST_ROWS = 8;
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/people" text="" /></ion-buttons>
+        <ion-buttons slot="start"
+          ><ion-back-button defaultHref="/app/admin/people" text="" aria-label="Retour"
+        /></ion-buttons>
         <ion-title>Importer</ion-title>
       </ion-toolbar>
       <app-status-banner />

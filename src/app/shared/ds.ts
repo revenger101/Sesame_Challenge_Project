@@ -136,7 +136,7 @@ export class StepperComponent {
   host: { slot: 'start' },
   template: `
     @if (!wide()) {
-      <ion-buttons><ion-back-button defaultHref="/app/more" text="Plus" /></ion-buttons>
+      <ion-buttons><ion-back-button defaultHref="/app/more" text="Plus" aria-label="Retour à Plus" /></ion-buttons>
     }
   `,
 })

@@ -47,7 +47,9 @@ function sheetOf(t: Team): ProjectSheet {
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/app/admin/teams" text="" /></ion-buttons>
+        <ion-buttons slot="start"
+          ><ion-back-button defaultHref="/app/admin/teams" text="" aria-label="Retour"
+        /></ion-buttons>
         <ion-title>{{ team()?.name || 'Équipe' }}</ion-title>
         @if (team() && !session.readOnly()) {
           <ion-buttons slot="end">

@@ -9,6 +9,7 @@ import { SessionService } from './core/session/session.service';
 import { AppUpdateService } from './core/ui/app-update.service';
 import { InstallService } from './core/ui/install.service';
 import { hideSplashWhenReady } from './core/ui/splash';
+import { ThemeService } from './core/ui/theme.service';
 
 /** Pages open to everyone, whatever the session: never redirected. */
 const OPEN_PAGES = ['/auth/action', '/installer'];
@@ -25,6 +26,7 @@ export class AppComponent {
   private readonly outlet = viewChild.required(IonRouterOutlet);
 
   constructor() {
+    inject(ThemeService).start();
     hideSplashWhenReady();
     inject(InstallService).listen();
     inject(AppUpdateService).start();

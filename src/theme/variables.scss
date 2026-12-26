@@ -1,4 +1,4 @@
-// Design tokens of the Challenge app — SESAME brand, light theme only.
+// Design tokens of the Challenge app — SESAME brand, light and dark themes.
 //
 // The two brand colours come from the SESAME logo (navy #003C9A, teal #39C1BB).
 // Everything else is derived from them and checked for WCAG AA contrast:
@@ -103,6 +103,57 @@
   /* The diagonal strokes of the logo, as a reusable motif */
   --motif-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 14px);
 
+  /* Filled controls (buttons, selected chips, badges) and their text. A
+   * separate token, not navy-600 itself: in dark mode the ramp turns light,
+   * and the text on a fill turns dark with it. */
+  --fill: #003c9a;
+  --fill-strong: #003283;
+  --on-fill: #ffffff;
+  --fill-danger-strong: #9e1f15;
+  /* Brand bands (welcome, auth, help, side menu): dark in both modes, white text. */
+  --band-from: #00276a;
+  --band-to: #003c9a;
+  /* Toasts and chart tooltips: the opposite of the page. */
+  --inverse: #101b33;
+  --on-inverse: #ffffff;
+  --row-hover: #f8fafe;
+  /* Segmented control: the track, and the option picked (a step above it). */
+  --seg-track: var(--ink-100);
+  --seg-on: var(--app-surface);
+
+  /* Soft badges: background, text, hairline (all text pairs ≥ 5.7:1). */
+  --badge-primary: #eef3fb;
+  --badge-primary-text: #003283;
+  --badge-primary-line: #c9d8f2;
+  --badge-secondary: #e8f8f7;
+  --badge-secondary-text: #0e5e5a;
+  --badge-secondary-line: #b4e6e2;
+  --badge-tertiary: #f1eefa;
+  --badge-tertiary-text: #4a3896;
+  --badge-tertiary-line: #d6cdf0;
+  --badge-success: #e6f5ec;
+  --badge-success-text: #156c43;
+  --badge-success-line: #b5dec6;
+  --badge-warning: #fff3dc;
+  --badge-warning-text: #8a5300;
+  --badge-warning-line: #f1d49a;
+  --badge-danger: #fdecea;
+  --badge-danger-text: #b42318;
+  --badge-danger-line: #f5c2bc;
+  --badge-medium: #eef1f6;
+  --badge-medium-text: #4a5670;
+  --badge-medium-line: #d9dfea;
+  --tint-violet: #e6e0f7;
+  --tint-violet-text: #4a3896;
+  --tertiary-line: #cfc6ee;
+  --viz-warning-fill: #bd8010;
+
+  /* Google's sign-in button (its own brand rules: light or dark variant). */
+  --google-bg: #ffffff;
+  --google-text: #1f1f1f;
+  --google-line: #747775;
+  --google-hover: #f6f8fc;
+
   /* Layout tokens used by global.scss */
   --app-page-max-width: 1180px;
   --app-radius: var(--radius-md);
@@ -197,5 +248,185 @@
     --ion-background-color-step-#{$n}: #{$bg};
     --ion-color-step-#{$n}: #{$bg};
     --ion-text-color-step-#{$n}: #{$fg};
+  }
+}
+
+// ── Dark mode ─────────────────────────────────────────────────────────────
+//
+// Follows the phone's setting, unless the person picks « Clair » or « Sombre »
+// in « Moi » (html.theme-light / html.theme-dark, see theme.service.ts).
+// Screens only: printing and the PDF guides stay light.
+//
+// Night blue, not black: page #0d1424, cards #151d31. The ramps keep their
+// meaning ("50 = soft background, 700 = strong text") and so flip lightness.
+// Checked on both surfaces: body text ≥ 6.5:1, links ≥ 6.8:1, text on every
+// fill ≥ 6.7:1, status text on its soft background ≥ 6.9:1. Activity colours
+// keep ΔE ≥ 8.3 in normal, deuteranope and protanope vision (mocks, phase 1b).
+// teal-200…400 stay as they are: they only ever sit on the dark bands.
+
+@mixin dark-tokens {
+  color-scheme: dark;
+
+  --navy-50: #152649;
+  --navy-100: #1e3566;
+  --navy-200: #36548e;
+  --navy-300: #4d6ca6;
+  --navy-400: #5a80c8;
+  --navy-500: #6f9bea;
+  --navy-600: #7ea6ec;
+  --navy-700: #a9c4f5;
+  --navy-800: #c6d7f8;
+  --navy-900: #e0e9fb;
+
+  --teal-50: #0f2f33;
+  --teal-100: #134044;
+  --teal-500: #3cbdb6;
+  --teal-600: #4fd1c7;
+  --teal-700: #5ed3cb;
+  --teal-800: #8fe3dd;
+
+  --ink-900: #eef2fa;
+  --ink-800: #dbe2f0;
+  --ink-700: #c6cfe0;
+  --ink-600: #aeb8cc;
+  --ink-500: #97a2ba;
+  --ink-400: #77839c;
+  --ink-300: #4b5671;
+  --ink-200: #2f3a53;
+  --ink-100: #242e45;
+  --ink-50: #0d1424;
+
+  --status-success: #6fd39c;
+  --status-success-bg: #12321f;
+  --status-success-line: #2a6b47;
+  --status-warning: #f2b856;
+  --status-warning-bg: #3a2a0b;
+  --status-warning-line: #7a5a1d;
+  --status-danger: #ff8a7e;
+  --status-danger-bg: #3d1512;
+  --status-danger-line: #8a3a33;
+  --status-info: #8fb2f0;
+  --status-info-bg: #152649;
+  --status-info-line: #36548e;
+
+  --t-event: #6f9bea;
+  --t-workshop: #5ee0cc;
+  --t-booking: #c95bb5;
+  --t-jury: #f59e0b;
+  --t-other: #77839c;
+
+  --app-surface: #151d31;
+  --app-placeholder: #8e99b0;
+
+  --fill: #7ea6ec;
+  --fill-strong: #a9c4f5;
+  --on-fill: #06122b;
+  --fill-danger-strong: #ffa89f;
+  --band-from: #0a1a3c;
+  --band-to: #163675;
+  --inverse: #2a3553;
+  --on-inverse: #ffffff;
+  --row-hover: #1b2439;
+  --seg-track: #1b2439;
+  --seg-on: #2a3553;
+
+  --badge-primary: #152649;
+  --badge-primary-text: #a9c4f5;
+  --badge-primary-line: #36548e;
+  --badge-secondary: #0f2f33;
+  --badge-secondary-text: #8fe3dd;
+  --badge-secondary-line: #1f5a58;
+  --badge-tertiary: #241c45;
+  --badge-tertiary-text: #c9bcf5;
+  --badge-tertiary-line: #4a3d80;
+  --badge-success: #12321f;
+  --badge-success-text: #6fd39c;
+  --badge-success-line: #2a6b47;
+  --badge-warning: #3a2a0b;
+  --badge-warning-text: #f2b856;
+  --badge-warning-line: #7a5a1d;
+  --badge-danger: #3d1512;
+  --badge-danger-text: #ff8a7e;
+  --badge-danger-line: #8a3a33;
+  --badge-medium: #242e45;
+  --badge-medium-text: #c6cfe0;
+  --badge-medium-line: #3a4560;
+  --tint-violet: #241c45;
+  --tint-violet-text: #c9bcf5;
+  --tertiary-line: #4a3d80;
+  --viz-warning-fill: #f2b856;
+
+  --google-bg: #131314;
+  --google-text: #e3e3e3;
+  --google-line: #8e918f;
+  --google-hover: #1f1f20;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 2px #0d1424, 0 0 0 4px #8fb2f0;
+  --focus-ring-inset: inset 0 0 0 2px #8fb2f0;
+
+  --ion-background-color-rgb: 13, 20, 36;
+  --ion-text-color-rgb: 238, 242, 250;
+  --ion-backdrop-color: #000000;
+
+  $on: #06122b;
+  $colors: (
+    primary: #7ea6ec,
+    secondary: #4fd1c7,
+    tertiary: #b8a6f0,
+    success: #6fd39c,
+    warning: #f2b856,
+    danger: #ff8a7e,
+    medium: #97a2ba,
+  );
+  @each $name, $c in $colors {
+    --ion-color-#{$name}: #{$c};
+    --ion-color-#{$name}-rgb:
+      #{color.channel($c, 'red', $space: rgb)}, #{color.channel($c, 'green', $space: rgb)},
+      #{color.channel($c, 'blue', $space: rgb)};
+    --ion-color-#{$name}-contrast: #{$on};
+    --ion-color-#{$name}-contrast-rgb: 6, 18, 43;
+    --ion-color-#{$name}-shade: #{color.mix(#000000, $c, 12%)};
+    --ion-color-#{$name}-tint: #{color.mix(#ffffff, $c, 10%)};
+  }
+  --ion-color-light: #1b2439;
+  --ion-color-light-rgb: 27, 36, 57;
+  --ion-color-light-contrast: #eef2fa;
+  --ion-color-light-contrast-rgb: 238, 242, 250;
+  --ion-color-light-shade: #182032;
+  --ion-color-light-tint: #323a4d;
+  --ion-color-dark: #eef2fa;
+  --ion-color-dark-rgb: 238, 242, 250;
+  --ion-color-dark-contrast: #06122b;
+  --ion-color-dark-contrast-rgb: 6, 18, 43;
+  --ion-color-dark-shade: #d1d5dc;
+  --ion-color-dark-tint: #f0f3fb;
+
+  @for $i from 1 through 19 {
+    $n: $i * 50;
+    $bg: color.mix(#eef2fa, #151d31, $n * 0.1%);
+    $fg: color.mix(#151d31, #eef2fa, $n * 0.1%);
+    --ion-background-color-step-#{$n}: #{$bg};
+    --ion-color-step-#{$n}: #{$bg};
+    --ion-text-color-step-#{$n}: #{$fg};
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    @include dark-tokens;
+  }
+}
+
+@media screen {
+  :root.theme-dark {
+    @include dark-tokens;
   }
 }
