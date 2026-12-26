@@ -11,6 +11,7 @@ import { UiService } from '../../core/ui/ui.service';
 import { checkComposition, remainingCapacity } from '../../domain/composition';
 import type { Invitation, ProjectSheet } from '../../domain/models';
 import { isValidEmail } from '../../domain/roster-import';
+import { MeButtonComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -22,12 +23,12 @@ const URL_RE = /^https?:\/\/\S+$/i;
 
 @Component({
   selector: 'app-team',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Mon équipe</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       @if (team()) {
         <ion-toolbar>

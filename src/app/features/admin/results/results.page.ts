@@ -12,6 +12,7 @@ import type { StudentResult, Team } from '../../../domain/models';
 import { counted, pluralOf } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { mean } from '../../../domain/stats';
+import { MeButtonComponent } from '../../../shared/ds';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -37,11 +38,10 @@ function signature(r: StudentResult): string {
 
 @Component({
   selector: 'app-results',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Résultats</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
@@ -51,6 +51,7 @@ function signature(r: StudentResult): string {
             ><ion-icon slot="icon-only" name="document-text-outline"
           /></ion-button>
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="view()" (ionChange)="view.set($any($event.detail.value))">

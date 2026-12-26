@@ -11,37 +11,39 @@ import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
 import { UI } from '../../shared/ui';
+import { NavService } from '../shell/nav.service';
 
 const PUSH_LABELS: Record<PushState, string> = {
-  unsupported: 'Non disponibles sur ce navigateur (installez l’application ou utilisez Chrome).',
-  unconfigured: 'Notifications push non configurées pour la version web.',
-  prompt: 'Non activées sur cet appareil.',
+  unsupported: 'Pas disponibles sur ce navigateur : installez l’application ou utilisez Chrome.',
+  unconfigured: 'Pas encore disponibles sur la version web.',
+  prompt: 'Pas encore activées sur cet appareil.',
   granted: 'Activées sur cet appareil.',
-  denied: 'Bloquées : autorisez-les dans les réglages du navigateur ou du téléphone.',
+  denied: 'Bloquées : autorisez-les dans les réglages du téléphone ou du navigateur.',
 };
 
+/**
+ * « Moi », opened from the avatar of the page headers: who is signed in, the
+ * pages without a phone tab, notifications, help and sign-out. It replaces
+ * the ☰ menu on a phone; on a computer the side menu links here too.
+ */
 @Component({
   selector: 'app-profile',
   imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
-        <ion-title>Profil</ion-title>
+        <ion-buttons slot="start"><ion-back-button [defaultHref]="nav.start()" text="" /></ion-buttons>
+        <ion-title>Moi</ion-title>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
     <ion-content>
-      <div class="page page--narrow stack">
-        <div class="panel">
-          <div class="who">
-            <app-avatar class="initials--lg" [name]="session.displayName()" />
-            <div class="who__text">
-              <h2 class="ion-no-margin">{{ session.displayName() }}</h2>
-              <p class="muted ion-no-margin break">{{ session.email() }}</p>
-            </div>
-          </div>
-          <div class="row profile-roles">
+      <div class="page page--narrow">
+        <div class="ds-hero">
+          <app-avatar [name]="session.displayName() || '?'" />
+          <h2>{{ session.displayName() }}</h2>
+          <p class="muted small ion-no-margin break">{{ session.email() }}</p>
+          <div class="ds-hero__badges">
             @for (role of session.roles(); track role) {
               <ion-badge color="primary">{{ role | label: 'role' }}</ion-badge>
             }
@@ -52,70 +54,120 @@ const PUSH_LABELS: Record<PushState, string> = {
           <p class="muted small">Vos rôles sont gérés par la coordination du Challenge.</p>
         </div>
 
-        <div class="panel">
-          <h3>Notifications</h3>
-          @if (needsInstall()) {
-            <p class="small">Sur iPhone et iPad, installez d’abord l’application pour recevoir les notifications.</p>
-          } @else {
-            <p class="small">{{ pushLabels[device.pushState()] }}</p>
-          }
-          @if (!install.installed()) {
-            <ion-button size="small" fill="outline" routerLink="/installer"
-              ><ion-icon slot="start" name="phone-portrait-outline" />Installer l’application</ion-button
-            >
-          }
-          @if (device.pushState() === 'prompt') {
-            <ion-button size="small" (click)="device.enablePush()"
-              ><ion-icon slot="start" name="notifications-outline" />Activer les notifications</ion-button
-            >
-          }
+        @if (nav.overflow().length > 0) {
+          <h2 class="ds-sec">Mes pages</h2>
+          <div class="ds-list">
+            @for (item of nav.overflow(); track item.url) {
+              <a class="ds-row" [routerLink]="item.url">
+                <span class="ds-row__icon"><ion-icon [name]="item.icon" aria-hidden="true" /></span>
+                <span class="ds-row__main ds-row__title">{{ item.label }}</span>
+                <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+              </a>
+            }
+          </div>
+        }
+
+        <h2 class="ds-sec">Notifications</h2>
+        <div class="ds-list">
+          <div class="ds-row">
+            <span class="ds-row__icon"><ion-icon name="notifications-outline" aria-hidden="true" /></span>
+            <span class="ds-row__main">
+              <span class="ds-row__title">Notifications</span>
+              <span class="ds-row__sub">{{
+                needsInstall()
+                  ? 'Sur iPhone et iPad, installez d’abord l’application pour les recevoir.'
+                  : pushLabels[device.pushState()]
+              }}</span>
+            </span>
+            @if (device.pushState() === 'prompt') {
+              <ion-button size="small" (click)="device.enablePush()">Activer</ion-button>
+            }
+          </div>
           @if (device.native) {
-            <ion-item lines="none" class="ion-no-padding">
+            <div class="ds-row">
+              <span class="ds-row__icon"><ion-icon name="time-outline" aria-hidden="true" /></span>
               <ion-toggle
+                justify="space-between"
                 [checked]="device.remindersEnabled()"
                 (ionChange)="device.setRemindersEnabled($event.detail.checked)"
               >
-                Rappels avant mes activités
+                <span class="ds-row__title">Rappels avant mes activités</span>
+                <span class="ds-row__sub">{{ offsets() }}</span>
               </ion-toggle>
-            </ion-item>
-            <p class="muted small">Délais de rappel fixés par la coordination : {{ offsets() }}.</p>
+            </div>
             @if (device.pushState() === 'granted' && device.remindersEnabled() && !device.exactReminders()) {
-              <p class="muted small">
-                Android peut retarder un rappel d’une heure au plus, pour économiser la batterie.
-              </p>
-              <ion-button size="small" fill="outline" (click)="device.askExactReminders()"
-                ><ion-icon slot="start" name="time-outline" />Recevoir à l’heure exacte</ion-button
-              >
+              <button type="button" class="ds-row" (click)="device.askExactReminders()">
+                <span class="ds-row__icon"><ion-icon name="hourglass-outline" aria-hidden="true" /></span>
+                <span class="ds-row__main">
+                  <span class="ds-row__title">Recevoir les rappels à l’heure exacte</span>
+                  <span class="ds-row__sub">Sinon, Android peut les retarder d’une heure au plus.</span>
+                </span>
+                <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+              </button>
             }
           } @else {
-            <p class="muted small">Sur le web, les rappels arrivent par notification push et par e-mail.</p>
+            <div class="ds-row">
+              <span class="ds-row__icon"><ion-icon name="mail-outline" aria-hidden="true" /></span>
+              <span class="ds-row__main">
+                <span class="ds-row__title">Rappels avant mes activités</span>
+                <span class="ds-row__sub">Par notification et par e-mail · {{ offsets() }}</span>
+              </span>
+            </div>
           }
-          <p class="muted small">Toutes les notifications restent consultables dans l’onglet Notifications.</p>
         </div>
 
-        <div class="panel">
-          <h3>Sécurité</h3>
-          @if (!hasPassword()) {
-            <p class="small">Vous vous connectez avec Google : aucun mot de passe à gérer ici.</p>
+        <h2 class="ds-sec">Application</h2>
+        <div class="ds-list">
+          <a class="ds-row" routerLink="/aide">
+            <span class="ds-row__icon"><ion-icon name="help-circle-outline" aria-hidden="true" /></span>
+            <span class="ds-row__main ds-row__title">Aide et guides</span>
+            <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+          </a>
+          @if (!install.installed()) {
+            <a class="ds-row" routerLink="/installer">
+              <span class="ds-row__icon"><ion-icon name="phone-portrait-outline" aria-hidden="true" /></span>
+              <span class="ds-row__main ds-row__title">Installer l’application</span>
+              <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+            </a>
           }
-          <div class="row">
-            @if (hasPassword()) {
-              <ion-button fill="outline" (click)="resetPassword()"
-                ><ion-icon slot="start" name="key-outline" />Changer mon mot de passe</ion-button
-              >
-            }
-            <ion-button fill="outline" color="danger" (click)="signOut()"
-              ><ion-icon slot="start" name="log-out-outline" />Se déconnecter</ion-button
-            >
-          </div>
+          @if (hasPassword()) {
+            <button type="button" class="ds-row" (click)="resetPassword()">
+              <span class="ds-row__icon"><ion-icon name="key-outline" aria-hidden="true" /></span>
+              <span class="ds-row__main">
+                <span class="ds-row__title">Changer mon mot de passe</span>
+                <span class="ds-row__sub">Un lien vous est envoyé par e-mail.</span>
+              </span>
+              <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+            </button>
+          } @else {
+            <div class="ds-row">
+              <span class="ds-row__icon"><ion-icon name="key-outline" aria-hidden="true" /></span>
+              <span class="ds-row__main">
+                <span class="ds-row__title">Connexion avec Google</span>
+                <span class="ds-row__sub">Aucun mot de passe à gérer ici.</span>
+              </span>
+            </div>
+          }
+          <a class="ds-row" routerLink="/confidentialite">
+            <span class="ds-row__icon"><ion-icon name="shield-checkmark-outline" aria-hidden="true" /></span>
+            <span class="ds-row__main ds-row__title">Confidentialité</span>
+            <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+          </a>
         </div>
-        <p class="muted small ion-text-center">Version {{ version }}</p>
+
+        <div class="ds-list ds-list--apart">
+          <button type="button" class="ds-row ds-row--danger" (click)="signOut()">
+            <ion-icon name="log-out-outline" aria-hidden="true" />Se déconnecter
+          </button>
+        </div>
+        <p class="ds-foot">Version {{ version }} · Université SESAME</p>
       </div>
     </ion-content>
   `,
 })
 export class ProfilePage {
   protected readonly session = inject(SessionService);
+  protected readonly nav = inject(NavService);
   protected readonly device = inject(DeviceNotificationsService);
   private readonly auth = inject(AUTH);
   private readonly ui = inject(UiService);
@@ -135,8 +187,11 @@ export class ProfilePage {
 
   protected offsets(): string {
     const list = this.session.edition()?.reminderOffsetsMinutes ?? [];
-    if (list.length === 0) return 'aucun';
-    return list.map((m) => (m % 1440 === 0 ? `${m / 1440} j` : m % 60 === 0 ? `${m / 60} h` : `${m} min`)).join(', ');
+    if (list.length === 0) return 'aucun rappel prévu';
+    return (
+      list.map((m) => (m % 1440 === 0 ? `${m / 1440} j` : m % 60 === 0 ? `${m / 60} h` : `${m} min`)).join(', ') +
+      ' avant'
+    );
   }
 
   protected async resetPassword(): Promise<void> {

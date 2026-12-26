@@ -87,3 +87,6 @@ Thumbs.db
 
 # PDF user guides (npm run guides)
 /guides-pdf
+
+# UI review screenshots (e2e/screens)
+/screens-out/

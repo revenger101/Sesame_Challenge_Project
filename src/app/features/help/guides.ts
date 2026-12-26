@@ -64,7 +64,7 @@ const FIRST_STEPS: Guide = {
       steps: [
         'Sur l’écran « Connexion », touchez le bouton Google, ou saisissez votre adresse et votre mot de passe puis touchez « Se connecter ».',
         'Mot de passe oublié : touchez « Mot de passe oublié ? » et suivez le lien reçu par e-mail.',
-        'Pour changer de mot de passe plus tard : menu, « Profil et notifications », puis « Changer mon mot de passe ».',
+        'Pour changer de mot de passe plus tard : ouvrez « Moi » (votre avatar en haut à droite), puis « Changer mon mot de passe ».',
       ],
     },
     {
@@ -84,8 +84,8 @@ const FIRST_STEPS: Guide = {
       intro:
         'L’application vous prévient des invitations, des nouvelles activités, des changements d’horaire et des messages de la coordination.',
       steps: [
-        'Ouvrez le menu, puis « Profil et notifications ».',
-        'Touchez « Activer les notifications » et acceptez la demande du téléphone ou du navigateur.',
+        'Ouvrez « Moi » : votre avatar en haut à droite (sur ordinateur, « Moi » dans le menu).',
+        'À côté de « Notifications », touchez « Activer » et acceptez la demande du téléphone ou du navigateur.',
         'Dans l’application Android, laissez « Rappels avant mes activités » activé. Pour être prévenu à la minute près, touchez « Recevoir à l’heure exacte ».',
       ],
       note: 'Sur iPhone, les notifications n’arrivent que dans l’application installée sur l’écran d’accueil. Tous les messages restent aussi dans « Notifications ».',
@@ -97,7 +97,7 @@ const FIRST_STEPS: Guide = {
         '« Accueil » : votre prochaine activité et un résumé de ce qui vous concerne.',
         '« Calendrier » : vos ateliers, rendez-vous et évaluations, à venir ou passés, avec l’horaire et la salle.',
         '« Notifications » : tous les messages reçus. Le nombre de messages non lus s’affiche sur l’icône.',
-        'Sur téléphone, les pages principales sont dans la barre du bas ; les autres sont dans le menu (icône ☰ en haut à gauche).',
+        'Sur téléphone, les pages principales sont dans la barre du bas. Votre avatar, en haut à droite, ouvre « Moi » : profil, notifications, aide et déconnexion. La coordination trouve ses autres outils dans l’onglet « Plus ». Sur ordinateur, tout est dans le menu de gauche.',
       ],
     },
   ],
@@ -177,7 +177,7 @@ const STUDENT: Guide = {
       intro:
         'Les experts TSP vous conseillent sur votre projet. Les réservations s’ouvrent quand la coordination le décide.',
       steps: [
-        'Ouvrez « Rendez-vous experts », onglet « Réserver ».',
+        'Sur l’Accueil, touchez « Rendez-vous experts » (aussi dans « Moi » sur téléphone, et dans le menu sur ordinateur), puis l’onglet « Réserver ».',
         'Choisissez un expert dans la liste, ou gardez « Tous les experts ».',
         'Touchez « Réserver » sur un créneau libre, puis confirmez.',
         'Dans l’onglet « Nos rendez-vous », touchez « Sujet » pour dire à l’expert ce que vous voulez aborder.',
@@ -477,7 +477,7 @@ const COORDINATION: Guide = {
       id: 'administration',
       title: 'Réservé aux administrateurs',
       points: [
-        '« Éditions » : créer l’édition suivante (en reprenant l’équipe pédagogique si besoin), choisir l’édition active et archiver les anciennes. Le sélecteur en haut du menu permet de consulter une autre édition.',
+        '« Éditions » : créer l’édition suivante (en reprenant l’équipe pédagogique si besoin), choisir l’édition active et archiver les anciennes. Le sélecteur en haut du menu (sur téléphone, en haut de « Plus ») permet de consulter une autre édition.',
         '« Administrateurs » : ajouter ou retirer un administrateur. Ils ont tous les droits sur toutes les éditions.',
         '« Erreurs signalées » : les incidents techniques rencontrés par les utilisateurs, regroupés par problème. « Marquer comme réglée » une fois corrigé.',
       ],
@@ -517,7 +517,7 @@ const QUESTIONS: Guide = {
       id: 'pas-de-notification',
       title: 'Je ne reçois pas les notifications',
       points: [
-        'Vérifiez dans « Profil et notifications » que les notifications sont activées.',
+        'Vérifiez dans « Moi » (votre avatar en haut à droite) que les notifications sont activées.',
         'Si vous les avez refusées, autorisez-les dans les réglages du téléphone ou du navigateur pour le site du Challenge.',
         'Sur iPhone, installez d’abord l’application sur l’écran d’accueil.',
         'Même sans notification, tous les messages restent dans « Notifications ».',

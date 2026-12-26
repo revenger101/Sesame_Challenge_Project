@@ -8,6 +8,7 @@ import { UiService } from '../../core/ui/ui.service';
 import type { Booking, Slot } from '../../domain/models';
 import { checkBooking } from '../../domain/overlap';
 import { clock } from '../../shared/clock';
+import { MeButtonComponent } from '../../shared/ds';
 import { groupByDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
@@ -18,12 +19,12 @@ type Tab = 'book' | 'mine';
 
 @Component({
   selector: 'app-booking',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Rendez-vous experts</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="tab()" (ionChange)="tab.set($any($event.detail.value))">

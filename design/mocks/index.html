@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Challenge — maquettes mobiles · Sommaire</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="mocks.css">
+<script src="mocks.js" defer></script>
+<style>
+.wrap { max-width:1180px; margin:0 auto; padding:0 32px 60px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin:22px 0 34px; }
+.cards a { background:#fff; border-radius:18px; padding:18px; text-decoration:none; color:var(--ink-900); border:1px solid var(--ink-100); display:block; }
+.cards a:hover { border-color:var(--navy-200); }
+.cards b { display:block; font-family:var(--display); font-size:18px; color:var(--navy-800); margin-bottom:4px; }
+.cards span { font-size:14px; color:var(--ink-500); line-height:1.5; }
+h2.h { font-family:var(--display); font-size:22px; color:var(--navy-800); margin:34px 0 12px; }
+table.inv { width:100%; border-collapse:collapse; background:#fff; border-radius:16px; overflow:hidden; font-size:14px; }
+table.inv th { text-align:left; font-size:12px; color:var(--ink-500); font-weight:650; padding:10px 14px; background:var(--ink-100); }
+table.inv td { padding:9px 14px; border-top:1px solid var(--ink-100); vertical-align:top; line-height:1.45; }
+table.inv td:first-child { font-weight:600; white-space:nowrap; }
+table.inv td.n { color:var(--navy-700); font-weight:600; white-space:nowrap; }
+table.inv tr.grp td { background:var(--navy-50); font-family:var(--display); color:var(--navy-800); font-weight:600; }
+ol.dec { background:#fff; border-radius:16px; padding:18px 18px 18px 40px; margin:0; font-size:15px; line-height:1.55; color:var(--ink-700); }
+ol.dec li { margin-bottom:8px; } ol.dec b { color:var(--ink-900); }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <div class="eyebrow">Refonte mobile · Phase 1 · Maquettes</div>
+  <h1>Challenge sur mobile : sommaire des maquettes</h1>
+  <p>74 maquettes couvrent tous les écrans de l’application, pour chaque rôle, avec les états (vide, chargement, hors ligne, erreur), le mode sombre et la version ordinateur de la coordination. Données de l’édition de démonstration. À ouvrir dans Chrome depuis ce dossier.</p>
+  <nav class="pages"><a class="on" href="index.html">Sommaire</a><a href="phase-1a.html">1a · Direction</a><a href="phase-1b-1-public-etudiant.html">1b · Public et étudiants</a><a href="phase-1b-2-encadrement.html">1b · Encadrants, évaluateurs, experts</a><a href="phase-1b-3-backoffice.html">1b · Backoffice</a><a href="phase-1b-4-etats.html">1b · États, mode sombre, composants</a></nav>
+</header>
+
+<div class="wrap">
+
+<div class="cards">
+  <a href="phase-1a.html"><b>1a · Direction</b><span>Maquettes 1 à 10 : connexion, accueil étudiant, équipe, réservation, agenda, Moi, notation, pilotage, personnes, Plus.</span></a>
+  <a href="phase-1b-1-public-etudiant.html"><b>1b · Public et étudiants</b><span>Maquettes 11 à 28 : compte, mot de passe, installation, aide, confidentialité, parcours étudiant complet.</span></a>
+  <a href="phase-1b-2-encadrement.html"><b>1b · Encadrants, évaluateurs, experts</b><span>Maquettes 29 à 41 : accueils, encadrement, évaluations et grille, créneaux des experts.</span></a>
+  <a href="phase-1b-3-backoffice.html"><b>1b · Backoffice</b><span>Maquettes 42 à 62 : équipes, personnes, import, ateliers, présences, créneaux, évaluations, résultats, paramètres, diffusion, exports, journal, administration.</span></a>
+  <a href="phase-1b-4-etats.html"><b>1b · États, mode sombre, composants</b><span>Maquettes 63 à 74, version ordinateur et planche des composants pour la phase 2.</span></a>
+</div>
+
+<h2 class="h">Décisions à valider avant la phase 2</h2>
+<ol class="dec">
+  <li><b>Navigation : 4 onglets par rôle, plus de menu ☰.</b> Le profil (« Moi ») s’ouvre depuis l’avatar ; la coordination retrouve ses outils dans « Plus ». L’onglet « Rendez-vous » des étudiants disparaît : on réserve depuis l’Accueil et l’Agenda. <i>(1a)</i></li>
+  <li><b>Accueil et Tableau de bord de la coordination fusionnés</b> en « Pilotage », avec « À traiter » en premier. <i>(8)</i></li>
+  <li><b>Couleur par type d’activité</b> : bleu événement, turquoise atelier, prune rendez-vous, orange jury, gris autre ; le nom du type reste toujours écrit. <i>(planche)</i></li>
+  <li><b>Création de compte sans « Confirmer le mot de passe »</b> (l’œil permet de vérifier). Le champ reste pour le changement de mot de passe. <i>(11)</i></li>
+  <li><b>Petites nouveautés</b> à confirmer, car elles demandent du code en plus de la mise en page :
+    « Renvoyer l’e-mail » de vérification <i>(12)</i> ;
+    recherche dans l’Aide <i>(18)</i> ;
+    sujets proposés en puces à la réservation, réglables par la coordination <i>(26)</i> ;
+    bouton e-mail par membre pour l’encadrant <i>(31)</i> ;
+    aperçu de la notification dans Diffusion <i>(57)</i> ;
+    code court sur les erreurs de chargement <i>(65)</i>.</li>
+  <li><b>Statuts rares de la grille</b> (équipe absente, évaluateur absent) déplacés dans le menu ⋯ de la grille. <i>(36)</i></li>
+  <li><b>Messages de la coordination</b> : dans « Plus › Messages » au lieu d’un onglet. <i>(10)</i></li>
+</ol>
+
+<h2 class="h">Inventaire : chaque écran actuel et sa maquette</h2>
+<table class="inv">
+  <tr><th>Écran actuel</th><th>Maquettes</th><th>Ce qui change surtout</th></tr>
+  <tr class="grp"><td colspan="3">Public</td></tr>
+  <tr><td>Connexion</td><td class="n">1</td><td>Bandeau de marque, bouton toujours actif, liens secondaires en pied</td></tr>
+  <tr><td>Créer mon compte</td><td class="n">11</td><td>Google d’abord, un seul champ mot de passe</td></tr>
+  <tr><td>Vérifier l’adresse</td><td class="n">12</td><td>Adresse en gras, deux étapes, renvoyer l’e-mail</td></tr>
+  <tr><td>Mot de passe oublié</td><td class="n">13</td><td>Confirmation verte qui reste affichée</td></tr>
+  <tr><td>Lien reçu par e-mail</td><td class="n">14 · 15 · 70</td><td>Nouveau mot de passe, lien expiré, succès : même gabarit</td></tr>
+  <tr><td>Accès non autorisé</td><td class="n">16</td><td>Affiche l’adresse utilisée, « Changer de compte » en premier</td></tr>
+  <tr><td>Installer l’application</td><td class="n">17</td><td>Système détecté, téléchargement Android en premier</td></tr>
+  <tr><td>Aide</td><td class="n">18</td><td>Guide du rôle ouvert, sujets en accordéon, recherche</td></tr>
+  <tr><td>Confidentialité</td><td class="n">19</td><td>« En bref » puis sections en accordéon (texte inchangé)</td></tr>
+  <tr class="grp"><td colspan="3">Tous les rôles</td></tr>
+  <tr><td>Menu latéral ☰</td><td class="n">6 · 10</td><td>Remplacé par les onglets, « Moi » et « Plus »</td></tr>
+  <tr><td>Calendrier</td><td class="n">5 · 66 · 72</td><td>Renommé « Agenda », bande de jours, lignes fines</td></tr>
+  <tr><td>Notifications</td><td class="n">28</td><td>Renommé « Messages », groupés par jour, filtres</td></tr>
+  <tr><td>Profil et notifications</td><td class="n">6</td><td>« Moi » : interrupteurs, liens, version</td></tr>
+  <tr class="grp"><td colspan="3">Étudiant</td></tr>
+  <tr><td>Accueil</td><td class="n">2 · 20 · 71</td><td>« Vos prochaines étapes » selon la phase ; invitation acceptable depuis l’accueil</td></tr>
+  <tr><td>Mon équipe</td><td class="n">3 · 21 · 22 · 23 · 24 · 25</td><td>État en pastilles, membres en lignes, inviter en feuille, quitter dans ⋯</td></tr>
+  <tr><td>Rendez-vous experts</td><td class="n">4 · 26 · 27 · 67</td><td>Jour puis expert, raisons en clair, une seule feuille de confirmation</td></tr>
+  <tr class="grp"><td colspan="3">Encadrant, évaluateur, expert</td></tr>
+  <tr><td>Accueil (encadrant)</td><td class="n">29</td><td>« Vos équipes » avec leur état</td></tr>
+  <tr><td>Encadrement · équipe</td><td class="n">30 · 31</td><td>Même écran que « Mon équipe », en lecture</td></tr>
+  <tr><td>Accueil (évaluateur)</td><td class="n">32</td><td>Prochain passage et compte à rebours</td></tr>
+  <tr><td>Mes évaluations</td><td class="n">33 · 64</td><td>Par jour et par salle, trois états, hors ligne visible</td></tr>
+  <tr><td>Grille de notation</td><td class="n">7 · 34 · 35 · 36 · 37 · 68 · 73</td><td>Onglets, touches − / +, un étudiant à la fois, résumé une fois validée</td></tr>
+  <tr><td>Accueil (expert)</td><td class="n">38</td><td>Prochain rendez-vous, chiffres en bande</td></tr>
+  <tr><td>Mes créneaux</td><td class="n">39 · 40 · 41</td><td>Une journée à la fois, ajout en feuille, actions nommées</td></tr>
+  <tr class="grp"><td colspan="3">Coordination et administration</td></tr>
+  <tr><td>Accueil + Tableau de bord</td><td class="n">8 · 74 · ordinateur</td><td>Fusionnés en « Pilotage »</td></tr>
+  <tr><td>Personnes · import</td><td class="n">9 · 45 · 46</td><td>Lignes compactes, fiche en feuille, import en 3 étapes</td></tr>
+  <tr><td>Équipes · détail · affectation auto</td><td class="n">42 · 43 · 44</td><td>Lignes, réglages en lignes, résultat avant les options</td></tr>
+  <tr><td>Ateliers et planning</td><td class="n">47 · 48</td><td>Format Agenda, fiche plein écran</td></tr>
+  <tr><td>Présences · feuille</td><td class="n">49 · 50</td><td>Onglets lisibles, 4 gros boutons par étudiant</td></tr>
+  <tr><td>Créneaux experts</td><td class="n">51 · 41</td><td>Règles en une ligne, filtres en puces</td></tr>
+  <tr><td>Évaluations</td><td class="n">52 · 53</td><td>Statuts en puces, affectation en série en feuille</td></tr>
+  <tr><td>Résultats</td><td class="n">54 · 55</td><td>Carte de publication, une ligne par étudiant, classement lisible</td></tr>
+  <tr><td>Paramètres</td><td class="n">56</td><td>Lignes « libellé · valeur », barre d’enregistrement gardée</td></tr>
+  <tr><td>Diffusion</td><td class="n">57</td><td>Destinataires en puces, aperçu de la notification</td></tr>
+  <tr><td>Exports</td><td class="n">58</td><td>Tout sur un écran</td></tr>
+  <tr><td>Journal d’audit</td><td class="n">59</td><td>Phrases lisibles, motif visible</td></tr>
+  <tr><td>Éditions · Erreurs · Administrateurs</td><td class="n">60 · 61 · 62</td><td>Explications en une note, vraie version affichée</td></tr>
+  <tr class="grp"><td colspan="3">Transversal</td></tr>
+  <tr><td>États</td><td class="n">63 à 70</td><td>Chargement, hors ligne, erreur, vide, confirmation, échec, mise à jour, succès</td></tr>
+  <tr><td>Mode sombre</td><td class="n">71 à 74</td><td>Bleu nuit, couleurs adaptées et vérifiées</td></tr>
+</table>
+
+<h2 class="h">Suite du chantier</h2>
+<table class="inv">
+  <tr><th>Phase</th><th>Contenu</th><th>Résultat</th></tr>
+  <tr><td>2 · Socle</td><td>Composants de la planche dans le code, navigation à 4 onglets, « Moi », « Plus »</td><td>Toute l’application change de structure, les écrans gardent leur contenu</td></tr>
+  <tr><td>3 · Étudiants et public</td><td>Maquettes 1 à 6, 11 à 28</td><td>Parcours étudiant terminé</td></tr>
+  <tr><td>4 · Équipe pédagogique</td><td>Maquettes 7, 29 à 41</td><td>Encadrants, évaluateurs, experts</td></tr>
+  <tr><td>5 · Backoffice</td><td>Maquettes 8 à 10, 42 à 62, version ordinateur</td><td>Coordination et administration</td></tr>
+  <tr><td>6 · Finitions</td><td>États, mode sombre, accessibilité, tests, guides et PDF mis à jour</td><td>Prêt pour le pilote</td></tr>
+</table>
+
+</div>
+</body>
+</html>

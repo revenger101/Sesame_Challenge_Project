@@ -51,6 +51,12 @@ export const routes: Routes = [
       },
       { path: 'inbox', loadComponent: () => import('./features/inbox/inbox.page').then((m) => m.InboxPage) },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage) },
+      // « Plus »: the backoffice tools as tiles, the fourth phone tab of the coordination.
+      {
+        path: 'more',
+        canActivate: [roleGuard(...STAFF)],
+        loadComponent: () => import('./features/more/more.page').then((m) => m.MorePage),
+      },
 
       // Student
       {

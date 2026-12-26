@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 
-import { AgendaService, type AgendaKind } from '../../core/data/agenda.service';
+import { AgendaService } from '../../core/data/agenda.service';
+import { MeButtonComponent, TypeLabelComponent } from '../../shared/ds';
 import { groupByDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
@@ -9,20 +10,14 @@ import { UI } from '../../shared/ui';
 
 type Range = 'upcoming' | 'past';
 
-const KIND: Record<AgendaKind, { color: string; label: string }> = {
-  workshop: { color: 'primary', label: 'Atelier' },
-  booking: { color: 'secondary', label: 'Rendez-vous' },
-  evaluation: { color: 'tertiary', label: 'Évaluation' },
-};
-
 @Component({
   selector: 'app-calendar',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, TypeLabelComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Calendrier</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="range()" (ionChange)="range.set($any($event.detail.value))">
@@ -61,9 +56,7 @@ const KIND: Record<AgendaKind, { color: string; label: string }> = {
                       }
                     </ion-label>
                     <div class="item-flex__side">
-                      <ion-badge [color]="kinds[item.kind].color">{{
-                        item.kind === 'booking' ? kinds[item.kind].label : item.subtitle
-                      }}</ion-badge>
+                      <app-type [type]="item.type" [label]="item.kind === 'booking' ? 'Rendez-vous' : item.subtitle" />
                     </div>
                   </div>
                 </ion-item>
@@ -77,7 +70,6 @@ const KIND: Record<AgendaKind, { color: string; label: string }> = {
 })
 export class CalendarPage {
   protected readonly agenda = inject(AgendaService);
-  protected readonly kinds = KIND;
   protected readonly range = signal<Range>('upcoming');
 
   protected readonly days = computed(() => {

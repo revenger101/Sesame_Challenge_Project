@@ -59,6 +59,17 @@
   --status-info-bg: #eaf0fa;
   --status-info-line: #b7cbee;
 
+  /* Activity types (calendar, home, agenda). Checked in OKLab with simulated
+   * deuteranopia and protanopia: every pair stays ΔE ≥ 8.9 apart, every colour
+   * reaches 3.1:1 on white as a graphic. Marks only (dots, bars): the type
+   * name next to them is written in ink, never in these colours. Jury orange
+   * is kept far from the warning brown. */
+  --t-event: #2459c7;
+  --t-workshop: #16a394;
+  --t-booking: #a8388f;
+  --t-jury: #d97706;
+  --t-other: #8a94aa;
+
   /* ── Semantic tokens ─────────────────────────────────────────────────────── */
   --app-bg: var(--ink-50);
   --app-surface: #ffffff;

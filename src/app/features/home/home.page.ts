@@ -7,13 +7,12 @@ import { SessionService } from '../../core/session/session.service';
 import { InstallService } from '../../core/ui/install.service';
 import { checkComposition } from '../../domain/composition';
 import { clock } from '../../shared/clock';
+import { MeButtonComponent, TypeLabelComponent } from '../../shared/ds';
 import { relativeDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
 import { UI } from '../../shared/ui';
-
-const KIND_COLORS = { workshop: 'primary', booking: 'secondary', evaluation: 'tertiary' } as const;
 
 const STAFF_LINKS = [
   {
@@ -34,12 +33,12 @@ const STAFF_LINKS = [
 
 @Component({
   selector: 'app-home',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, TypeLabelComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Accueil</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
@@ -212,9 +211,10 @@ const STAFF_LINKS = [
                         }
                       </ion-label>
                       <div class="item-flex__side">
-                        <ion-badge [color]="kindColors[item.kind]">{{
-                          item.kind === 'booking' ? 'Rendez-vous' : item.subtitle
-                        }}</ion-badge>
+                        <app-type
+                          [type]="item.type"
+                          [label]="item.kind === 'booking' ? 'Rendez-vous' : item.subtitle"
+                        />
                       </div>
                     </div>
                   </ion-item>
@@ -233,7 +233,6 @@ export class HomePage {
   protected readonly install = inject(InstallService);
   private readonly router = inject(Router);
   private readonly data = inject(EditionData);
-  protected readonly kindColors = KIND_COLORS;
   protected readonly staffLinks = STAFF_LINKS;
   protected readonly now = clock();
 

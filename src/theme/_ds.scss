@@ -1,0 +1,562 @@
+// Building blocks of the mobile design (reference: design/mocks, page « Planche »).
+// Every class starts with `ds-` so the older page styles keep working beside it.
+// Components that use them: shared/ds.ts; pages that show them: « Plus », « Moi ».
+
+/* ── Activity type: coloured dot + ink text ─────────────────────────────── */
+
+.ds-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-700);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.2;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c, var(--t-other));
+  }
+
+  &[data-type='event'] {
+    --c: var(--t-event);
+  }
+  &[data-type='workshop'] {
+    --c: var(--t-workshop);
+  }
+  &[data-type='booking'] {
+    --c: var(--t-booking);
+  }
+  &[data-type='jury'] {
+    --c: var(--t-jury);
+  }
+}
+
+/* ── Avatar button of the page headers (phones) ─────────────────────────── */
+
+.ds-me {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  border-radius: 50%;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  .initials {
+    width: 34px;
+    height: 34px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+@media (min-width: 992px) {
+  app-me-button {
+    display: none;
+  }
+}
+
+/* ── Section title with an optional link ────────────────────────────────── */
+
+.ds-sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 22px 6px 8px;
+  color: var(--ink-500);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:first-child {
+    margin-top: 4px;
+  }
+
+  a {
+    color: var(--navy-600);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: none;
+  }
+}
+
+/* ── Card of compact rows (lists, settings) ─────────────────────────────── */
+
+.ds-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  background: var(--app-surface);
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+
+  > * + * {
+    border-top: 1px solid var(--ink-100);
+  }
+}
+
+.ds-list--apart {
+  margin-top: 22px;
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:is(a, button) {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ink-50);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring-inset);
+    }
+  }
+
+  > ion-toggle {
+    flex: 1;
+    --track-background-checked: var(--teal-600);
+  }
+}
+
+.ds-row__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--navy-50);
+  color: var(--navy-600);
+  font-size: 19px;
+}
+
+.ds-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-row__title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ds-row__sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.ds-row__end {
+  flex: none;
+  color: var(--ink-400);
+  font-size: 18px;
+}
+
+.ds-row--danger {
+  justify-content: center;
+  color: var(--status-danger);
+  font-weight: 600;
+
+  .ds-row__icon {
+    background: var(--status-danger-bg);
+    color: var(--status-danger);
+  }
+}
+
+/* ── Filter chips (buttons with aria-pressed) ───────────────────────────── */
+
+.ds-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 12px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ds-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-pill);
+  background: var(--app-surface);
+  color: var(--ink-700);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--navy-700);
+    background: var(--navy-700);
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-chip__count {
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* ── Underlined tabs inside a page (Infos · Membres · Évaluations) ──────── */
+
+.ds-utabs {
+  display: flex;
+  gap: 22px;
+  margin: 0 -16px 14px;
+  padding: 0 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ink-200);
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    padding: 10px 0 11px;
+    border: 0;
+    border-bottom: 2.5px solid transparent;
+    background: none;
+    color: var(--ink-500);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 550;
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      border-bottom-color: var(--navy-600);
+      color: var(--navy-700);
+      font-weight: 650;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring-inset);
+    }
+  }
+}
+
+/* ── Tool grid of « Plus » ──────────────────────────────────────────────── */
+
+.ds-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-tool {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 96px;
+  padding: 0 6px;
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+  background: var(--app-surface);
+  color: var(--ink-700);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover {
+    border-color: var(--navy-200);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-tool__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--navy-50);
+  color: var(--navy-600);
+  font-size: 21px;
+
+  [data-group='Communication'] & {
+    background: var(--teal-50);
+    color: var(--teal-700);
+  }
+
+  [data-group='Configuration'] & {
+    background: var(--ink-100);
+    color: var(--ink-700);
+  }
+}
+
+.ds-tool__badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── KPI tiles ──────────────────────────────────────────────────────────── */
+
+.ds-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.ds-kpi {
+  padding: 14px;
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+  background: var(--app-surface);
+}
+
+.ds-kpi__label {
+  color: var(--ink-500);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ds-kpi__value {
+  margin: 6px 0 2px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+
+  small {
+    color: var(--ink-500);
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+}
+
+.ds-kpi__sub {
+  color: var(--ink-500);
+  font-size: 0.78rem;
+}
+
+/* ── Stepper (grading) ──────────────────────────────────────────────────── */
+
+.ds-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-stepper__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink-100);
+  color: var(--ink-800);
+  font-size: 22px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active:not(:disabled) {
+    background: var(--ink-200);
+  }
+
+  &:disabled {
+    color: var(--ink-300);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-stepper__value {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 48px;
+  border: 1.5px solid var(--ink-200);
+  border-radius: 12px;
+  background: var(--app-surface);
+
+  &:focus-within {
+    border-color: var(--navy-500);
+    box-shadow: 0 0 0 3px var(--navy-100);
+  }
+
+  input {
+    width: 3.2em;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
+    }
+  }
+
+  small {
+    color: var(--ink-500);
+    font-size: 0.875rem;
+  }
+}
+
+.ds-stepper--set .ds-stepper__value {
+  border-color: var(--navy-500);
+  background: var(--navy-50);
+  color: var(--navy-700);
+}
+
+/* ── Bar fixed at the bottom of a form (Enregistrer, Appliquer) ─────────── */
+
+.ds-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px -16px 0;
+  padding: 12px 16px calc(12px + var(--ion-safe-area-bottom, 0px));
+  border-top: 1px solid var(--ink-100);
+  background: var(--app-surface);
+}
+
+.ds-savebar__text {
+  flex: 1;
+  color: var(--ink-500);
+  font-size: 0.85rem;
+}
+
+/* ── Bottom sheet: ion-modal with breakpoints and cssClass 'ds-sheet' ───── */
+
+ion-modal.ds-sheet {
+  --border-radius: 26px;
+  --box-shadow: 0 -10px 30px rgba(0, 27, 77, 0.15);
+  --backdrop-opacity: 0.48;
+
+  &::part(handle) {
+    width: 40px;
+    height: 5px;
+    background: var(--ink-200);
+  }
+}
+
+/* ── Centred identity header (Moi) ──────────────────────────────────────── */
+
+.ds-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 6px;
+  text-align: center;
+
+  .initials {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 8px;
+
+    &::before {
+      font-size: 1.5rem;
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+}
+
+.ds-hero__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ds-foot {
+  margin: 18px 0 6px;
+  color: var(--ink-500);
+  font-size: 0.8rem;
+  text-align: center;
+}

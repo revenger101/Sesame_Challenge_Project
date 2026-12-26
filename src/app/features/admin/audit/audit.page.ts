@@ -10,6 +10,7 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { AuditEntry } from '../../../domain/models';
 import { normalizeKey } from '../../../domain/roster-import';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -32,7 +33,7 @@ const PAGE = 200;
 
 @Component({
   selector: 'app-audit',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .entry {
       padding: 10px 0;
@@ -65,13 +66,13 @@ const PAGE = 200;
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Journal d’audit</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

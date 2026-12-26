@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Challenge — maquettes · Phase 1b · États, mode sombre, composants</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="mocks.css">
+<script src="mocks.js" defer></script>
+<style>
+.desk-wrap { width:100%; max-width:1320px; margin:0 auto; }
+.desk { width:1240px; height:740px; margin:0 auto; border-radius:18px; overflow:hidden; background:var(--ink-50); display:flex; box-shadow:0 30px 60px rgba(0,27,77,.2); border:8px solid #0b1220; }
+.side { width:248px; flex:none; background:linear-gradient(180deg,var(--navy-800),var(--navy-700)); color:#fff; padding:18px 12px; display:flex; flex-direction:column; gap:2px; }
+.side img { height:22px; margin:4px 10px 18px; align-self:flex-start; }
+.side .grp { font-size:11px; letter-spacing:.1em; font-weight:700; color:rgba(255,255,255,.55); margin:14px 12px 6px; }
+.side .it { display:flex; gap:10px; align-items:center; padding:9px 12px; border-radius:10px; font-size:14px; color:rgba(255,255,255,.88); }
+.side .it.on { background:rgba(255,255,255,.14); color:#fff; font-weight:600; }
+.side .it .n { margin-left:auto; font-size:11px; font-weight:700; background:var(--warn-bg); color:var(--warn); border-radius:6px; padding:1px 6px; }
+.dmain { flex:1; padding:26px 30px; overflow:hidden; }
+.dmain h1 { font-family:var(--display); font-size:28px; font-weight:600; margin:0; }
+table.t { width:100%; border-collapse:collapse; background:#fff; border-radius:16px; overflow:hidden; border:1px solid var(--ink-100); font-size:14px; }
+table.t th { text-align:left; font-size:12px; color:var(--ink-500); font-weight:650; padding:10px 14px; background:var(--ink-50); border-bottom:1px solid var(--ink-100); }
+table.t td { padding:10px 14px; border-bottom:1px solid var(--ink-100); }
+.skrow { display:flex; gap:12px; align-items:center; padding:14px 16px; }
+.skrow + .skrow { border-top:1px solid var(--ink-100); }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <div class="eyebrow">Phase 1b · Maquettes complètes</div>
+  <h1>États, mode sombre et composants</h1>
+  <p>Ce qui s’affiche quand il n’y a rien, quand ça charge, quand le réseau manque ou qu’une action échoue. Puis le mode sombre (il suit le réglage du téléphone), la version ordinateur de la coordination et la planche des composants qui serviront de base à la phase 2.</p>
+  <nav class="pages"><a href="index.html">Sommaire</a><a href="phase-1a.html">1a · Direction</a><a href="phase-1b-1-public-etudiant.html">1b · Public et étudiants</a><a href="phase-1b-2-encadrement.html">1b · Encadrants, évaluateurs, experts</a><a href="phase-1b-3-backoffice.html">1b · Backoffice</a><a class="on" href="phase-1b-4-etats.html">1b · États, mode sombre, composants</a></nav>
+</header>
+
+<main class="gallery">
+
+<h2 class="group-title">États</h2>
+
+<!-- 63. Chargement -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; color:#fff; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px"><div><p class="hello">Bonjour Malek</p><div class="sk" style="width:210px; margin-top:12px; background:rgba(255,255,255,.2)"></div></div><div class="av">MK</div></div>
+      </div>
+      <div class="card lift">
+        <div class="skrow"><div style="flex:1"><div class="sk" style="width:60%; height:14px"></div><div class="sk" style="width:30%; margin-top:8px"></div></div><div class="sk" style="width:44px; height:44px; border-radius:50%"></div></div>
+        <div class="skrow"><div class="sk" style="width:26px; height:26px; border-radius:50%"></div><div class="sk" style="flex:1"></div></div>
+        <div class="skrow"><div class="sk" style="width:26px; height:26px; border-radius:50%"></div><div class="sk" style="flex:1"></div></div>
+        <div class="skrow"><div class="sk" style="width:26px; height:26px; border-radius:50%"></div><div class="sk" style="width:70%"></div></div>
+      </div>
+      <div class="sec">PROCHAINE ACTIVITÉ</div>
+      <div class="card"><div class="skrow"><div class="sk" style="width:4px; height:52px"></div><div style="flex:1"><div class="sk" style="width:70%; height:14px"></div><div class="sk" style="width:50%; margin-top:8px"></div><div class="sk" style="width:30%; margin-top:8px"></div></div></div></div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="0"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Chargement</h2><ul>
+    <li>Des formes grises à la place du contenu, au lieu d’une roue qui tourne : la page ne « saute » pas quand les données arrivent.</li>
+    <li>Le nom et les onglets s’affichent tout de suite (ils sont gardés sur l’appareil).</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 64. Hors ligne -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="09:12"></div>
+    <div class="strip off"><svg class="i sm"><use href="#wifioff"/></svg><span style="flex:1">Hors ligne · vos notes sont gardées sur l’appareil</span></div>
+    <div class="body">
+      <div class="lt" style="padding-top:12px"><div><h1>Évaluations</h1><div class="sub">1 validée sur 6 · 1 en attente d’envoi</div></div><div class="av">HB</div></div>
+      <div class="seg"><b class="on">À noter · 4</b><b>Validées · 2</b></div>
+      <div class="dayh">Aujourd’hui <span>Bloc C</span></div>
+      <div class="card">
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">09:00</div><div style="flex:1"><div class="t1">AgriSense</div><div class="t2">Mini-jury final · 6 étudiants</div></div><span class="badge info"><svg class="i xs"><use href="#cloud"/></svg>À envoyer</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">09:25</div><div style="flex:1"><div class="t1">EduBot</div><div class="t2">Mini-jury final · 6 étudiants</div></div><span class="badge warn">En cours</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">10:40</div><div style="flex:1"><div class="t1">FinUp</div><div class="t2">Mini-jury final · 5 étudiants</div></div><span class="badge mute">À faire</span></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="evaluateur" data-on="1"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous · surtout évaluateurs</div><h2>Hors ligne</h2><ul>
+    <li>Une bande sombre en haut dit que le réseau manque et ce qui se passe (rien n’est perdu).</li>
+    <li>Ce qui attend d’être envoyé porte la pastille « À envoyer » ; elle disparaît au retour du réseau.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 65. Erreur de chargement -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Agenda</h1><div class="sub">Janvier 2027</div></div></div>
+      <div class="empty" style="margin-top:60px">
+        <div class="ill" style="background:var(--bad-bg); color:var(--bad)"><svg class="i"><use href="#warn"/></svg></div>
+        <h4>Impossible de charger l’agenda</h4>
+        <p>Vérifiez votre connexion, puis réessayez. Si le problème continue, donnez ce code à la coordination.</p>
+        <div class="btn" style="width:auto; display:inline-flex; padding:0 28px"><svg class="i sm"><use href="#refresh"/></svg>Réessayer</div>
+        <div class="mono" style="margin-top:18px; color:var(--ink-500)">Code : CAL-LOAD-02</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="2"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Erreur de chargement</h2><ul>
+    <li>Une phrase sans jargon, une action (« Réessayer ») et un code court à transmettre.</li>
+    <li>Le même code apparaît dans « Erreurs signalées » côté administrateur.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 66. Vide -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Agenda</h1><div class="sub">Février 2027</div></div><div class="acts"><span class="btn sm" style="height:40px"><svg class="i sm"><use href="#plus"/></svg>Rendez-vous</span></div></div>
+      <div class="week"><div>sam.<b>6</b><i></i></div><div>dim.<b>7</b><i></i></div><div class="on">lun.<b>8</b><i></i></div><div>mar.<b>9</b><i></i></div><div>mer.<b>10</b><i></i></div><div>jeu.<b>11</b><i></i></div><div>ven.<b>12</b><i></i></div></div>
+      <div class="empty" style="margin-top:30px">
+        <div class="ill"><svg class="i"><use href="#cal"/></svg></div>
+        <h4>Rien de prévu cette semaine</h4>
+        <p>Les ateliers, rendez-vous et jurys apparaîtront ici dès qu’ils seront planifiés.</p>
+        <div class="btn out" style="width:auto; display:inline-flex; padding:0 22px">Voir les activités passées</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="2"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>État vide</h2><ul>
+    <li>Les illustrations rayées actuelles sont gardées (elles sont réussies), avec un titre et une phrase qui dit quand ça se remplira.</li>
+    <li>Quand c’est utile, une action pour continuer (ici les activités passées).</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 67. Toast de succès -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Agenda</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>Rendez-vous expert</h1><div class="sub">AgriSense · 2 réservés, 0 restant</div></div></div>
+      <div class="seg"><b>Réserver</b><b class="on">Nos rendez-vous · 2</b></div>
+      <div class="card">
+        <div class="ev" style="padding:14px 16px"><span class="bar" style="background:var(--t-rdv)"></span><div style="flex:1"><div class="t1">Samedi 2 janvier · 10:00</div><div class="t2">Walid · Bureau TSP 1</div></div></div>
+        <div class="ev" style="padding:14px 16px; background:var(--ok-bg)"><span class="bar" style="background:var(--t-rdv)"></span><div style="flex:1"><div class="t1">Samedi 2 janvier · 11:00</div><div class="t2">Nadia · Bureau TSP 2</div></div><span class="badge ok">Nouveau</span></div>
+      </div>
+    </div>
+    <div class="toast"><svg class="i sm" style="color:#7be0a8"><use href="#okc"/></svg><span>Rendez-vous réservé. L’équipe est prévenue.</span><b>Annuler</b></div>
+    <nav class="tabbar" data-role="etudiant" data-on="2"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Confirmation</h2><ul>
+    <li>Un message court en bas, au-dessus des onglets, qui disparaît seul après 4 secondes.</li>
+    <li>Quand c’est possible, « Annuler » permet de revenir en arrière tout de suite.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 68. Toast d'erreur -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="17:09"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>EduBot</h1><div class="sub">Semaine · 16:45 · Salle C1</div></div></div>
+      <div class="seg"><b>Groupe · 8/8</b><b>Individuel · 6/6</b><b class="on">Remarques</b></div>
+      <div class="form"><div class="label" style="margin-top:0">Conseils pour l’équipe</div><div class="area">Le prototype convainc. Préparez une réponse claire sur le prix pour les écoles…</div></div>
+    </div>
+    <div class="toast err" style="bottom:110px"><svg class="i sm" style="color:#ffb4aa"><use href="#warn"/></svg><span style="flex:1">Validation non envoyée, vos notes sont gardées.<br><span class="mono" style="opacity:.7">Code EVAL-SAVE-01</span></span><b style="color:#ffd2cc">Réessayer</b></div>
+    <div class="sticky">
+      <div style="flex:1"><div class="t2" style="margin:0">Note de groupe</div><div style="font-family:var(--display); font-size:22px; font-weight:600">15,13 <span style="font-size:14px; color:var(--ink-500); font-family:var(--ui); font-weight:500">/ 20</span></div></div>
+      <span class="btn" style="width:auto; padding:0 22px"><svg class="i sm"><use href="#lock"/></svg>Valider</span>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Échec d’une action</h2><ul>
+    <li>Fond rouge sombre, ce qui n’a pas marché, ce qui est préservé, et « Réessayer ».</li>
+    <li>Le code reste visible (comme pour la connexion Google) mais discret.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 69. Mise à jour -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="strip upd"><svg class="i sm"><use href="#dl"/></svg><span style="flex:1">Version 1.5.0 disponible</span><b style="color:var(--navy-700)">Installer</b><svg class="i sm" style="color:var(--ink-500)"><use href="#x"/></svg></div>
+    <div class="body">
+      <div class="lt" style="padding-top:12px"><div><h1>Mon équipe</h1></div><div class="acts"><span class="icon-btn"><svg class="i sm"><use href="#more"/></svg></span></div></div>
+      <div class="seg"><b class="on">Membres · 6</b><b>Fiche projet</b><b>Conseils</b></div>
+      <div class="card">
+        <div class="row"><div class="av sm">YB</div><div class="grow t1">Yasmine Ben Ali</div><span class="badge mute">ING4</span></div>
+        <div class="row"><div class="av sm t">EB</div><div class="grow t1">Emna Ben Salah</div><span class="badge mute">LM3</span></div>
+        <div class="row"><div class="av sm">MC</div><div class="grow t1">Mehdi Chaabane</div><span class="badge mute">ING4</span></div>
+      </div>
+    </div>
+    <div class="toast" style="background:#fff; color:var(--ink-900); border:1px solid var(--ink-200)"><svg class="i sm" style="color:var(--navy-600)"><use href="#refresh"/></svg><span>Nouvelle version du site</span><b style="color:var(--navy-600)">Recharger</b></div>
+    <nav class="tabbar" data-role="etudiant" data-on="1"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Mise à jour disponible</h2><ul>
+    <li>Application Android : une bande fine en haut, « Installer » ou ✕ pour plus tard.</li>
+    <li>Site web : un message compact en bas « Recharger » (remplace la grande notification actuelle, trop large sur téléphone).</li>
+    <li>Les deux sont montrés ensemble ici pour comparer ; dans l’application, un seul s’affiche.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 70. Succès plein écran -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div style="background:radial-gradient(300px 200px at 100% 0%, rgba(57,193,187,.3), transparent 70%), linear-gradient(160deg,var(--navy-800),var(--navy-600)); padding:0 24px 64px; position:relative">
+      <div class="status" style="padding:6px 6px 0; color:#fff"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px"><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME" style="height:24px"></div>
+    </div>
+    <div style="background:#fff; border-radius:28px 28px 0 0; margin-top:-50px; position:relative; padding:24px 22px; flex:1; text-align:center">
+      <div style="width:84px; height:84px; border-radius:26px; display:grid; place-items:center; margin:6px auto 18px; background:var(--ok-bg); color:var(--ok)"><svg class="i" style="width:40px; height:40px"><use href="#okc"/></svg></div>
+      <div style="font-family:var(--display); font-size:24px; font-weight:600">Mot de passe modifié</div>
+      <p style="color:var(--ink-700); font-size:15.5px; line-height:1.5; margin:10px 0 26px">Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
+      <div class="btn">Ouvrir l’application</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public</div><h2>Succès</h2><ul>
+    <li>Même gabarit que « Lien expiré », en vert : mot de passe modifié, adresse confirmée.</li>
+  </ul></figcaption>
+</figure>
+
+<h2 class="group-title">Mode sombre <small>suit le réglage du téléphone</small></h2>
+
+<!-- 71. Sombre : Accueil -->
+<figure>
+  <div class="phone"><div class="screen dm">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px"><div><p class="hello">Bonjour Malek</p><div class="ed"><span class="live"></span>Inscriptions ouvertes · clôture dans 5 jours</div></div><div class="av">MK<span class="n" style="border-color:#112a5c"></span></div></div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:6px; display:flex; justify-content:space-between; align-items:center"><div><div class="t1" style="font-size:17px">Vos prochaines étapes</div><div class="t2">3 sur 4 faites</div></div>
+          <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#242e45" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="#5ee0cc" stroke-width="5" stroke-linecap="round" stroke-dasharray="84.8 113" transform="rotate(-90 22 22)"/></svg></div>
+        <div class="step done"><span class="ck"><svg class="i xs"><use href="#check"/></svg></span><div class="grow t1">Rejoindre une équipe · AgriSense</div></div>
+        <div class="step done"><span class="ck"><svg class="i xs"><use href="#check"/></svg></span><div class="grow t1">Composition conforme</div></div>
+        <div class="step done"><span class="ck"><svg class="i xs"><use href="#check"/></svg></span><div class="grow t1">Fiche projet complète</div></div>
+        <div class="step todo" style="padding-bottom:14px"><span class="ck"></span><div class="grow"><div class="t1">Réserver un 2<sup>e</sup> rendez-vous expert</div><div class="t2">13 créneaux libres</div></div><span class="btn sm">Réserver</span></div>
+      </div>
+      <div class="sec">CETTE SEMAINE</div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-event)"></span><div class="tm">09:00<small>sam. 2</small></div><div style="flex:1"><div class="t1">Lancement du Challenge</div><div class="t2">Amphi A</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-rdv)"></span><div class="tm">10:00<small>sam. 2</small></div><div style="flex:1"><div class="t1">Rendez-vous expert TSP</div><div class="t2">Bureau TSP 1 · Walid</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-atelier)"></span><div class="tm">14:00<small>sam. 2</small></div><div style="flex:1"><div class="t1">Atelier Business Model Canvas</div><div class="t2">Salle B12</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="0" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Accueil, sombre</h2><ul>
+    <li>Fond bleu nuit (pas noir pur), cartes un cran plus claires, textes atténués : lisible le soir sans éblouir.</li>
+    <li>Les couleurs des types d’activité ont leur version sombre, vérifiées pour le contraste et le daltonisme.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 72. Sombre : Agenda -->
+<figure>
+  <div class="phone"><div class="screen dm">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Agenda</h1><div class="sub">Janvier 2027</div></div><div class="acts"><span class="btn sm" style="height:40px"><svg class="i sm"><use href="#plus"/></svg>Rendez-vous</span></div></div>
+      <div class="week"><div class="has on">sam.<b>2</b><i></i></div><div class="has">dim.<b>3</b><i></i></div><div class="has">lun.<b>4</b><i></i></div><div class="has">mar.<b>5</b><i></i></div><div class="has">mer.<b>6</b><i></i></div><div>jeu.<b>7</b><i></i></div><div>ven.<b>8</b><i></i></div></div>
+      <div class="dayh">Samedi 2 janvier <span>3 activités</span></div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-event)"></span><div class="tm">09:00<small>10:30</small></div><div style="flex:1"><div class="t1">Lancement du Challenge</div><div class="t2">Amphi A</div><div class="typ type" style="--c:var(--t-event)">Événement</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-rdv)"></span><div class="tm">10:00<small>10:50</small></div><div style="flex:1"><div class="t1">Rendez-vous expert TSP</div><div class="t2">Bureau TSP 1 · avec Walid</div><div class="typ type" style="--c:var(--t-rdv)">Rendez-vous</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-atelier)"></span><div class="tm">14:00<small>16:00</small></div><div style="flex:1"><div class="t1">Atelier Business Model Canvas</div><div class="t2">Salle B12</div><div class="typ type" style="--c:var(--t-atelier)">Atelier</div></div></div>
+      </div>
+      <div class="dayh">Mardi 5 janvier <span>2 activités</span></div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-autre)"></span><div class="tm">08:15<small>08:50</small></div><div style="flex:1"><div class="t1">Briefing des jurys</div><div class="t2">Salle du conseil</div><div class="typ type" style="--c:var(--t-autre)">Autre</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-jury)"></span><div class="tm">09:00<small>17:00</small></div><div style="flex:1"><div class="t1">Mini-jurys</div><div class="t2">Bloc C</div><div class="typ type" style="--c:var(--t-jury)">Jury</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="2" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Agenda, sombre</h2><ul>
+    <li>Les cinq types côte à côte : bleu, prune, turquoise, gris, orange. Le nom du type est toujours écrit.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 73. Sombre : Noter -->
+<figure>
+  <div class="phone"><div class="screen dm">
+    <div class="status" data-time="09:04"></div>
+    <div class="back" style="color:var(--navy-700)"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>AgriSense</h1><div class="sub">Mini-jury final · 09:00 · Bloc C</div></div></div>
+      <div class="seg"><b class="on">Groupe · 2/8</b><b>Individuel · 0/6</b><b>Remarques</b></div>
+      <div class="card">
+        <div class="crit"><div class="hd"><div><div class="t1">Réponse à un besoin</div><div class="t2">1 sur 8</div></div><span class="badge ok"><svg class="i xs"><use href="#check"/></svg></span></div><div class="stepper"><span class="b">−</span><span class="v set">15,5<small>/ 20</small></span><span class="b">+</span></div></div>
+        <div class="crit"><div class="hd"><div><div class="t1">Intérêt du marché</div><div class="t2">2 sur 8</div></div><span class="badge ok"><svg class="i xs"><use href="#check"/></svg></span></div><div class="stepper"><span class="b">−</span><span class="v set">13<small>/ 20</small></span><span class="b">+</span></div></div>
+        <div class="crit"><div class="t1">Innovation</div><div class="t2">3 sur 8</div><div class="stepper"><span class="b">−</span><span class="v" style="color:var(--ink-400)">—<small>/ 20</small></span><span class="b">+</span></div><div class="quick"><span>8</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span></div></div>
+      </div>
+    </div>
+    <div class="sticky">
+      <div style="flex:1"><div class="t2" style="margin:0">Note de groupe (provisoire)</div><div style="font-family:var(--display); font-size:22px; font-weight:600">14,25 <span style="font-size:14px; color:var(--ink-500); font-family:var(--ui); font-weight:500">/ 20</span></div></div>
+      <span class="btn dis" style="width:auto; padding:0 22px">Valider</span>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Noter, sombre</h2><ul>
+    <li>Utile dans une salle de jury peu éclairée : la valeur saisie ressort en bleu clair.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 74. Sombre : Pilotage -->
+<figure>
+  <div class="phone"><div class="screen dm">
+    <div class="body">
+      <div class="hero" style="padding-bottom:58px">
+        <div class="status" style="padding:6px 10px 0; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px"><div><p class="hello" style="font-size:24px">Challenge 2027</p><div class="ed">Étape 2 sur 6 · Inscriptions ouvertes</div></div><div class="av">LC</div></div>
+        <div class="phase"><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i></div>
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; color:rgba(255,255,255,.8); position:relative; z-index:1"><span>Clôture jeu. 31 déc. · J-5</span><span style="color:#fff; font-weight:600">Changer de phase ›</span></div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:4px"><div class="t1" style="font-size:17px">À traiter</div></div>
+        <div class="row alert-row"><span class="ic" style="background:var(--warn-bg); color:var(--warn)"><svg class="i sm"><use href="#users"/></svg></span><div class="grow"><div class="t1">6 étudiants sans équipe</div><div class="t2">Affectation automatique possible</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="row alert-row"><span class="ic" style="background:var(--warn-bg); color:var(--warn)"><svg class="i sm"><use href="#mail"/></svg></span><div class="grow"><div class="t1">8 comptes non activés</div><div class="t2">Envoyer un rappel</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Équipes</div><div class="v">7</div><div class="s">7 conformes</div><div class="meter"><i style="width:100%; background:var(--t-atelier)"></i></div></div>
+        <div class="kpi"><div class="k">Étudiants</div><div class="v">45</div><div class="s">82 % activés</div><div class="meter"><i style="width:82%"></i></div></div>
+        <div class="kpi"><div class="k">Rendez-vous</div><div class="v">5 <small>/ 18</small></div><div class="s">13 libres</div><div class="meter"><i style="width:28%"></i></div></div>
+        <div class="kpi"><div class="k">Évaluations</div><div class="v">0 <small>/ 21</small></div><div class="s">Dès le 2 janv.</div><div class="meter"><i style="width:0"></i></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="coord" data-on="0"></nav>
+  </div></div>
+  <figcaption><div class="who">Coordination</div><h2>Pilotage, sombre</h2><ul>
+    <li>Les jauges et les alertes gardent leur sens ; seules les teintes s’adaptent.</li>
+  </ul></figcaption>
+</figure>
+
+<h2 class="group-title">Sur ordinateur <small>coordination</small></h2>
+
+<div class="desk-wrap">
+  <div class="desk">
+    <aside class="side">
+      <img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME">
+      <div class="it on"><svg class="i sm"><use href="#chart"/></svg>Pilotage</div>
+      <div class="it"><svg class="i sm"><use href="#users"/></svg>Équipes</div>
+      <div class="it"><svg class="i sm"><use href="#cal"/></svg>Agenda</div>
+      <div class="grp">ÉDITION</div>
+      <div class="it"><svg class="i sm"><use href="#user"/></svg>Personnes</div>
+      <div class="it"><svg class="i sm"><use href="#board"/></svg>Ateliers</div>
+      <div class="it"><svg class="i sm"><use href="#clock"/></svg>Créneaux</div>
+      <div class="it"><svg class="i sm"><use href="#okc"/></svg>Présences<span class="n">5</span></div>
+      <div class="it"><svg class="i sm"><use href="#clip"/></svg>Évaluations</div>
+      <div class="it"><svg class="i sm"><use href="#trophy"/></svg>Résultats</div>
+      <div class="grp">COMMUNICATION</div>
+      <div class="it"><svg class="i sm"><use href="#mega"/></svg>Diffusion</div>
+      <div class="it"><svg class="i sm"><use href="#bell"/></svg>Messages</div>
+      <div class="it"><svg class="i sm"><use href="#dl"/></svg>Exports</div>
+      <div class="grp">CONFIGURATION</div>
+      <div class="it"><svg class="i sm"><use href="#sliders"/></svg>Paramètres</div>
+      <div class="it"><svg class="i sm"><use href="#file"/></svg>Journal</div>
+    </aside>
+    <section class="dmain">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px">
+        <div><h1>Challenge 2027</h1><div class="t2" style="font-size:15px">Étape 2 sur 6 · Inscriptions ouvertes · clôture jeu. 31 déc.</div></div>
+        <div style="display:flex; gap:10px"><span class="btn sm out">Excel</span><span class="btn sm out">PDF</span><span class="btn sm">Changer de phase</span></div>
+      </div>
+      <div style="display:grid; grid-template-columns:1.1fr 1fr; gap:18px">
+        <div class="card" style="margin:0">
+          <div class="pad" style="padding-bottom:4px"><div class="t1" style="font-size:17px">À traiter</div></div>
+          <div class="row alert-row"><span class="ic" style="background:var(--warn-bg); color:var(--warn)"><svg class="i sm"><use href="#users"/></svg></span><div class="grow"><div class="t1">6 étudiants sans équipe</div><div class="t2">Affectation automatique possible</div></div><span class="btn sm soft">Affecter</span></div>
+          <div class="row alert-row"><span class="ic" style="background:var(--warn-bg); color:var(--warn)"><svg class="i sm"><use href="#mail"/></svg></span><div class="grow"><div class="t1">8 comptes non activés</div><div class="t2">Envoyer un rappel</div></div><span class="btn sm soft">Relancer</span></div>
+          <div class="row alert-row"><span class="ic" style="background:var(--navy-50); color:var(--navy-600)"><svg class="i sm"><use href="#user"/></svg></span><div class="grow"><div class="t1">1 équipe sans encadrant</div><div class="t2">ISIPA Lab</div></div><span class="btn sm soft">Choisir</span></div>
+        </div>
+        <div class="kpis" style="padding:0">
+          <div class="kpi"><div class="k">Équipes</div><div class="v">7</div><div class="s">7 conformes</div><div class="meter"><i style="width:100%; background:var(--t-atelier)"></i></div></div>
+          <div class="kpi"><div class="k">Étudiants</div><div class="v">45</div><div class="s">82 % de comptes activés</div><div class="meter"><i style="width:82%"></i></div></div>
+          <div class="kpi"><div class="k">Rendez-vous</div><div class="v">5 <small>/ 18</small></div><div class="s">13 créneaux libres</div><div class="meter"><i style="width:28%"></i></div></div>
+          <div class="kpi"><div class="k">Évaluations</div><div class="v">0 <small>/ 21</small></div><div class="s">Commencent le 2 janv.</div><div class="meter"><i style="width:0"></i></div></div>
+        </div>
+      </div>
+      <div class="t1" style="font-size:17px; margin:22px 0 10px">Évaluateurs</div>
+      <table class="t">
+        <tr><th>Évaluateur</th><th>Affectées</th><th>Validées</th><th style="width:40%">Avancement</th><th>En retard</th></tr>
+        <tr><td>Faten Guizani</td><td>4</td><td>0</td><td><div class="meter"><i style="width:0"></i></div></td><td>0</td></tr>
+        <tr><td>Hela Brahmi</td><td>6</td><td>0</td><td><div class="meter"><i style="width:0"></i></div></td><td>0</td></tr>
+        <tr><td>Nabil Kefi</td><td>5</td><td>0</td><td><div class="meter"><i style="width:0"></i></div></td><td>0</td></tr>
+        <tr><td>Tarek Amri</td><td>6</td><td>0</td><td><div class="meter"><i style="width:0"></i></div></td><td>0</td></tr>
+      </table>
+    </section>
+  </div>
+  <p style="max-width:1240px; margin:16px auto 0; color:var(--ink-700); font-size:14.5px; line-height:1.55">Sur un écran large, le menu latéral reprend les groupes de « Plus » (sans les 17 entrées à plat d’aujourd’hui). Les écrans gardent la même structure que sur téléphone, en plus large : les actions de « À traiter » deviennent des boutons, les listes deviennent des tableaux.</p>
+</div>
+
+</main>
+
+<h2 class="group-title" style="margin:20px auto 20px">Planche des composants <small>base de la phase 2</small></h2>
+<div class="board">
+  <section>
+    <h3>Couleurs de la marque (inchangées)</h3>
+    <div class="line">
+      <div class="sw"><i style="background:#003c9a"></i>Bleu SESAME<br>#003c9a</div>
+      <div class="sw"><i style="background:#00276a"></i>Bleu nuit<br>#00276a</div>
+      <div class="sw"><i style="background:#39c1bb"></i>Turquoise<br>décor</div>
+      <div class="sw"><i style="background:#0f7a75"></i>Turquoise<br>texte</div>
+      <div class="sw"><i style="background:#f5f7fb; border:1px solid #dde2ec"></i>Fond<br>#f5f7fb</div>
+    </div>
+  </section>
+  <section>
+    <h3>Types d’activité (nouveau)</h3>
+    <div class="line">
+      <div class="sw"><i style="background:var(--t-event)"></i>Événement<br>#2459c7</div>
+      <div class="sw"><i style="background:var(--t-atelier)"></i>Atelier · Pitch<br>#16a394</div>
+      <div class="sw"><i style="background:var(--t-rdv)"></i>Rendez-vous<br>#a8388f</div>
+      <div class="sw"><i style="background:var(--t-jury)"></i>Jury<br>#d97706</div>
+      <div class="sw"><i style="background:var(--t-autre)"></i>Autre<br>#8a94aa</div>
+    </div>
+    <div class="t2">Pour les barres et pastilles seulement ; le nom du type reste écrit en couleur de texte. Écart vérifié ≥ 8,9 (ΔE OKLab) en vision normale, deutéranopie et protanopie ; version sombre : #6f9bea, #5ee0cc, #c95bb5, #f59e0b (≥ 8,3).</div>
+  </section>
+  <section>
+    <h3>États (réservés aux états)</h3>
+    <div class="line"><span class="badge ok"><svg class="i xs"><use href="#check"/></svg>Conforme</span><span class="badge warn">À faire</span><span class="badge" style="background:var(--bad-bg); color:var(--bad)">Non conforme</span><span class="badge info">Nouveau</span><span class="badge mute">ING4</span></div>
+    <div class="t2">Vert = c’est bon, ambre = à faire, rouge = bloquant, bleu = information, gris = étiquette neutre. Toujours avec un mot, jamais la couleur seule.</div>
+  </section>
+  <section>
+    <h3>Boutons</h3>
+    <div class="line"><span class="btn sm">Principal</span><span class="btn sm out">Secondaire</span><span class="btn sm soft">Doux</span><span class="btn sm ghost">Lien</span><span class="btn sm danger">Supprimer</span></div>
+    <div class="t2">Un seul bouton principal par écran. Le bouton principal n’est jamais pâle : s’il manque quelque chose, on le dit sous le champ concerné. Exception : « Valider » une évaluation, gris tant que la grille n’est pas remplie, avec le décompte affiché à côté.</div>
+  </section>
+  <section>
+    <h3>Puces, segments, onglets</h3>
+    <div class="line"><span class="chip on">Tous <span class="c">54</span></span><span class="chip">Étudiants <span class="c">45</span></span><span class="chip"><svg class="i xs"><use href="#sliders"/></svg>Filtres</span></div>
+    <div class="seg" style="margin:0 0 12px"><b class="on">Membres · 6</b><b>Fiche projet</b><b>Conseils</b></div>
+    <div class="utabs" style="padding:0; margin:0"><b class="on">Général</b><b>Calendrier</b><b>Équipes</b><b>Notation</b></div>
+    <div class="t2" style="margin-top:10px">Puces = filtres. Segments = 2 ou 3 vues d’un même écran. Onglets soulignés = 4 vues ou plus, qui défilent.</div>
+  </section>
+  <section>
+    <h3>Lignes</h3>
+    <div class="card" style="margin:0 0 8px">
+      <div class="row"><div class="av sm">YB</div><div class="grow"><div class="t1">Ligne de personne</div><div class="t2">Sous-titre gris</div></div><span class="badge ok">Activé</span></div>
+      <div class="ev"><span class="bar" style="background:var(--t-atelier)"></span><div class="tm">14:00<small>16:00</small></div><div style="flex:1"><div class="t1">Ligne d’activité</div><div class="t2">Lieu</div></div></div>
+      <div class="kv" style="display:flex; align-items:center; gap:12px; padding:12px 16px"><span style="flex:1; font-size:15px; color:var(--ink-700)">Ligne de réglage</span><b>Valeur</b><svg class="i sm chev"><use href="#chev"/></svg></div>
+    </div>
+  </section>
+  <section>
+    <h3>Contrôles</h3>
+    <div class="line"><span class="toggle on"></span><span class="toggle"></span><span class="ck-box on"><svg class="i xs"><use href="#check"/></svg></span><span class="radio on"></span><div class="pres"><span class="p">P</span><span>R</span><span class="a">A</span><span>E</span></div></div>
+    <div class="stepper" style="margin:0"><span class="b">−</span><span class="v set">14<small>/ 20</small></span><span class="b">+</span></div>
+  </section>
+  <section>
+    <h3>Onglets du bas par rôle</h3>
+    <div style="font-size:14px; line-height:1.9; color:var(--ink-700)">
+      <b>Étudiant</b> : Accueil · Équipe · Agenda · Messages<br>
+      <b>Encadrant</b> : Accueil · Encadrement · Agenda · Messages<br>
+      <b>Évaluateur</b> : Accueil · Évaluations · Agenda · Messages<br>
+      <b>Expert</b> : Accueil · Créneaux · Agenda · Messages<br>
+      <b>Coordination</b> : Pilotage · Équipes · Agenda · Plus
+    </div>
+    <div class="t2" style="margin-top:6px">Plusieurs rôles (ex. évaluateur et expert) : les outils s’ajoutent, 5 onglets au maximum ; au-delà, les outils les moins utilisés passent dans « Moi ».</div>
+  </section>
+  <section>
+    <h3>Typographie</h3>
+    <div style="font-family:var(--display); font-size:28px; font-weight:600">Titre d’écran · Lexend 28</div>
+    <div style="font-family:var(--display); font-size:21px; font-weight:600; margin-top:4px">Titre de carte · Lexend 21</div>
+    <div class="t1" style="margin-top:6px">Texte de ligne · Inter 15,5 demi-gras</div>
+    <div class="t2">Sous-titre · Inter 13,5 gris</div>
+    <div class="sec" style="padding:8px 0 0">EN-TÊTE DE SECTION · INTER 13</div>
+  </section>
+</div>
+
+</body>
+</html>

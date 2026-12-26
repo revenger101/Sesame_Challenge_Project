@@ -11,6 +11,7 @@ import { UiService } from '../../../core/ui/ui.service';
 import { defaultEdition, editionFromTemplate, validateEditionSettings } from '../../../domain/edition-defaults';
 import type { Edition, Role } from '../../../domain/models';
 import type { ImportRow } from '../../../domain/roster-import';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -28,11 +29,10 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
 
 @Component({
   selector: 'app-editions',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Éditions</ion-title>
         <ion-buttons slot="end">
           <ion-button
@@ -45,6 +45,7 @@ const STAFF_ROLES: readonly Role[] = ['coordinator', 'supervisor', 'evaluator', 
             ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Nouvelle édition</span></ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

@@ -32,7 +32,7 @@ const GUIDES: Record<InstallPlatform, Guide> = {
       },
       {
         title: 'Activez les notifications',
-        text: 'Menu, « Profil et notifications », puis « Activer les notifications ».',
+        text: 'Touchez votre avatar en haut à droite pour ouvrir « Moi », puis « Activer » à côté de « Notifications ».',
       },
     ],
   },
@@ -51,7 +51,7 @@ const GUIDES: Record<InstallPlatform, Guide> = {
       },
       {
         title: 'Activez les notifications',
-        text: 'Menu, « Profil et notifications », puis « Activer les notifications ».',
+        text: 'Touchez votre avatar en haut à droite pour ouvrir « Moi », puis « Activer » à côté de « Notifications ».',
       },
     ],
   },

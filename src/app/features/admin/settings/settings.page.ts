@@ -20,6 +20,7 @@ import {
   type MissingWeekPolicy,
 } from '../../../domain/models';
 import { settingsImpact, slugId } from '../../../domain/settings-impact';
+import { MeButtonComponent } from '../../../shared/ds';
 import { fromLocalInput, toLocalInput } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -138,7 +139,7 @@ function minutesText(m: number): string {
 @Component({
   selector: 'app-settings',
   host: { '(window:beforeunload)': 'onUnload($event)' },
-  imports: [FormsModule, NgTemplateOutlet, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, FormsModule, NgTemplateOutlet, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .editor-row {
       display: grid;
@@ -197,8 +198,8 @@ function minutesText(m: number): string {
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Paramètres de l’édition</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="section()" (ionChange)="section.set($any($event.detail.value))" [scrollable]="true">

@@ -4,6 +4,7 @@ import { EditionData, live } from '../../core/data/edition-data.service';
 import { EVALUATION_STATUS_COLORS } from '../../core/i18n/fr';
 import { SessionService } from '../../core/session/session.service';
 import type { Evaluation } from '../../domain/models';
+import { MeButtonComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -13,12 +14,12 @@ type Tab = 'todo' | 'done';
 
 @Component({
   selector: 'app-my-evaluations',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Mes évaluations</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="tab()" (ionChange)="tab.set($any($event.detail.value))">

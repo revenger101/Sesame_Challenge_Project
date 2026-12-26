@@ -2,7 +2,7 @@ import { computed, inject, Injectable, type Signal } from '@angular/core';
 import type { Observable } from 'rxjs';
 
 import { workshopVisibleTo } from '../../domain/audience';
-import type { Booking, Evaluation, Team } from '../../domain/models';
+import type { Booking, Evaluation, Team, WorkshopKind } from '../../domain/models';
 import { STAGE_LABELS, WORKSHOP_KIND_LABELS } from '../i18n/fr';
 import { SessionService } from '../session/session.service';
 
@@ -10,11 +10,23 @@ import { EditionData, liveWhen } from './edition-data.service';
 
 export type AgendaKind = 'workshop' | 'booking' | 'evaluation';
 
+/** Colour family of an activity (tokens --t-*): what the dot next to its name shows. */
+export type ActivityType = 'event' | 'workshop' | 'booking' | 'jury' | 'other';
+
+const WORKSHOP_TYPES: Record<WorkshopKind, ActivityType> = {
+  workshop: 'workshop',
+  pitch: 'workshop',
+  jury: 'jury',
+  event: 'event',
+  other: 'other',
+};
+
 export interface AgendaItem {
   /** Unique across kinds: `${kind}:${id}`. */
   key: string;
   id: string;
   kind: AgendaKind;
+  type: ActivityType;
   title: string;
   subtitle: string;
   start: Date;
@@ -80,6 +92,7 @@ export class AgendaService {
         key: `workshop:${w.id}`,
         id: w.id,
         kind: 'workshop',
+        type: WORKSHOP_TYPES[w.kind],
         title: w.title,
         subtitle: WORKSHOP_KIND_LABELS[w.kind],
         start: w.start,
@@ -98,6 +111,7 @@ export class AgendaService {
         key: `booking:${b.id}`,
         id: b.id,
         kind: 'booking',
+        type: 'booking',
         title: asExpert ? `Rendez-vous : ${b.teamName}` : 'Rendez-vous expert TSP',
         subtitle: b.topic || (asExpert ? 'Accompagnement' : 'Accompagnement de l’équipe'),
         start: b.start,
@@ -113,6 +127,7 @@ export class AgendaService {
         key: `evaluation:${ev.id}`,
         id: ev.id,
         kind: 'evaluation',
+        type: 'jury',
         title: `Évaluation : ${ev.teamName}`,
         subtitle: STAGE_LABELS[ev.stage],
         start: ev.scheduledAt,

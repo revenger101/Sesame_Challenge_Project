@@ -4,13 +4,14 @@ import { ErrorReportsRepository } from '../../../core/data/error-reports.reposit
 import { UiService } from '../../../core/ui/ui.service';
 import { APP_VERSION } from '../../../core/version';
 import type { ErrorGroup, ErrorReport } from '../../../domain/error-report';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
 @Component({
   selector: 'app-errors',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   styles: `
     .entry {
       padding: 10px 0;
@@ -46,8 +47,8 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Erreurs signalées</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

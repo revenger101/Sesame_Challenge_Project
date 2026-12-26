@@ -6,17 +6,17 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import { normalizeEmail, type AdminEntry } from '../../../domain/models';
 import { isValidEmail } from '../../../domain/roster-import';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
 
 @Component({
   selector: 'app-admins',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Administrateurs</ion-title>
         <ion-buttons slot="end">
           <ion-button
@@ -29,6 +29,7 @@ import { StatusBannerComponent } from '../../../shared/status-banner.component';
             ><ion-icon slot="start" name="person-add-outline" /><span class="btn-label">Ajouter</span></ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

@@ -1,5 +1,4 @@
 import { Component, computed, DestroyRef, inject, viewChild } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { App } from '@capacitor/app';
 import {
@@ -15,40 +14,14 @@ import {
   NavController,
   Platform,
 } from '@ionic/angular';
-import { catchError, of, switchMap } from 'rxjs';
 
-import { EditionsRepository } from '../../core/data/editions.repository';
-import { ErrorReportsRepository } from '../../core/data/error-reports.repository';
 import { ROLE_LABELS } from '../../core/i18n/fr';
-import { InboxService } from '../../core/notifications/inbox.service';
 import { SessionService } from '../../core/session/session.service';
 import { AppVersionService } from '../../core/ui/app-version.service';
 import { UiService } from '../../core/ui/ui.service';
-import type { AppRole, Edition } from '../../domain/models';
 import { LabelPipe } from '../../shared/pipes';
 
-interface MenuItem {
-  label: string;
-  /** Label of the phone tab, when the item is one. */
-  short?: string;
-  icon: string;
-  url: string;
-  roles?: AppRole[];
-  badge?: () => number;
-  /** Read after the number by screen readers. */
-  badgeText?: string;
-}
-
-interface MenuSection {
-  title: string | null;
-  roles?: AppRole[];
-  items: MenuItem[];
-}
-
-const STAFF: AppRole[] = ['coordinator', 'admin'];
-
-/** Phone tab bar: home, at most two role pages, calendar, notifications. */
-const MAX_ROLE_TABS = 2;
+import { NavService } from './nav.service';
 
 @Component({
   selector: 'app-shell',
@@ -68,7 +41,7 @@ const MAX_ROLE_TABS = 2;
   ],
   template: `
     <ion-split-pane contentId="main" when="lg">
-      <ion-menu contentId="main" type="overlay" class="side-menu">
+      <ion-menu contentId="main" type="overlay" class="side-menu" [swipeGesture]="false">
         <ion-content class="side-menu__content">
           <nav class="side" aria-label="Menu principal">
             <ion-menu-toggle [autoHide]="false">
@@ -185,29 +158,27 @@ const MAX_ROLE_TABS = 2;
 
       <div class="ion-page app-main" id="main">
         <ion-router-outlet />
-        @if (tabs().length > 0) {
-          <nav class="tabbar" id="app-tabbar" aria-label="Navigation rapide">
-            @for (tab of tabs(); track tab.url) {
-              <a
-                class="tabbar__tab"
-                [routerLink]="tab.url"
-                routerDirection="root"
-                routerLinkActive="tabbar__tab--on"
-                ariaCurrentWhenActive="page"
-              >
-                <span class="tabbar__icon">
-                  <ion-icon [name]="tab.icon" aria-hidden="true" />
-                  @if (tab.badge && tab.badge() > 0) {
-                    <span class="tabbar__badge" [attr.aria-label]="tab.badge() + ' non lues'">{{
-                      tab.badge()! > 99 ? '99+' : tab.badge()
-                    }}</span>
-                  }
-                </span>
-                <span class="tabbar__label">{{ tab.short ?? tab.label }}</span>
-              </a>
-            }
-          </nav>
-        }
+        <nav class="tabbar" id="app-tabbar" aria-label="Navigation principale">
+          @for (tab of tabs(); track tab.url) {
+            <a
+              class="tabbar__tab"
+              [class.tabbar__tab--on]="nav.activeTab() === tab.url"
+              [attr.aria-current]="nav.activeTab() === tab.url ? 'page' : null"
+              [routerLink]="tab.url"
+              routerDirection="root"
+            >
+              <span class="tabbar__icon">
+                <ion-icon [name]="tab.icon" aria-hidden="true" />
+                @if (tab.badge && tab.badge() > 0) {
+                  <span class="tabbar__badge" [attr.aria-label]="tab.badge() + ' non lues'">{{
+                    tab.badge()! > 99 ? '99+' : tab.badge()
+                  }}</span>
+                }
+              </span>
+              <span class="tabbar__label">{{ tab.short ?? tab.label }}</span>
+            </a>
+          }
+        </nav>
       </div>
     </ion-split-pane>
   `,
@@ -215,169 +186,28 @@ const MAX_ROLE_TABS = 2;
 export class ShellPage {
   protected readonly session = inject(SessionService);
   protected readonly version = inject(AppVersionService);
-  private readonly inbox = inject(InboxService);
-  private readonly editionsRepo = inject(EditionsRepository);
+  protected readonly nav = inject(NavService);
   private readonly ui = inject(UiService);
-  private readonly errorReports = inject(ErrorReportsRepository);
   private readonly router = inject(Router);
-  private readonly nav = inject(NavController);
+  private readonly navCtrl = inject(NavController);
   private readonly outlet = viewChild.required(IonRouterOutlet);
 
-  protected readonly editions = toSignal(
-    toObservable(this.session.isAdmin).pipe(
-      switchMap((admin) =>
-        admin ? this.editionsRepo.watchAll().pipe(catchError(() => of([] as Edition[]))) : of([] as Edition[]),
-      ),
-    ),
-    { initialValue: [] as Edition[] },
-  );
+  protected readonly sections = this.nav.sections;
+  protected readonly tabs = this.nav.tabs;
+  protected readonly editions = this.nav.editions;
+  protected readonly canSwitchEdition = this.nav.canSwitchEdition;
 
   constructor() {
-    // Back button of Android: previous page, then home, then out of the app.
+    // Back button of Android: previous page, then the start tab, then out of the app.
     // Open dialogs and menus come first (Ionic, higher priorities).
     const back = inject(Platform).backButton.subscribeWithPriority(10, (next) => {
       if (!this.router.url.startsWith('/app')) next();
       else if (this.outlet().canGoBack()) void this.outlet().pop();
-      else if (this.router.url !== this.home.url) void this.nav.navigateRoot(this.home.url);
+      else if (this.router.url !== this.nav.start()) void this.navCtrl.navigateRoot(this.nav.start());
       else void App.minimizeApp();
     });
     inject(DestroyRef).onDestroy(() => back.unsubscribe());
   }
-
-  private readonly home: MenuItem = { label: 'Accueil', icon: 'home-outline', url: '/app/home' };
-  private readonly calendar: MenuItem = {
-    label: 'Calendrier',
-    short: 'Agenda',
-    icon: 'calendar-outline',
-    url: '/app/calendar',
-  };
-  private readonly notifications: MenuItem = {
-    label: 'Notifications',
-    short: 'Messages',
-    icon: 'notifications-outline',
-    url: '/app/inbox',
-    badge: () => this.inbox.unread(),
-  };
-
-  private readonly allSections: MenuSection[] = [
-    { title: null, items: [this.home, this.calendar, this.notifications] },
-    {
-      title: 'Mon Challenge',
-      items: [
-        { label: 'Mon équipe', short: 'Équipe', icon: 'people-outline', url: '/app/team', roles: ['student'] },
-        {
-          label: 'Rendez-vous experts',
-          short: 'Rendez-vous',
-          icon: 'time-outline',
-          url: '/app/slots',
-          roles: ['student'],
-        },
-        { label: 'Mes créneaux', short: 'Créneaux', icon: 'time-outline', url: '/app/slots', roles: ['expert'] },
-        {
-          label: 'Encadrement',
-          short: 'Encadrement',
-          icon: 'school-outline',
-          url: '/app/supervision',
-          roles: ['supervisor'],
-        },
-        {
-          label: 'Mes évaluations',
-          short: 'Évaluations',
-          icon: 'clipboard-outline',
-          url: '/app/evaluations',
-          roles: ['evaluator'],
-        },
-      ],
-    },
-    {
-      title: 'Pilotage',
-      roles: STAFF,
-      items: [
-        { label: 'Tableau de bord', icon: 'speedometer-outline', url: '/app/admin/dashboard' },
-        { label: 'Personnes', icon: 'person-outline', url: '/app/admin/people' },
-        { label: 'Équipes', icon: 'people-outline', url: '/app/admin/teams' },
-      ],
-    },
-    {
-      title: 'Activités',
-      roles: STAFF,
-      items: [
-        { label: 'Ateliers', icon: 'easel-outline', url: '/app/admin/workshops' },
-        { label: 'Présences', icon: 'checkmark-circle-outline', url: '/app/admin/attendance' },
-        { label: 'Créneaux & rendez-vous', icon: 'time-outline', url: '/app/admin/slots' },
-        { label: 'Évaluations', icon: 'clipboard-outline', url: '/app/admin/evaluations' },
-        { label: 'Résultats', icon: 'trophy-outline', url: '/app/admin/results' },
-      ],
-    },
-    {
-      title: 'Communication',
-      roles: STAFF,
-      items: [
-        { label: 'Diffusion', icon: 'megaphone-outline', url: '/app/admin/broadcast' },
-        { label: 'Exports', icon: 'download-outline', url: '/app/admin/exports' },
-      ],
-    },
-    {
-      title: 'Configuration',
-      roles: STAFF,
-      items: [
-        { label: 'Paramètres de l’édition', icon: 'settings-outline', url: '/app/admin/settings' },
-        { label: 'Journal d’audit', icon: 'list-outline', url: '/app/admin/audit' },
-        { label: 'Éditions', icon: 'layers-outline', url: '/app/admin/editions', roles: ['admin'] },
-        { label: 'Administrateurs', icon: 'shield-checkmark-outline', url: '/app/admin/admins', roles: ['admin'] },
-        {
-          label: 'Erreurs signalées',
-          icon: 'alert-circle-outline',
-          url: '/app/admin/errors',
-          roles: ['admin'],
-          badge: () => this.errorReports.groups()?.length ?? 0,
-          badgeText: 'à examiner',
-        },
-      ],
-    },
-    {
-      title: 'Compte',
-      items: [
-        { label: 'Profil et notifications', icon: 'person-circle-outline', url: '/app/profile' },
-        { label: 'Aide', icon: 'help-circle-outline', url: '/aide' },
-      ],
-    },
-  ];
-
-  /** Sections and items filtered by the roles of the signed-in person. */
-  protected readonly sections = computed(() => {
-    const roles = this.session.roles();
-    const allowed = (r?: AppRole[]) => !r || r.some((x) => roles.includes(x));
-    const seen = new Set<string>();
-    return this.allSections
-      .filter((s) => allowed(s.roles))
-      .map((s) => ({
-        ...s,
-        // A person with two roles sharing a page (student + expert) sees it once.
-        items: s.items.filter((i) => allowed(i.roles) && !seen.has(i.url) && (seen.add(i.url), true)),
-      }))
-      .filter((s) => s.items.length > 0);
-  });
-
-  /**
-   * Phone tab bar for the people who use the app on the go (students, experts,
-   * supervisors, evaluators). Staff work from the full menu. CSS shows the bar
-   * only below the split-pane breakpoint, where the sidebar is hidden.
-   */
-  protected readonly tabs = computed<MenuItem[]>(() => {
-    if (this.session.isStaff()) return [];
-    const mine = this.sections().find((s) => s.title === 'Mon Challenge')?.items ?? [];
-    if (mine.length === 0) return [];
-    return [this.home, ...mine.slice(0, MAX_ROLE_TABS), this.calendar, this.notifications];
-  });
-
-  /** An admin can switch editions as soon as one is not the one shown. */
-  protected readonly canSwitchEdition = computed(() => {
-    const count = this.editions().length;
-    return (
-      this.session.isAdmin() && (count > 1 || (count === 1 && this.session.editionId() !== this.editions()[0]!.id))
-    );
-  });
 
   protected readonly initials = computed(() => {
     const me = this.session.me();
@@ -395,8 +225,8 @@ export class ShellPage {
     return roles.map((r) => ROLE_LABELS[r]).join(' · ');
   });
 
-  protected async switchEdition(editionId: string): Promise<void> {
-    if (editionId && editionId !== this.session.editionId()) await this.session.switchEdition(editionId);
+  protected switchEdition(editionId: string): Promise<void> {
+    return this.nav.switchEdition(editionId);
   }
 
   protected async signOut(): Promise<void> {

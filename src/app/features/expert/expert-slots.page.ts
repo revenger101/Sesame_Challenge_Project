@@ -8,6 +8,7 @@ import type { Booking, Slot } from '../../domain/models';
 import { counted, pluralOf } from '../../domain/plural';
 import { BookingActions } from '../../shared/booking-actions.service';
 import { clock } from '../../shared/clock';
+import { MeButtonComponent } from '../../shared/ds';
 import { groupByDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
@@ -19,12 +20,12 @@ type Range = 'upcoming' | 'past';
 
 @Component({
   selector: 'app-expert-slots',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Mes créneaux</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="range()" (ionChange)="range.set($any($event.detail.value))">

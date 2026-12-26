@@ -19,6 +19,7 @@ import { SessionService } from '../../../core/session/session.service';
 import { UiService } from '../../../core/ui/ui.service';
 import type { Edition } from '../../../domain/models';
 import { counted } from '../../../domain/plural';
+import { MeButtonComponent } from '../../../shared/ds';
 import { formatGrade } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -96,12 +97,12 @@ const EXPORTS: readonly ExportDef[] = [
 
 @Component({
   selector: 'app-exports',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Exports</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

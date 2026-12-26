@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Challenge — maquettes · Phase 1b · Encadrants, évaluateurs, experts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="mocks.css">
+<script src="mocks.js" defer></script>
+<style>
+.mchips { display:flex; gap:8px; padding:0 16px 12px; overflow:hidden; }
+.mchip { flex:none; display:flex; flex-direction:column; align-items:center; gap:4px; width:58px; font-size:11.5px; font-weight:600; color:var(--ink-500); }
+.mchip .av { position:relative; }
+.mchip .av i { position:absolute; right:-3px; bottom:-3px; width:16px; height:16px; border-radius:50%; background:var(--ok); border:2px solid var(--ink-50); display:grid; place-items:center; }
+.mchip.on { color:var(--navy-700); }
+.mchip.on .av { box-shadow:0 0 0 2.5px var(--ink-50), 0 0 0 4.5px var(--navy-600); }
+.lockband { margin:0 16px 12px; border-radius:16px; background:var(--ok-bg); color:var(--ok); display:flex; gap:10px; align-items:center; padding:12px 14px; font-size:14px; font-weight:600; }
+.sumrow { display:flex; justify-content:space-between; align-items:center; padding:11px 16px; font-size:15px; }
+.sumrow + .sumrow { border-top:1px solid var(--ink-100); }
+.sumrow b { font-family:var(--display); font-weight:600; font-size:17px; }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <div class="eyebrow">Phase 1b · Maquettes complètes</div>
+  <h1>Encadrants, évaluateurs, experts</h1>
+  <p>Chaque rôle garde ses 4 onglets : Accueil, son outil principal, Agenda, Messages. L’accueil met en avant ce que la personne doit faire aujourd’hui ; l’équipe encadrée réutilise l’écran « Mon équipe » des étudiants, en lecture seule.</p>
+  <nav class="pages"><a href="index.html">Sommaire</a><a href="phase-1a.html">1a · Direction</a><a href="phase-1b-1-public-etudiant.html">1b · Public et étudiants</a><a class="on" href="phase-1b-2-encadrement.html">1b · Encadrants, évaluateurs, experts</a><a href="phase-1b-3-backoffice.html">1b · Backoffice</a><a href="phase-1b-4-etats.html">1b · États, mode sombre, composants</a></nav>
+</header>
+
+<main class="gallery">
+
+<h2 class="group-title">Encadrant</h2>
+
+<!-- 29. Accueil encadrant -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; color:#fff; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px">
+          <div><p class="hello">Bonjour Sami</p><div class="ed"><span class="live"></span>Inscriptions ouvertes · clôture dans 5 jours</div></div>
+          <div class="av">SH<span class="n"></span></div>
+        </div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:4px; display:flex; justify-content:space-between"><div class="t1" style="font-size:17px">Vos équipes</div><span class="t2">2 encadrées</span></div>
+        <div class="row"><div class="av v">AS</div><div class="grow"><div class="t1">AgriSense</div><div class="t2">Tout est en ordre · dépôt Moodle à faire</div></div><span class="badge ok"><svg class="i xs"><use href="#check"/></svg></span></div>
+        <div class="row"><div class="av t">MT</div><div class="grow"><div class="t1">MediTrack</div><div class="t2" style="color:var(--warn)">Fiche projet non renseignée</div></div><span class="badge warn">1</span></div>
+      </div>
+      <div class="sec">PROCHAINE ACTIVITÉ</div>
+      <div class="card">
+        <div class="ev" style="padding:14px 16px"><span class="bar" style="background:var(--t-event)"></span><div style="flex:1"><div class="t1">Lancement du Challenge</div><div class="t2">Samedi 2 janvier · 09:00 – 10:30 · Amphi A</div></div><span class="badge info" style="align-self:flex-start">Dans 7 j</span></div>
+      </div>
+      <div class="sec">CETTE SEMAINE <a>Agenda</a></div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-atelier)"></span><div class="tm">14:00<small>lun. 4</small></div><div style="flex:1"><div class="t1">Atelier Pitch</div><div class="t2">Amphi A</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-autre)"></span><div class="tm">08:15<small>mar. 5</small></div><div style="flex:1"><div class="t1">Briefing des jurys</div><div class="t2">Salle du conseil</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-jury)"></span><div class="tm">09:00<small>mar. 5</small></div><div style="flex:1"><div class="t1">Mini-jurys</div><div class="t2">Bloc C</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="encadrant" data-on="0" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Encadrant</div><h2>Accueil</h2><ul>
+    <li>« Vos équipes » remplace le raccourci « Encadrement » : on voit directement quelle équipe a besoin d’un coup de pouce.</li>
+    <li>Une ligne d’état par équipe, en clair ; le chiffre ambre compte les points à suivre.</li>
+    <li>Type « Autre » en gris (briefing), pour garder la couleur aux activités des étudiants.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 30. Encadrement (liste) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Encadrement</h1><div class="sub">2 équipes</div></div><div class="av">SH</div></div>
+      <div class="card pad">
+        <div style="display:flex; gap:12px; align-items:center"><div class="av v" style="width:48px; height:48px; border-radius:15px">AS</div><div style="flex:1"><div class="t1" style="font-size:17px">AgriSense</div><div class="t2">Irrigation intelligente · 6 membres</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px"><span class="badge ok"><svg class="i xs"><use href="#check"/></svg>Conforme</span><span class="badge ok"><svg class="i xs"><use href="#check"/></svg>Fiche projet</span><span class="badge mute">Dépôt à faire</span></div>
+        <div class="t2" style="margin-top:10px; display:flex; gap:6px; align-items:center"><svg class="i xs" style="color:var(--t-rdv)"><use href="#clock"/></svg>Rendez-vous expert sam. 2 janv., 10:00</div>
+      </div>
+      <div class="card pad">
+        <div style="display:flex; gap:12px; align-items:center"><div class="av t" style="width:48px; height:48px; border-radius:15px">MT</div><div style="flex:1"><div class="t1" style="font-size:17px">MediTrack</div><div class="t2">Sans titre · 6 membres</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:12px"><span class="badge ok"><svg class="i xs"><use href="#check"/></svg>Conforme</span><span class="badge warn">Fiche projet vide</span><span class="badge mute">Dépôt à faire</span></div>
+        <div class="t2" style="margin-top:10px; display:flex; gap:6px; align-items:center"><svg class="i xs" style="color:var(--t-rdv)"><use href="#clock"/></svg>Rendez-vous expert lun. 4 janv., 10:00</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="encadrant" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Encadrant</div><h2>Encadrement</h2><ul>
+    <li>Une carte par équipe (il y en a peu) avec trois pastilles d’état et le prochain rendez-vous expert.</li>
+    <li>Les pastilles utilisent les mêmes mots que l’écran des étudiants : on parle de la même chose.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 31. Équipe encadrée -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Encadrement</div>
+    <div class="body">
+      <div class="card pad" style="margin-top:4px">
+        <div style="display:flex; gap:14px; align-items:center">
+          <div class="av lg t" style="border-radius:20px">MT</div>
+          <div style="flex:1"><div style="font-family:var(--display); font-size:21px; font-weight:600">MediTrack</div><div class="t2">Titre du projet à renseigner</div></div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:14px"><span class="badge ok"><svg class="i xs"><use href="#check"/></svg>Conforme</span><span class="badge warn">Fiche projet vide</span><span class="badge mute">Dépôt à faire</span></div>
+      </div>
+      <div class="seg"><b class="on">Membres · 6</b><b>Fiche projet</b><b>Conseils</b></div>
+      <div class="card">
+        <div class="row"><div class="av sm">NZ</div><div class="grow"><div class="t1">Nour Zouari</div><div class="t2">LM3</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+        <div class="row"><div class="av sm t">CF</div><div class="grow"><div class="t1">Chaima Ferchichi</div><div class="t2">ING4</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+        <div class="row"><div class="av sm a">RK</div><div class="grow"><div class="t1">Rania Kallel</div><div class="t2">ING4</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+        <div class="row"><div class="av sm">HJ</div><div class="grow"><div class="t1">Hamza Jlassi</div><div class="t2">ING4</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+        <div class="row"><div class="av sm v">SD</div><div class="grow"><div class="t1">Sarra Dridi</div><div class="t2">ING4</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+        <div class="row"><div class="av sm t">KM</div><div class="grow"><div class="t1">Karim Masmoudi</div><div class="t2">LM3</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="encadrant" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Encadrant</div><h2>Équipe encadrée</h2><ul>
+    <li>Le même écran que « Mon équipe » côté étudiant, sans les actions de modification.</li>
+    <li>Un bouton e-mail par membre ouvre la messagerie du téléphone.</li>
+    <li>Les onglets Fiche projet et Conseils sont identiques à ceux des étudiants (maquettes 22 et 23).</li>
+  </ul></figcaption>
+</figure>
+
+<h2 class="group-title">Évaluateur</h2>
+
+<!-- 32. Accueil évaluateur -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; color:#fff; position:relative; z-index:1" data-time="16:20"></div>
+        <div class="top" style="margin-top:10px">
+          <div><p class="hello">Bonjour Hela</p><div class="ed"><span class="live"></span>Évaluations de la semaine · aujourd’hui</div></div>
+          <div class="av">HB</div>
+        </div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:10px"><div class="t2" style="margin:0">PROCHAIN PASSAGE · DANS 25 MIN</div></div>
+        <div class="ev" style="padding:0 16px 12px"><span class="bar" style="background:var(--t-jury)"></span><div style="flex:1"><div class="t1" style="font-size:18px">EduBot</div><div class="t2">16:45 – 17:15 · Salle C1 · 6 étudiants</div><div class="t2">Évaluation de la semaine</div></div></div>
+        <div style="padding:0 16px 16px"><div class="btn"><svg class="i sm"><use href="#clip"/></svg>Ouvrir la grille</div></div>
+      </div>
+      <div class="card pad">
+        <div style="display:flex; justify-content:space-between; align-items:baseline"><div class="t1">Mes évaluations</div><div class="t2">0 validée sur 6</div></div>
+        <div class="meter" style="margin:10px 0 8px"><i style="width:0"></i></div>
+        <div class="t2">Aujourd’hui 2 · mardi 5 janvier 4</div>
+      </div>
+      <div class="sec">AUJOURD’HUI <a>Agenda</a></div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-jury)"></span><div class="tm">16:45<small>17:15</small></div><div style="flex:1"><div class="t1">Évaluation : EduBot</div><div class="t2">Salle C1</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-jury)"></span><div class="tm">17:45<small>18:15</small></div><div style="flex:1"><div class="t1">Évaluation : Souk Digital</div><div class="t2">Salle C1</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="evaluateur" data-on="0" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Accueil</h2><ul>
+    <li>Le jour des jurys, l’accueil montre le prochain passage avec un compte à rebours et un bouton vers la grille.</li>
+    <li>L’avancement (0 sur 6) remplace le raccourci « Mes évaluations ».</li>
+    <li>Les autres jours : la prochaine activité, comme pour tout le monde.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 33. Mes évaluations -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="16:20"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Évaluations</h1><div class="sub">0 validée sur 6</div></div><div class="av">HB</div></div>
+      <div class="seg"><b class="on">À noter · 6</b><b>Validées · 0</b></div>
+      <div class="dayh">Aujourd’hui <span>Salle C1</span></div>
+      <div class="card">
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">16:45<small>17:15</small></div><div style="flex:1"><div class="t1">EduBot</div><div class="t2">Semaine · 6 étudiants</div></div><span class="badge warn">En cours</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">17:45<small>18:15</small></div><div style="flex:1"><div class="t1">Souk Digital</div><div class="t2">Semaine · 5 étudiants</div></div><span class="badge mute">À faire</span></div>
+      </div>
+      <div class="dayh">Mardi 5 janvier <span>Bloc C</span></div>
+      <div class="card">
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">09:00</div><div style="flex:1"><div class="t1">AgriSense</div><div class="t2">Mini-jury final · 6 étudiants</div></div><span class="badge mute">À faire</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">09:25</div><div style="flex:1"><div class="t1">EduBot</div><div class="t2">Mini-jury final · 6 étudiants</div></div><span class="badge mute">À faire</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">10:40</div><div style="flex:1"><div class="t1">FinUp</div><div class="t2">Mini-jury final · 5 étudiants</div></div><span class="badge mute">À faire</span></div>
+        <div class="ev" style="align-items:center"><span class="bar" style="background:var(--t-jury); align-self:stretch"></span><div class="tm">11:05</div><div style="flex:1"><div class="t1">Souk Digital</div><div class="t2">Mini-jury final · 5 étudiants</div></div><span class="badge mute">À faire</span></div>
+      </div>
+      <div class="note"><svg class="i xs"><use href="#cloud"/></svg>Fonctionne sans réseau : les notes partent dès que la connexion revient.</div>
+    </div>
+    <nav class="tabbar" data-role="evaluateur" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Évaluations</h2><ul>
+    <li>Regroupées par jour, avec la salle dans l’en-tête : une ligne par passage au lieu d’une carte.</li>
+    <li>Trois états visibles : À faire, En cours (brouillon enregistré), Validée.</li>
+    <li>La phrase « fonctionne sans réseau » reste, en une ligne : elle rassure en salle de jury.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 34. Noter — Individuel -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="16:52"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px; align-items:flex-start"><div><h1>EduBot</h1><div class="sub">Semaine · 16:45 · Salle C1</div></div><span class="icon-btn"><svg class="i sm"><use href="#more"/></svg></span></div>
+      <div class="seg"><b>Groupe · 8/8</b><b class="on">Individuel · 2/6</b><b>Remarques</b></div>
+      <div class="mchips">
+        <div class="mchip"><span class="av sm">AB<i><svg class="i xs" style="width:10px;height:10px;color:#fff;stroke-width:3"><use href="#check"/></svg></i></span>Amine</div>
+        <div class="mchip"><span class="av sm t">IB<i><svg class="i xs" style="width:10px;height:10px;color:#fff;stroke-width:3"><use href="#check"/></svg></i></span>Ines</div>
+        <div class="mchip on"><span class="av sm a">SS</span>Skander</div>
+        <div class="mchip"><span class="av sm v">LT</span>Lina</div>
+        <div class="mchip"><span class="av sm">OM</span>Omar</div>
+        <div class="mchip"><span class="av sm t">YH</span>Yasmine</div>
+      </div>
+      <div class="card">
+        <div class="row" style="border-bottom:1px solid var(--ink-100)"><div class="grow"><div class="t1">Skander Saidi</div><div class="t2">ING4</div></div><span class="t2" style="margin:0 6px 0 0">Absent</span><span class="toggle"></span></div>
+        <div class="crit"><div class="t1">Contribution au projet</div>
+          <div class="stepper"><span class="b">−</span><span class="v set">14<small>/ 20</small></span><span class="b">+</span></div></div>
+        <div class="crit"><div class="t1">Participation aux ateliers</div>
+          <div class="stepper"><span class="b">−</span><span class="v" style="color:var(--ink-400)">—<small>/ 20</small></span><span class="b">+</span></div>
+          <div class="quick"><span>8</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span></div></div>
+        <div class="crit"><div class="t1">Capacité à expliquer sa contribution</div>
+          <div class="stepper"><span class="b">−</span><span class="v" style="color:var(--ink-400)">—<small>/ 20</small></span><span class="b">+</span></div></div>
+      </div>
+    </div>
+    <div class="sticky">
+      <div style="flex:1"><div class="t2" style="margin:0">Skander · 1 sur 3 critères</div><div style="font-size:12px; color:var(--ok); display:flex; gap:4px; align-items:center"><svg class="i xs"><use href="#okc"/></svg>Enregistré sur l’appareil</div></div>
+      <span class="btn out" style="width:auto; padding:0 18px">Suivant<svg class="i sm"><use href="#arrow"/></svg></span>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Noter : individuel</h2><ul>
+    <li>Un étudiant à la fois ; la rangée d’avatars montre qui est fait (coche verte) et permet de sauter de l’un à l’autre.</li>
+    <li>« Absent » en interrupteur en tête de fiche : il grise les critères.</li>
+    <li>« Suivant » passe à l’étudiant d’après sans remonter la page.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 35. Noter — Remarques -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="17:08"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px; align-items:flex-start"><div><h1>EduBot</h1><div class="sub">Semaine · 16:45 · Salle C1</div></div><span class="icon-btn"><svg class="i sm"><use href="#more"/></svg></span></div>
+      <div class="seg"><b>Groupe · 8/8</b><b>Individuel · 6/6</b><b class="on">Remarques</b></div>
+      <div class="form">
+        <div class="label" style="margin-top:0">Conseils pour l’équipe</div>
+        <div class="area">Le prototype convainc. Préparez une réponse claire sur le prix pour les écoles et testez l’application avec une vraie classe avant le mini-jury.</div>
+        <div class="help"><span>Visibles par l’équipe après validation</span><span>148 / 1000</span></div>
+        <div class="label">Notes internes</div>
+        <div class="area ph" style="min-height:76px">Visibles seulement par la coordination</div>
+      </div>
+    </div>
+    <div class="sticky">
+      <div style="flex:1"><div class="t2" style="margin:0">Note de groupe</div><div style="font-family:var(--display); font-size:22px; font-weight:600">15,13 <span style="font-size:14px; color:var(--ink-500); font-family:var(--ui); font-weight:500">/ 20</span></div><div style="font-size:12px; color:var(--ok); display:flex; gap:4px; align-items:center"><svg class="i xs"><use href="#okc"/></svg>Tout est rempli</div></div>
+      <span class="btn" style="width:auto; padding:0 22px"><svg class="i sm"><use href="#lock"/></svg>Valider</span>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Noter : remarques et validation</h2><ul>
+    <li>Les deux champs disent clairement qui les lira : l’équipe ou la coordination.</li>
+    <li>« Valider » devient actif quand tout est rempli ; une confirmation rappelle que la grille sera verrouillée.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 36. Situation du passage (feuille) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="17:44"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px; align-items:flex-start"><div><h1>Souk Digital</h1><div class="sub">Semaine · 17:45 · Salle C1</div></div><span class="icon-btn" style="background:var(--navy-50)"><svg class="i sm"><use href="#more"/></svg></span></div>
+      <div class="seg"><b class="on">Groupe · 0/8</b><b>Individuel · 0/5</b><b>Remarques</b></div>
+    </div>
+    <div class="overlay"></div>
+    <div class="bsheet">
+      <div class="grab"></div>
+      <h3>Déroulement du passage</h3>
+      <div class="t2">À indiquer seulement si le passage n’a pas eu lieu normalement.</div>
+      <div class="card" style="margin:0">
+        <div class="choice"><span class="radio on"></span><div class="grow"><div class="t1">Passage normal</div></div></div>
+        <div class="choice"><span class="radio"></span><div class="grow"><div class="t1">Équipe absente</div><div class="t2" style="margin:2px 0 0">Aucun membre ne s’est présenté</div></div></div>
+        <div class="choice"><span class="radio"></span><div class="grow"><div class="t1">Je ne peux pas évaluer</div><div class="t2" style="margin:2px 0 0">La coordination réaffecte le passage</div></div></div>
+      </div>
+      <div class="btn" style="margin-top:18px">Enregistrer</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Équipe absente, évaluateur absent</h2><ul>
+    <li>Les deux cas rares quittent la grille et passent dans le menu ⋯, avec une phrase qui dit ce qui se passera ensuite.</li>
+    <li>La grille reste propre pour le cas normal.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 37. Évaluation validée -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status" data-time="17:20"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Évaluations</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>EduBot</h1><div class="sub">Semaine · 16:45 · Salle C1</div></div></div>
+      <div class="lockband"><svg class="i sm"><use href="#lock"/></svg><div style="flex:1">Validée à 17:12 · verrouillée</div></div>
+      <div class="card">
+        <div class="sumrow"><span>Note de groupe</span><b>15,13</b></div>
+        <div class="sumrow" style="color:var(--ink-500); font-size:13px; padding-top:4px; padding-bottom:4px"><span>INDIVIDUEL</span></div>
+        <div class="sumrow"><span>Amine Ben Youssef</span><b>15,67</b></div>
+        <div class="sumrow"><span>Ines Bouzid</span><b>13,33</b></div>
+        <div class="sumrow"><span>Skander Saidi</span><b>14,00</b></div>
+        <div class="sumrow"><span>Lina Trabelsi</span><span class="badge mute">Absente</span></div>
+        <div class="sumrow"><span>Omar Mejri</span><b>16,00</b></div>
+        <div class="sumrow"><span>Yasmine Hammami</span><b>12,67</b></div>
+      </div>
+      <div class="card pad"><div class="t2" style="margin:0 0 4px">Conseils publiés pour l’équipe</div><div style="font-size:14.5px; line-height:1.5; color:var(--ink-700)">Le prototype convainc. Préparez une réponse claire sur le prix pour les écoles…</div></div>
+      <div class="note"><svg class="i xs"><use href="#info"/></svg>Une erreur ? Seule la coordination peut rouvrir la grille.</div>
+    </div>
+    <nav class="tabbar" data-role="evaluateur" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Évaluateur</div><h2>Évaluation validée</h2><ul>
+    <li>Un résumé lisible remplace la grille grisée : note de groupe, notes individuelles, absences, conseils.</li>
+    <li>Le bandeau vert dit quand elle a été validée ; la dernière ligne dit quoi faire en cas d’erreur.</li>
+  </ul></figcaption>
+</figure>
+
+<h2 class="group-title">Expert TSP</h2>
+
+<!-- 38. Accueil expert -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; color:#fff; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px">
+          <div><p class="hello">Bonjour Walid</p><div class="ed"><span class="live"></span>Rendez-vous ouverts aux équipes</div></div>
+          <div class="av">WE</div>
+        </div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:10px"><div class="t2" style="margin:0">PROCHAIN RENDEZ-VOUS</div></div>
+        <div class="ev" style="padding:0 16px 14px"><span class="bar" style="background:var(--t-rdv)"></span><div style="flex:1"><div class="t1" style="font-size:18px">AgriSense</div><div class="t2">Samedi 2 janvier · 10:00 · Bureau TSP 1</div><div class="t2">Sujet : accompagnement de l’équipe</div></div><span class="badge info" style="align-self:flex-start">Dans 7 j</span></div>
+      </div>
+      <div class="stats"><div><b>9</b>à venir</div><div><b>4</b>réservés</div><div><b>5</b>libres</div></div>
+      <div style="padding:0 16px 4px"><div class="btn out"><svg class="i sm"><use href="#plus"/></svg>Ajouter des créneaux</div></div>
+      <div class="sec">CETTE SEMAINE <a>Mes créneaux</a></div>
+      <div class="card">
+        <div class="ev"><span class="bar" style="background:var(--t-rdv)"></span><div class="tm">09:00<small>dim. 3</small></div><div style="flex:1"><div class="t1">EduBot</div><div class="t2">Protection de l’idée</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-rdv)"></span><div class="tm">11:00<small>dim. 3</small></div><div style="flex:1"><div class="t1">GreenLoop</div><div class="t2">Statut juridique</div></div></div>
+        <div class="ev"><span class="bar" style="background:var(--t-rdv)"></span><div class="tm">10:00<small>lun. 4</small></div><div style="flex:1"><div class="t1">MediTrack</div><div class="t2">Business model</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="expert" data-on="0" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Expert TSP</div><h2>Accueil</h2><ul>
+    <li>Le prochain rendez-vous avec l’équipe et son sujet, puis les chiffres en une bande.</li>
+    <li>« Ajouter des créneaux » directement depuis l’accueil.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 39. Mes créneaux -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mes créneaux</h1><div class="sub">4 réservés · 5 libres</div></div><div class="av">WE</div></div>
+      <div class="days"><div>sam.<b>2</b>3 créneaux</div><div class="on">dim.<b>3</b>3 créneaux</div><div>lun.<b>4</b>3 créneaux</div><div style="display:grid; place-items:center">Passés</div></div>
+      <div class="dayh">Dimanche 3 janvier · Bureau TSP 1 <span style="color:var(--bad); font-weight:600">Supprimer les libres</span></div>
+      <div class="card">
+        <div class="slot"><div class="tm">09:00<small>09:50</small></div><span class="bar" style="width:4px; align-self:stretch; border-radius:2px; background:var(--t-rdv)"></span><div style="flex:1"><div class="t1">EduBot</div><div class="t2">Protection de l’idée</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="slot"><div class="tm">10:00<small>10:50</small></div><span class="bar" style="width:4px; align-self:stretch; border-radius:2px; background:var(--ink-200)"></span><div style="flex:1"><div class="t1" style="color:var(--ink-500); font-weight:550">Libre</div><div class="t2">Bureau TSP 1</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="slot"><div class="tm">11:00<small>11:50</small></div><span class="bar" style="width:4px; align-self:stretch; border-radius:2px; background:var(--t-rdv)"></span><div style="flex:1"><div class="t1">GreenLoop</div><div class="t2">Statut juridique</div></div><svg class="i sm chev"><use href="#chev"/></svg></div>
+      </div>
+      <div class="note"><svg class="i xs"><use href="#info"/></svg>Touchez un créneau pour le déplacer, changer le lieu ou l’annuler.</div>
+    </div>
+    <div class="fab" style="bottom:102px; width:auto; padding:0 20px; gap:8px; display:flex; align-items:center; font-weight:600; font-size:15px"><svg class="i"><use href="#plus"/></svg>Créneaux</div>
+    <nav class="tabbar" data-role="expert" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Expert TSP</div><h2>Mes créneaux</h2><ul>
+    <li>Les jours en haut (avec le nombre de créneaux), une journée à la fois. « Passés » devient une case de la bande.</li>
+    <li>Les quatre icônes sans texte disparaissent des lignes : tout se fait dans la feuille du créneau.</li>
+    <li>Le formulaire d’ajout quitte le haut de la page : bouton « Créneaux » flottant.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 40. Ajouter des créneaux (feuille) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mes créneaux</h1><div class="sub">4 réservés · 5 libres</div></div></div>
+      <div class="days"><div>sam.<b>2</b>3 créneaux</div><div class="on">dim.<b>3</b>3 créneaux</div><div>lun.<b>4</b>3 créneaux</div><div style="display:grid; place-items:center">Passés</div></div>
+    </div>
+    <div class="overlay"></div>
+    <div class="bsheet">
+      <div class="grab"></div>
+      <h3>Ajouter des créneaux</h3>
+      <div class="label" style="margin-top:12px">Jour</div>
+      <div class="chips" style="padding:0 0 4px"><span class="chip">dim. 3</span><span class="chip">lun. 4</span><span class="chip on">mar. 5</span><span class="chip"><svg class="i xs"><use href="#cal"/></svg>Autre</span></div>
+      <div class="two" style="margin-top:10px">
+        <div><div class="label">De</div><div class="field filled" style="justify-content:space-between">14:00<svg class="i sm" style="color:var(--ink-400)"><use href="#clock"/></svg></div></div>
+        <div><div class="label">À</div><div class="field filled" style="justify-content:space-between">17:00<svg class="i sm" style="color:var(--ink-400)"><use href="#clock"/></svg></div></div>
+      </div>
+      <div class="label" style="margin-top:12px">Lieu</div>
+      <div class="field filled"><svg class="i sm"><use href="#pin"/></svg>Bureau TSP 1</div>
+      <div class="card" style="margin:14px 0 0; background:var(--navy-50); border-color:var(--navy-100)"><div class="row" style="min-height:0; padding:10px 14px"><svg class="i sm" style="color:var(--navy-600)"><use href="#clock"/></svg><div class="grow" style="font-size:14px">3 créneaux de 60 min : <b>14:00, 15:00, 16:00</b></div></div></div>
+      <div class="btn" style="margin-top:16px">Créer 3 créneaux</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Expert TSP</div><h2>Ajouter des créneaux</h2><ul>
+    <li>Les jours du Challenge en puces : plus de champ « jj/mm/aaaa ».</li>
+    <li>La durée vient des réglages de la coordination ; l’aperçu dit exactement ce qui sera créé.</li>
+    <li>Le lieu reprend le dernier utilisé.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 41. Détail d'un rendez-vous (feuille) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mes créneaux</h1><div class="sub">4 réservés · 5 libres</div></div></div>
+      <div class="days"><div>sam.<b>2</b>3 créneaux</div><div class="on">dim.<b>3</b>3 créneaux</div><div>lun.<b>4</b>3 créneaux</div><div style="display:grid; place-items:center">Passés</div></div>
+    </div>
+    <div class="overlay"></div>
+    <div class="bsheet">
+      <div class="grab"></div>
+      <div class="type" style="--c:var(--t-rdv)">Rendez-vous réservé</div>
+      <h3 style="margin-top:6px">EduBot</h3>
+      <div class="t2" style="margin-bottom:12px">Dimanche 3 janvier · 09:00 – 09:50 · Bureau TSP 1</div>
+      <div class="card" style="margin:0 0 14px">
+        <div class="row"><div class="grow"><div class="t2" style="margin:0">Sujet</div><div class="t1" style="font-weight:550">Protection de l’idée</div></div></div>
+        <div class="row"><div class="grow"><div class="t2" style="margin:0">Réservé par</div><div class="t1" style="font-weight:550">Ines Bouzid · 6 membres</div></div><span class="icon-btn" style="width:36px; height:36px"><svg class="i xs"><use href="#mail"/></svg></span></div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="row" style="min-height:52px"><svg class="i sm" style="color:var(--navy-600)"><use href="#swap"/></svg><div class="grow t1" style="font-weight:550">Déplacer vers un autre créneau</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="row" style="min-height:52px"><svg class="i sm" style="color:var(--navy-600)"><use href="#pin"/></svg><div class="grow t1" style="font-weight:550">Changer le lieu</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="row" style="min-height:52px; color:var(--bad)"><svg class="i sm"><use href="#x"/></svg><div class="grow t1" style="font-weight:550">Annuler le rendez-vous</div></div>
+      </div>
+      <div class="t2" style="text-align:center; margin:12px 0 0">L’équipe est prévenue à chaque changement.</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Expert TSP · aussi coordination</div><h2>Détail d’un rendez-vous</h2><ul>
+    <li>Les actions ont un nom : Déplacer, Changer le lieu, Annuler. Plus d’icônes à deviner.</li>
+    <li>Pour un créneau libre : Changer le lieu et Supprimer. La coordination a en plus « Réserver pour une équipe » et « Présence ».</li>
+  </ul></figcaption>
+</figure>
+
+</main>
+</body>
+</html>

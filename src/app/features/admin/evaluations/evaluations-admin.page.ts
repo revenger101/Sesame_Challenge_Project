@@ -19,6 +19,7 @@ import {
 import { counted } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
 import { clock } from '../../../shared/clock';
+import { MeButtonComponent } from '../../../shared/ds';
 import { fromLocalInput, toLocalInput } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -45,7 +46,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
 
 @Component({
   selector: 'app-evaluations-admin',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   styles: `
     .cell {
       display: flex;
@@ -57,7 +58,6 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Évaluations</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
@@ -74,6 +74,7 @@ const isValidated = (e: Evaluation) => e.locked && (e.status === 'done' || e.sta
             ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Affecter</span></ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="view()" (ionChange)="view.set($any($event.detail.value))">

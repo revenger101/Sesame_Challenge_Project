@@ -4,6 +4,7 @@ import { EditionData, live } from '../../core/data/edition-data.service';
 import { SessionService } from '../../core/session/session.service';
 import { checkComposition } from '../../domain/composition';
 import type { Team } from '../../domain/models';
+import { MeButtonComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -11,12 +12,12 @@ import { UI } from '../../shared/ui';
 
 @Component({
   selector: 'app-supervision',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Encadrement</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Challenge — maquettes · Phase 1b · Public et étudiants</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="mocks.css">
+<script src="mocks.js" defer></script>
+<style>
+.pub-top { background:radial-gradient(300px 200px at 100% 0%, rgba(57,193,187,.3), transparent 70%), linear-gradient(160deg,var(--navy-800),var(--navy-600)); color:#fff; padding:0 24px 76px; position:relative; }
+.pub-top::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px); pointer-events:none; }
+.pub-top > * { position:relative; z-index:1; }
+.pub-top .status { padding:6px 6px 0; color:#fff; }
+.pub-top .nav { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.pub-top .nav span { display:flex; align-items:center; gap:4px; font-size:15.5px; font-weight:500; color:rgba(255,255,255,.9); }
+.pub-top img { height:24px; }
+.pub-top h1 { font-family:var(--display); font-size:27px; font-weight:600; margin:22px 0 6px; line-height:1.2; }
+.pub-top p { margin:0; color:rgba(255,255,255,.82); font-size:15px; line-height:1.45; }
+.pub-sheet { background:#fff; border-radius:28px 28px 0 0; margin-top:-50px; position:relative; z-index:2; padding:24px 22px; flex:1; }
+.center-ill { width:84px; height:84px; border-radius:26px; display:grid; place-items:center; margin:6px auto 18px; }
+.center-ill svg.i { width:38px; height:38px; }
+.pill-ok { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ok); margin:8px 2px 0; }
+.ghost-team { filter:saturate(.9); }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <div class="eyebrow">Phase 1b · Maquettes complètes</div>
+  <h1>Public et étudiants</h1>
+  <p>Les écrans de connexion, d’installation et d’aide, puis le parcours étudiant au complet : sans équipe, fiche projet, conseils, rendez-vous et messages. Même structure que la phase 1a : 4 onglets, une action principale par écran, les règles en une ligne.</p>
+  <nav class="pages"><a href="index.html">Sommaire</a><a href="phase-1a.html">1a · Direction</a><a class="on" href="phase-1b-1-public-etudiant.html">1b · Public et étudiants</a><a href="phase-1b-2-encadrement.html">1b · Encadrants, évaluateurs, experts</a><a href="phase-1b-3-backoffice.html">1b · Backoffice</a><a href="phase-1b-4-etats.html">1b · États, mode sombre, composants</a></nav>
+</header>
+
+<main class="gallery">
+
+<h2 class="group-title">Public <small>avant la connexion</small></h2>
+
+<!-- 11. Créer mon compte -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top">
+      <div class="status"></div>
+      <div class="nav"><span><svg class="i"><use href="#back"/></svg>Connexion</span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+      <h1>Créer mon compte</h1>
+      <p>Avec l’adresse que la coordination a inscrite (…@sesame.com.tn).</p>
+    </div>
+    <div class="pub-sheet">
+      <div class="btn out" style="border-color:var(--ink-200); color:var(--ink-900)">
+        <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3A12 12 0 1 1 24 12a11.9 11.9 0 0 1 8.4 3.3l5.7-5.7A20 20 0 1 0 44 24c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8A12 12 0 0 1 24 12c3.2 0 6 1.2 8.2 3.2l5.7-5.7A20 20 0 0 0 6.3 14.7z"/><path fill="#4CAF50" d="M24 44a20 20 0 0 0 13.5-5.2l-6.2-5.3A12 12 0 0 1 12.7 28l-6.5 5A20 20 0 0 0 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
+        Continuer avec Google
+      </div>
+      <div style="font-size:13px; color:var(--ink-500); text-align:center; margin-top:8px">Le plus simple : pas de mot de passe à retenir.</div>
+      <div class="or">ou avec un mot de passe</div>
+      <div class="label">Adresse e-mail SESAME</div>
+      <div class="field filled" style="margin-bottom:14px"><svg class="i sm"><use href="#mail"/></svg>salma@sesame.com.tn</div>
+      <div class="label">Mot de passe</div>
+      <div class="field filled"><svg class="i sm"><use href="#key"/></svg><span style="flex:1; letter-spacing:3px">•••••••••</span><svg class="i sm" style="color:var(--ink-500)"><use href="#eye"/></svg></div>
+      <div class="pill-ok"><svg class="i xs"><use href="#okc"/></svg>8 caractères minimum</div>
+      <div class="btn" style="margin-top:20px">Créer mon compte</div>
+      <div style="text-align:center; margin-top:20px; font-size:15px; color:var(--ink-500)">Déjà inscrit ? <b style="color:var(--navy-600)">Se connecter</b></div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public</div><h2>Créer mon compte</h2><ul>
+    <li>Google en premier, avec la raison en une ligne.</li>
+    <li>Un seul champ mot de passe avec l’œil pour l’afficher ; la règle « 8 caractères » se coche en direct. Le champ « Confirmer » disparaît (à valider).</li>
+    <li>Le bouton reste actif ; une erreur s’affiche sous le champ concerné.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 12. Vérifiez votre adresse -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top" style="padding-bottom:64px">
+      <div class="status"></div>
+      <div class="nav"><span></span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+    </div>
+    <div class="pub-sheet" style="text-align:center">
+      <div class="center-ill" style="background:var(--navy-50); color:var(--navy-600)"><svg class="i"><use href="#mail"/></svg></div>
+      <div style="font-family:var(--display); font-size:24px; font-weight:600">Vérifiez votre boîte mail</div>
+      <p style="color:var(--ink-700); font-size:15.5px; line-height:1.5; margin:10px 0 4px">Un lien vient d’être envoyé à</p>
+      <div style="font-weight:650; font-size:16px">salma@sesame.com.tn</div>
+      <div class="card" style="margin:22px 0 22px; text-align:left">
+        <div class="num"><span class="n">1</span><div class="t1" style="font-weight:550">Ouvrez l’e-mail « Confirmez votre adresse »</div></div>
+        <div class="num"><span class="n">2</span><div class="t1" style="font-weight:550">Touchez le lien, puis revenez ici</div></div>
+      </div>
+      <div class="btn">J’ai cliqué sur le lien</div>
+      <div class="btn ghost" style="margin-top:6px">Renvoyer l’e-mail</div>
+      <div style="font-size:13.5px; color:var(--ink-500); margin-top:10px; line-height:1.5">Rien reçu ? Regardez dans les courriers indésirables.<br><b style="color:var(--navy-600)">Utiliser une autre adresse</b></div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public</div><h2>Vérifier l’adresse</h2><ul>
+    <li>L’adresse s’affiche en gras : on voit tout de suite si elle est mal saisie.</li>
+    <li>Deux étapes numérotées au lieu d’un paragraphe.</li>
+    <li>« Renvoyer l’e-mail » et l’astuce « courriers indésirables » évitent des appels à la coordination.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 13. Mot de passe oublié (envoyé) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top">
+      <div class="status"></div>
+      <div class="nav"><span><svg class="i"><use href="#back"/></svg>Connexion</span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+      <h1>Mot de passe oublié</h1>
+      <p>Vous recevrez un lien pour en choisir un nouveau.</p>
+    </div>
+    <div class="pub-sheet">
+      <div class="label">Adresse e-mail SESAME</div>
+      <div class="field filled"><svg class="i sm"><use href="#mail"/></svg>etudiant.ing4@sesame.com.tn</div>
+      <div class="btn" style="margin-top:18px">Envoyer le lien</div>
+      <div class="card" style="margin:26px 0 0; background:var(--ok-bg); border-color:#cdebd9">
+        <div class="row" style="align-items:flex-start"><svg class="i" style="color:var(--ok); margin-top:2px"><use href="#okc"/></svg><div class="grow"><div class="t1" style="color:var(--ok)">Lien envoyé</div><div class="t2" style="color:#245c3d">S’il existe un compte pour cette adresse, l’e-mail arrive dans quelques minutes. Pensez aux courriers indésirables.</div></div></div>
+      </div>
+      <div style="text-align:center; margin-top:22px; font-size:15px; font-weight:600; color:var(--navy-600)">Retour à la connexion</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public</div><h2>Mot de passe oublié</h2><ul>
+    <li>L’adresse saisie sur la connexion est reprise automatiquement.</li>
+    <li>Après l’envoi, une confirmation verte reste à l’écran (au lieu d’un message qui disparaît).</li>
+    <li>Gros titre dans le bandeau, comme la connexion : les écrans publics se ressemblent tous.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 14. Nouveau mot de passe -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top">
+      <div class="status"></div>
+      <div class="nav"><span></span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+      <h1>Nouveau mot de passe</h1>
+      <p>Pour etudiant.ing4@sesame.com.tn</p>
+    </div>
+    <div class="pub-sheet">
+      <div class="label">Nouveau mot de passe</div>
+      <div class="field filled"><svg class="i sm"><use href="#key"/></svg><span style="flex:1; letter-spacing:3px">••••••••••</span><svg class="i sm" style="color:var(--ink-500)"><use href="#eye"/></svg></div>
+      <div class="pill-ok"><svg class="i xs"><use href="#okc"/></svg>8 caractères minimum</div>
+      <div class="label" style="margin-top:16px">Confirmer</div>
+      <div class="field filled err"><svg class="i sm"><use href="#key"/></svg><span style="flex:1; letter-spacing:3px">•••••••</span></div>
+      <div class="help err">Les deux mots de passe ne correspondent pas.</div>
+      <div class="btn" style="margin-top:22px">Enregistrer le mot de passe</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public · lien reçu par e-mail</div><h2>Nouveau mot de passe</h2><ul>
+    <li>Ici le champ « Confirmer » reste : la personne ne voit pas l’ancien mot de passe.</li>
+    <li>L’erreur s’affiche sous le champ, en rouge, avec une phrase simple.</li>
+    <li>Après l’enregistrement : écran « Mot de passe modifié » avec « Ouvrir l’application » (voir États).</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 15. Lien expiré -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top" style="padding-bottom:64px">
+      <div class="status"></div>
+      <div class="nav"><span></span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+    </div>
+    <div class="pub-sheet" style="text-align:center">
+      <div class="center-ill" style="background:var(--warn-bg); color:var(--warn)"><svg class="i"><use href="#clock"/></svg></div>
+      <div style="font-family:var(--display); font-size:24px; font-weight:600">Ce lien a expiré</div>
+      <p style="color:var(--ink-700); font-size:15.5px; line-height:1.5; margin:10px 0 26px">Il a déjà servi ou il date de plus d’une heure. Demandez-en un nouveau : il arrive en quelques minutes.</p>
+      <div class="btn">Demander un nouveau lien</div>
+      <div class="btn ghost" style="margin-top:6px">Retour à la connexion</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public · lien reçu par e-mail</div><h2>Lien expiré</h2><ul>
+    <li>Une illustration, une phrase qui explique pourquoi, une action principale.</li>
+    <li>Même gabarit pour « Mot de passe modifié » et « Adresse confirmée » (icône verte).</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 16. Accès non autorisé -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="pub-top" style="padding-bottom:64px">
+      <div class="status"></div>
+      <div class="nav"><span></span><img src="../../src/assets/brand/sesame-lockup-white.svg" alt="SESAME"></div>
+    </div>
+    <div class="pub-sheet" style="text-align:center">
+      <div class="center-ill" style="background:var(--ink-100); color:var(--ink-700)"><svg class="i"><use href="#lock"/></svg></div>
+      <div style="font-family:var(--display); font-size:24px; font-weight:600">Adresse non inscrite</div>
+      <p style="color:var(--ink-700); font-size:15.5px; line-height:1.5; margin:10px 0 6px"><b>prenom.nom@gmail.com</b> ne figure pas dans la liste du Challenge 2027.</p>
+      <p style="color:var(--ink-500); font-size:14px; line-height:1.5; margin:0 0 24px">Reconnectez-vous avec votre adresse SESAME, ou demandez votre inscription à la coordination.</p>
+      <div class="btn">Changer de compte</div>
+      <div class="btn ghost" style="margin-top:6px">Réessayer</div>
+      <div style="margin-top:30px; font-size:13.5px; color:var(--bad); font-weight:600">Supprimer ce compte</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public</div><h2>Accès non autorisé</h2><ul>
+    <li>Affiche l’adresse utilisée : c’est presque toujours un compte Gmail personnel au lieu de SESAME.</li>
+    <li>« Changer de compte » (déconnexion + retour à la connexion) devient l’action principale.</li>
+    <li>« Supprimer ce compte » reste, en petit, en bas.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 17. Installer -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Retour</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>Installer l’application</h1><div class="sub">Notifications et rappels sur votre téléphone</div></div></div>
+      <div class="seg"><b class="on">Android</b><b>iPhone</b><b>Ordinateur</b></div>
+      <div class="card pad" style="background:linear-gradient(160deg,var(--navy-700),var(--navy-600)); color:#fff; border:0">
+        <div style="display:flex; gap:14px; align-items:center">
+          <div class="icon-round" style="background:rgba(255,255,255,.15)"><svg class="i"><use href="#phone"/></svg></div>
+          <div style="flex:1"><div style="font-weight:650; font-size:17px">Application Android</div><div style="font-size:13.5px; opacity:.85">Version 1.4.0 · 6 Mo · recommandé</div></div>
+        </div>
+        <div class="btn" style="background:#fff; color:var(--navy-700); margin-top:16px"><svg class="i sm"><use href="#dl"/></svg>Télécharger</div>
+      </div>
+      <div class="sec">APRÈS LE TÉLÉCHARGEMENT</div>
+      <div class="card">
+        <div class="num"><span class="n">1</span><div><div class="t1">Ouvrez le fichier téléchargé</div><div class="t2">Depuis la notification ou « Téléchargements »</div></div></div>
+        <div class="num"><span class="n">2</span><div><div class="t1">Autorisez l’installation</div><div class="t2">Android le demande une seule fois pour Chrome</div></div></div>
+        <div class="num"><span class="n">3</span><div><div class="t1">Connectez-vous et activez les notifications</div><div class="t2">Moi › Notifications sur ce téléphone</div></div></div>
+      </div>
+      <div class="card"><div class="row"><span class="av sm" style="background:var(--ink-100); color:var(--ink-700)"><svg class="i xs"><use href="#grid"/></svg></span><div class="grow"><div class="t1">Plutôt sans téléchargement ?</div><div class="t2">Ajouter à l’écran d’accueil avec Chrome</div></div><svg class="i sm chev"><use href="#chev"/></svg></div></div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Public et Moi</div><h2>Installer l’application</h2><ul>
+    <li>Le système du téléphone est détecté : Android s’ouvre directement sur le téléchargement de l’application.</li>
+    <li>Trois étapes courtes après le téléchargement ; la méthode Chrome passe en option.</li>
+    <li>iPhone : étapes Safari « Partager › Sur l’écran d’accueil », au même format.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 18. Aide -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Aide</h1><div class="sub">Guide de l’étudiant</div></div><div class="acts"><span class="icon-btn"><svg class="i sm"><use href="#print"/></svg></span><span class="icon-btn"><svg class="i sm"><use href="#x"/></svg></span></div></div>
+      <div class="search"><svg class="i sm"><use href="#search"/></svg>Chercher : équipe, rendez-vous…</div>
+      <div class="chips"><span class="chip">Premiers pas</span><span class="chip on">Étudiants</span><span class="chip">Encadrants</span><span class="chip">Évaluateurs</span></div>
+      <div class="card">
+        <div class="acc"><span class="rank">1</span><div class="grow t1">Créer son équipe</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><span class="rank">2</span><div class="grow t1">Rejoindre une équipe</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc open"><span class="rank" style="background:var(--navy-600); color:#fff">3</span><div class="grow t1">Vérifier la composition</div><svg class="i sm" style="transform:rotate(90deg); color:var(--navy-600)"><use href="#chev"/></svg></div>
+        <div class="acc-body">Dans <b>Équipe</b>, la pastille « Composition conforme » indique que l’équipe respecte le règlement (nombre de membres et formations). Sinon, elle dit ce qui manque, par exemple « 1 LM3 de plus ».</div>
+        <div class="acc"><span class="rank">4</span><div class="grow t1">Quitter son équipe</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><span class="rank">5</span><div class="grow t1">Remplir la fiche projet</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><span class="rank">6</span><div class="grow t1">Réserver un rendez-vous expert</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><span class="rank">7</span><div class="grow t1">Suivre son programme</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+      </div>
+      <div class="note"><svg class="i xs"><use href="#mail"/></svg>Une question qui n’est pas ici ? Contactez la coordination du Challenge.</div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Tous · depuis Moi</div><h2>Aide</h2><ul>
+    <li>Le guide du rôle de la personne s’ouvre directement ; les autres guides restent en puces.</li>
+    <li>Sujets en accordéon : on ne lit que la réponse cherchée. Une recherche filtre les sujets.</li>
+    <li>« Imprimer ou PDF » devient une icône en haut. Les textes des guides de l’étape 4 sont repris tels quels.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 19. Confidentialité -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Moi</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>Confidentialité</h1><div class="sub">Mise à jour le 15 décembre 2026</div></div></div>
+      <div class="card pad" style="background:var(--navy-50); border-color:var(--navy-100)">
+        <div class="t1" style="margin-bottom:8px">En bref</div>
+        <div style="display:flex; gap:10px; font-size:14.5px; line-height:1.45; color:var(--ink-700); margin-bottom:8px"><svg class="i sm" style="color:var(--navy-600)"><use href="#shield"/></svg>Vos données servent uniquement à organiser le Challenge.</div>
+        <div style="display:flex; gap:10px; font-size:14.5px; line-height:1.45; color:var(--ink-700); margin-bottom:8px"><svg class="i sm" style="color:var(--navy-600)"><use href="#eye"/></svg>Seules la coordination et l’équipe pédagogique voient vos notes.</div>
+        <div style="display:flex; gap:10px; font-size:14.5px; line-height:1.45; color:var(--ink-700)"><svg class="i sm" style="color:var(--navy-600)"><use href="#edit"/></svg>Vous pouvez demander à les consulter, corriger ou supprimer.</div>
+      </div>
+      <div class="card">
+        <div class="acc"><div class="grow t1">Qui est responsable</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Les données utilisées</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Pourquoi</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Qui peut les voir</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Où elles sont stockées</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Combien de temps</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Sur votre appareil</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+        <div class="acc"><div class="grow t1">Vos droits</div><svg class="i sm chev"><use href="#chev"/></svg></div>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><div class="who">Tous</div><h2>Confidentialité</h2><ul>
+    <li>Un résumé « En bref » en trois lignes, puis les sections complètes en accordéon.</li>
+    <li>Le texte légal ne change pas : seule la mise en page change (à faire relire si SESAME modifie le fond).</li>
+  </ul></figcaption>
+</figure>
+
+<h2 class="group-title">Étudiant <small>parcours complet</small></h2>
+
+<!-- 20. Accueil sans équipe -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="body">
+      <div class="hero">
+        <div class="status" style="padding:6px 10px 0; color:#fff; position:relative; z-index:1"></div>
+        <div class="top" style="margin-top:10px">
+          <div><p class="hello">Bonjour Salma</p><div class="ed"><span class="live"></span>Inscriptions ouvertes · clôture dans 5 jours</div></div>
+          <div class="av">S<span class="n"></span></div>
+        </div>
+      </div>
+      <div class="card lift">
+        <div class="pad" style="padding-bottom:6px; display:flex; justify-content:space-between; align-items:center">
+          <div><div class="t1" style="font-size:17px">Vos prochaines étapes</div><div class="t2">0 sur 4 faites</div></div>
+          <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#eceff5" stroke-width="5"/></svg>
+        </div>
+        <div class="step todo" style="align-items:flex-start"><span class="ck" style="margin-top:2px"></span><div class="grow">
+          <div class="t1">Rejoindre une équipe</div>
+          <div style="margin-top:10px; border:1px solid var(--navy-100); background:var(--navy-50); border-radius:14px; padding:10px 12px">
+            <div style="display:flex; gap:10px; align-items:center"><div class="av sm v">AS</div><div style="flex:1"><div class="t1" style="font-size:14.5px">AgriSense vous invite</div><div class="t2" style="font-size:12.5px">Par Malek Khelifi · 6 membres</div></div></div>
+            <div style="display:flex; gap:8px; margin-top:10px"><span class="btn sm muted" style="flex:1">Refuser</span><span class="btn sm" style="flex:1">Accepter</span></div>
+          </div>
+          <div class="t2" style="margin-top:8px">ou <b style="color:var(--navy-600)">créer votre équipe</b></div>
+        </div></div>
+        <div class="step todo"><span class="ck"></span><div class="grow t1" style="color:var(--ink-500); font-weight:550">Composition conforme</div></div>
+        <div class="step todo"><span class="ck"></span><div class="grow t1" style="color:var(--ink-500); font-weight:550">Fiche projet complète</div></div>
+        <div class="step todo" style="padding-bottom:14px"><span class="ck"></span><div class="grow t1" style="color:var(--ink-500); font-weight:550">Réserver un rendez-vous expert</div></div>
+      </div>
+      <div class="sec">PROCHAINE ACTIVITÉ</div>
+      <div class="card">
+        <div class="ev" style="padding:14px 16px"><span class="bar" style="background:var(--t-event)"></span><div style="flex:1"><div class="t1">Lancement du Challenge</div><div class="t2">Samedi 2 janvier · 09:00 – 10:30 · Amphi A</div></div><span class="badge info" style="align-self:flex-start">Dans 7 j</span></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="0" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant sans équipe</div><h2>Accueil, sans équipe</h2><ul>
+    <li>La première étape porte l’invitation reçue : accepter en un toucher, sans changer d’écran.</li>
+    <li>Les étapes suivantes restent grisées tant que l’équipe n’existe pas.</li>
+    <li>Sans invitation : un bouton « Créer mon équipe » à la place de la carte.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 21. Équipe — sans équipe -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mon équipe</h1></div><div class="av">S</div></div>
+      <div class="empty" style="padding:6px 28px 14px">
+        <div class="ill"><svg class="i"><use href="#users"/></svg></div>
+        <h4>Pas encore d’équipe</h4>
+        <p style="margin:0">Acceptez une invitation ou créez votre équipe avant le jeudi 31 décembre.</p>
+      </div>
+      <div class="sec">INVITATION REÇUE</div>
+      <div class="card">
+        <div class="row"><div class="av v">AS</div><div class="grow"><div class="t1">AgriSense</div><div class="t2">Malek Khelifi · il y a 2 h</div></div></div>
+        <div style="display:flex; gap:8px; padding:0 16px 14px"><span class="btn sm muted" style="flex:1">Refuser</span><span class="btn sm" style="flex:1">Accepter</span></div>
+      </div>
+      <div class="sec">OU CRÉER UNE ÉQUIPE</div>
+      <div class="card pad">
+        <div class="label">Nom de l’équipe</div>
+        <div class="field">Ex. GreenLoop</div>
+        <div class="btn" style="margin-top:12px"><svg class="i sm"><use href="#plus"/></svg>Créer l’équipe</div>
+        <div class="t2" style="margin-top:10px">Vous pourrez ensuite inviter vos camarades.</div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant sans équipe</div><h2>Équipe, sans équipe</h2><ul>
+    <li>Invitations en premier (le cas le plus fréquent), création ensuite.</li>
+    <li>La date limite est dite clairement dans l’état vide.</li>
+    <li>Le bouton « Créer » est pleine largeur et toujours actif ; nom vide = message sous le champ.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 22. Équipe — fiche projet -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mon équipe</h1></div><div class="acts"><span class="icon-btn"><svg class="i sm"><use href="#more"/></svg></span></div></div>
+      <div class="seg"><b>Membres · 6</b><b class="on">Fiche projet</b><b>Conseils</b></div>
+      <div class="card">
+        <div class="row" style="align-items:flex-start"><div class="grow"><div class="t2" style="margin:0 0 2px">Titre du projet</div><div class="t1">Irrigation intelligente</div></div></div>
+        <div class="row" style="align-items:flex-start"><div class="grow"><div class="t2" style="margin:0 0 2px">Besoin identifié</div><div style="font-size:15px; line-height:1.45">Les petites exploitations gaspillent jusqu’à 40 % de l’eau d’irrigation faute de mesure.</div></div></div>
+        <div class="row" style="align-items:flex-start"><div class="grow"><div class="t2" style="margin:0 0 2px">Solution envisagée</div><div style="font-size:15px; line-height:1.45">Capteurs d’humidité bon marché et une application qui déclenche l’arrosage au bon moment.</div></div></div>
+        <div class="row"><span class="av sm" style="background:var(--warn-bg); color:var(--warn)"><svg class="i xs"><use href="#link"/></svg></span><div class="grow"><div class="t1">Dépôt Moodle</div><div class="t2">Pas encore de lien</div></div><span class="badge warn">À déposer</span></div>
+      </div>
+      <div class="note"><svg class="i xs"><use href="#clock"/></svg>Modifiable par tous les membres jusqu’au vendredi 8 janvier.</div>
+      <div style="padding:0 16px"><div class="btn out"><svg class="i sm"><use href="#edit"/></svg>Modifier la fiche</div></div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Fiche projet</h2><ul>
+    <li>Lecture d’abord : les quatre champs en clair, le dépôt Moodle avec son statut.</li>
+    <li>« Modifier la fiche » ouvre un formulaire plein écran avec Enregistrer en bas.</li>
+    <li>La date limite de modification est indiquée avant qu’elle soit atteinte.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 23. Équipe — conseils -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mon équipe</h1></div><div class="acts"><span class="icon-btn"><svg class="i sm"><use href="#more"/></svg></span></div></div>
+      <div class="seg"><b>Membres · 6</b><b>Fiche projet</b><b class="on">Conseils · 2</b></div>
+      <div class="card pad">
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px"><div class="av sm v">HB</div><div style="flex:1"><div class="t1" style="font-size:14.5px">Hela Brahmi</div><div class="t2" style="font-size:12.5px">Mini-jury final · mardi 5 janvier</div></div><span class="type" style="--c:var(--t-jury)">Jury</span></div>
+        <div style="font-size:15px; line-height:1.55; color:var(--ink-700)">Le problème est bien posé. Chiffrez le coût d’un capteur et le prix de vente : c’est la première question d’un investisseur. Le pitch gagnerait à finir sur une démonstration.</div>
+      </div>
+      <div class="card pad">
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px"><div class="av sm a">NK</div><div style="flex:1"><div class="t1" style="font-size:14.5px">Nabil Kefi</div><div class="t2" style="font-size:12.5px">Évaluation de la semaine · samedi 2 janvier</div></div><span class="type" style="--c:var(--t-jury)">Jury</span></div>
+        <div style="font-size:15px; line-height:1.55; color:var(--ink-700)">Bonne répartition des rôles. Rencontrez deux ou trois agriculteurs avant le mini-jury pour valider le besoin.</div>
+      </div>
+      <div class="note"><svg class="i xs"><use href="#info"/></svg>Les notes ne s’affichent pas ici : la coordination communique les résultats.</div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="1" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Conseils des évaluateurs</h2><ul>
+    <li>Le nombre de conseils s’affiche dans l’onglet : on sait qu’il y a du nouveau.</li>
+    <li>Chaque conseil dit qui l’a écrit et à quelle évaluation il se rapporte.</li>
+    <li>Le rappel « les notes ne s’affichent pas ici » reste, en une ligne.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 24. Inviter (feuille) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body ghost-team">
+      <div class="lt"><div><h1>Mon équipe</h1></div></div>
+      <div class="seg"><b class="on">Membres · 6</b><b>Fiche projet</b><b>Conseils</b></div>
+      <div class="card">
+        <div class="row"><div class="av sm">YB</div><div class="grow t1">Yasmine Ben Ali</div><span class="badge mute">ING4</span></div>
+        <div class="row"><div class="av sm t">EB</div><div class="grow t1">Emna Ben Salah</div><span class="badge mute">LM3</span></div>
+        <div class="row"><div class="av sm">MC</div><div class="grow t1">Mehdi Chaabane</div><span class="badge mute">ING4</span></div>
+      </div>
+    </div>
+    <div class="overlay"></div>
+    <div class="bsheet">
+      <div class="grab"></div>
+      <h3>Inviter un membre</h3>
+      <div class="t2">La personne accepte depuis son application.</div>
+      <div class="label">Adresse SESAME</div>
+      <div class="field filled"><svg class="i sm"><use href="#mail"/></svg>etudiant.sans.equipe@sesame.com.tn</div>
+      <div class="card" style="margin:14px 0 0; background:var(--ok-bg); border-color:#cdebd9"><div class="row" style="min-height:0; padding:10px 14px"><svg class="i sm" style="color:var(--ok)"><use href="#okc"/></svg><div class="grow" style="font-size:14px; color:#245c3d">Après son arrivée : 7 membres, 4 ING4 + 3 LM3 · <b>conforme</b></div></div></div>
+      <div class="btn" style="margin-top:18px"><svg class="i sm"><use href="#send"/></svg>Envoyer l’invitation</div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="1" data-badge="3:1" style="visibility:hidden"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Inviter (feuille)</h2><ul>
+    <li>Le formulaire d’invitation quitte le bas de la page et s’ouvre en feuille depuis le bouton « Inviter ».</li>
+    <li>Avant d’envoyer, on voit l’effet sur la composition (conforme ou ce qui dépasse).</li>
+    <li>Les invitations envoyées restent sur l’écran Équipe, avec « Annuler ».</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 25. Quitter l'équipe (dialogue) -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Mon équipe</h1></div><div class="acts"><span class="icon-btn" style="background:var(--navy-50)"><svg class="i sm"><use href="#more"/></svg></span></div></div>
+      <div class="card" style="position:absolute; right:0; top:52px; width:240px; z-index:4; box-shadow:0 12px 30px rgba(16,27,51,.18)">
+        <div class="row" style="min-height:50px"><svg class="i sm"><use href="#edit"/></svg><div class="grow t1" style="font-weight:550">Renommer l’équipe</div></div>
+        <div class="row" style="min-height:50px; color:var(--bad)"><svg class="i sm"><use href="#logout"/></svg><div class="grow t1" style="font-weight:550">Quitter l’équipe</div></div>
+      </div>
+      <div class="card pad" style="margin-top:120px; opacity:.5">
+        <div style="display:flex; gap:14px; align-items:center"><div class="av lg v" style="border-radius:20px">AS</div><div><div style="font-family:var(--display); font-size:21px; font-weight:600">AgriSense</div><div class="t2">Irrigation intelligente</div></div></div>
+      </div>
+    </div>
+    <div class="overlay"></div>
+    <div class="dialog">
+      <div class="icon-round" style="background:var(--bad-bg); color:var(--bad)"><svg class="i"><use href="#logout"/></svg></div>
+      <h3>Quitter AgriSense ?</h3>
+      <p>L’équipe passera à 5 membres, avec <b>1 LM3 de moins que le minimum</b>. Vous pourrez rejoindre une autre équipe jusqu’au 31 décembre.</p>
+      <div class="acts"><span class="btn muted">Rester</span><span class="btn danger">Quitter</span></div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="1" data-badge="3:1" style="visibility:hidden"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Menu ⋯ et confirmation</h2><ul>
+    <li>Renommer et Quitter passent dans le menu ⋯ : plus de gros bouton rouge en bas de la page.</li>
+    <li>La confirmation dit la conséquence concrète pour l’équipe.</li>
+    <li>Même gabarit pour toutes les confirmations (annuler un rendez-vous, retirer un membre…).</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 26. Réserver : feuille de confirmation -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Agenda</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>Rendez-vous expert</h1><div class="sub">AgriSense · 1 réservé, 1 restant</div></div></div>
+      <div class="days"><div class="on">sam.<b>2</b>5 libres</div><div>dim.<b>3</b>3 libres</div><div>lun.<b>4</b>6 libres</div><div>mar.<b>5</b>—</div></div>
+    </div>
+    <div class="overlay"></div>
+    <div class="bsheet">
+      <div class="grab"></div>
+      <h3>Réserver ce créneau</h3>
+      <div class="card" style="margin:12px 0 4px">
+        <div class="row"><span class="av sm v"><svg class="i xs"><use href="#clock"/></svg></span><div class="grow"><div class="t1">Samedi 2 janvier · 11:00 – 11:50</div><div class="t2">Nadia, experte TSP · Bureau TSP 2</div></div></div>
+      </div>
+      <div class="label" style="margin-top:14px">Sujet du rendez-vous</div>
+      <div class="chips" style="padding:0 0 10px; flex-wrap:wrap; white-space:normal"><span class="chip on">Business model</span><span class="chip">Statut juridique</span><span class="chip">Protection de l’idée</span><span class="chip">Autre</span></div>
+      <div class="area ph" style="min-height:64px">Précisez si besoin (facultatif)</div>
+      <div class="btn" style="margin-top:16px">Confirmer la réservation</div>
+      <div class="t2" style="text-align:center; margin:10px 0 0">Annulable jusqu’à 1 h avant · prévient toute l’équipe</div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="2" data-badge="3:1" style="visibility:hidden"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Confirmer une réservation</h2><ul>
+    <li>Remplace les deux fenêtres successives actuelles (« Réserver ce créneau » puis « Sujet ») par une seule feuille.</li>
+    <li>Sujets fréquents en puces ; texte libre facultatif. Les sujets proposés sont réglables par la coordination (à valider).</li>
+    <li>Rappel de la règle d’annulation au moment où elle compte.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 27. Nos rendez-vous -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="back"><svg class="i"><use href="#back"/></svg>Agenda</div>
+    <div class="body">
+      <div class="lt" style="padding-top:2px"><div><h1>Rendez-vous expert</h1><div class="sub">AgriSense · 1 réservé, 1 restant</div></div></div>
+      <div class="seg"><b>Réserver</b><b class="on">Nos rendez-vous · 1</b></div>
+      <div class="sec" style="padding-top:2px">À VENIR</div>
+      <div class="card">
+        <div class="ev" style="padding:14px 16px"><span class="bar" style="background:var(--t-rdv)"></span><div style="flex:1">
+          <div class="t1">Samedi 2 janvier · 10:00</div>
+          <div class="t2">Walid, expert TSP · Bureau TSP 1</div>
+          <div class="t2">Sujet : accompagnement de l’équipe</div>
+          <div class="t2" style="margin-top:6px; font-size:12.5px">Réservé par Malek Khelifi</div>
+        </div><span class="badge info" style="align-self:flex-start">Dans 7 j</span></div>
+        <div style="display:flex; gap:8px; padding:0 16px 14px 32px"><span class="btn sm out" style="color:var(--bad); border-color:#f3c5c0">Annuler le rendez-vous</span></div>
+      </div>
+      <div class="sec">PASSÉS</div>
+      <div class="empty" style="padding:10px 28px">
+        <p style="margin:0">Aucun rendez-vous passé pour l’instant.</p>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="2" data-badge="3:1"></nav>
+  </div></div>
+  <figcaption><div class="who">Étudiant</div><h2>Nos rendez-vous</h2><ul>
+    <li>Le deuxième onglet garde les rendez-vous de l’équipe : à venir, puis passés.</li>
+    <li>« Annuler » est un bouton texte rouge, suivi d’une confirmation.</li>
+    <li>On voit qui a réservé : utile quand six personnes partagent le quota.</li>
+  </ul></figcaption>
+</figure>
+
+<!-- 28. Messages -->
+<figure>
+  <div class="phone"><div class="screen">
+    <div class="status"></div>
+    <div class="body">
+      <div class="lt"><div><h1>Messages</h1><div class="sub">2 non lus</div></div><div class="acts"><span class="btn sm ghost" style="padding:0 4px">Tout lire</span></div></div>
+      <div class="chips"><span class="chip on">Tous</span><span class="chip">Non lus <span class="c">2</span></span><span class="chip">Planning</span><span class="chip">Équipe</span></div>
+      <div class="sec" style="padding-top:2px">AUJOURD’HUI</div>
+      <div class="card">
+        <div class="row" style="align-items:flex-start"><span class="av sm" style="background:var(--warn-bg); color:var(--warn)"><svg class="i xs"><use href="#cal"/></svg></span><div class="grow"><div class="t1">Atelier Pitch : changement de salle</div><div class="t2">Lundi 4 janvier, 14:00 : Amphi A au lieu de B12.</div><div class="t2" style="font-size:12px; margin-top:4px">10:12</div></div><span class="unread" style="margin-top:6px"></span></div>
+        <div class="row" style="align-items:flex-start"><span class="av sm v"><svg class="i xs"><use href="#users"/></svg></span><div class="grow"><div class="t1">Bilel Gharbi a rejoint AgriSense</div><div class="t2">L’équipe compte 6 membres · composition conforme.</div><div class="t2" style="font-size:12px; margin-top:4px">09:40</div></div><span class="unread" style="margin-top:6px"></span></div>
+      </div>
+      <div class="sec">CETTE SEMAINE</div>
+      <div class="card">
+        <div class="row" style="align-items:flex-start"><span class="av sm t"><svg class="i xs"><use href="#mega"/></svg></span><div class="grow"><div class="t1" style="font-weight:550">Bienvenue dans l’application du Challenge</div><div class="t2">Retrouvez ici votre équipe, le planning des ateliers et vos rendez-vous.</div><div class="t2" style="font-size:12px; margin-top:4px">Coordination · sam. 26 déc.</div></div></div>
+        <div class="row" style="align-items:flex-start"><span class="av sm" style="background:var(--navy-50); color:var(--t-rdv)"><svg class="i xs"><use href="#clock"/></svg></span><div class="grow"><div class="t1" style="font-weight:550">Rendez-vous réservé</div><div class="t2">Walid · samedi 2 janvier, 10:00 · Bureau TSP 1</div><div class="t2" style="font-size:12px; margin-top:4px">ven. 25 déc.</div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" data-role="etudiant" data-on="3" data-badge="3:2"></nav>
+  </div></div>
+  <figcaption><div class="who">Tous les rôles</div><h2>Messages</h2><ul>
+    <li>Le titre devient « Messages », comme l’onglet. Regroupés par jour, avec un point pour les non lus.</li>
+    <li>Une icône colorée par sorte de message : planning (ambre), équipe, diffusion de la coordination, rendez-vous.</li>
+    <li>Toucher un message ouvre l’écran concerné (l’activité, l’équipe…). Filtres en puces.</li>
+  </ul></figcaption>
+</figure>
+
+</main>
+</body>
+</html>

@@ -4,6 +4,7 @@ import type { ViewDidEnter } from '@ionic/angular';
 
 import { InboxService } from '../../core/notifications/inbox.service';
 import type { NotificationKind, QueuedNotification } from '../../domain/models';
+import { MeButtonComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -18,12 +19,12 @@ const ICONS: Record<NotificationKind, string> = {
 
 @Component({
   selector: 'app-inbox',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Notifications</ion-title>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

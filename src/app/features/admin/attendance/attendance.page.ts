@@ -9,6 +9,7 @@ import { attendanceId } from '../../../domain/ids';
 import { fullName, type ActivityType, type AttendanceSheet, type AttendanceStatus } from '../../../domain/models';
 import { ratio } from '../../../domain/stats';
 import { clock } from '../../../shared/clock';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -30,17 +31,17 @@ type Filter = 'toFill' | 'filled' | 'upcoming' | 'all';
 
 @Component({
   selector: 'app-attendance',
-  imports: [...IONIC, ...SHARED_PIPES, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Présences</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="filter()" (ionChange)="filter.set($any($event.detail.value))">

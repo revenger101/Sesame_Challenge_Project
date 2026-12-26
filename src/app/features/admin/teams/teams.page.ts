@@ -11,6 +11,7 @@ import { checkComposition, type CompositionReport } from '../../../domain/compos
 import { fullName, type DepositStatusDef, type Team } from '../../../domain/models';
 import { counted } from '../../../domain/plural';
 import { normalizeKey } from '../../../domain/roster-import';
+import { MeButtonComponent } from '../../../shared/ds';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
 import { StatusBannerComponent } from '../../../shared/status-banner.component';
@@ -27,11 +28,10 @@ interface TeamRow {
 
 @Component({
   selector: 'app-teams-admin',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Équipes</ion-title>
         <ion-buttons slot="end">
           <ion-button
@@ -55,6 +55,7 @@ interface TeamRow {
             ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Créer</span></ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>

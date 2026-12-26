@@ -11,6 +11,7 @@ import { bookingWorkshopConflicts } from '../../../domain/overlap';
 import { counted, pluralOf } from '../../../domain/plural';
 import { BookingActions } from '../../../shared/booking-actions.service';
 import { clock } from '../../../shared/clock';
+import { MeButtonComponent } from '../../../shared/ds';
 import { formatDate, groupByDay } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -31,17 +32,17 @@ interface ExpertRow {
 
 @Component({
   selector: 'app-slots-admin',
-  imports: [...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent, SlotGeneratorComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Créneaux experts</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="exportExcel()" title="Exporter en Excel" aria-label="Exporter en Excel"
             ><ion-icon slot="icon-only" name="download-outline"
           /></ion-button>
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="view()" (ionChange)="view.set($any($event.detail.value))">

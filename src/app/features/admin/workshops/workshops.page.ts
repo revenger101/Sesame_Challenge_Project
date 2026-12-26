@@ -15,6 +15,7 @@ import {
   type WorkshopKind,
 } from '../../../domain/models';
 import { clock } from '../../../shared/clock';
+import { MeButtonComponent } from '../../../shared/ds';
 import { formatDate, fromLocalInput, groupByDay, toLocalInput } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -38,11 +39,10 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
 
 @Component({
   selector: 'app-workshops-admin',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Ateliers et planning</ion-title>
         <ion-buttons slot="end">
           <ion-button
@@ -56,6 +56,7 @@ const AUDIENCE_TYPES: readonly AudienceType[] = ['all', 'programs', 'teams', 'st
             ><ion-icon slot="start" name="add-outline" /><span class="btn-label">Ajouter</span></ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [value]="range()" (ionChange)="range.set($any($event.detail.value))">

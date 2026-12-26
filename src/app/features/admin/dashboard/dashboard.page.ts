@@ -28,6 +28,7 @@ import {
   type WorkshopKind,
 } from '../../../domain/models';
 import { clock } from '../../../shared/clock';
+import { MeButtonComponent } from '../../../shared/ds';
 import { formatDate, formatGrade, formatPercent } from '../../../shared/format';
 import { IONIC } from '../../../shared/ionic';
 import { SHARED_PIPES } from '../../../shared/pipes';
@@ -44,11 +45,10 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
 
 @Component({
   selector: 'app-dashboard',
-  imports: [...IONIC, ...SHARED_PIPES, ...VIZ, StatusBannerComponent],
+  imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...VIZ, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
         <ion-title>Tableau de bord</ion-title>
         <ion-buttons slot="end">
           <ion-button
@@ -62,6 +62,7 @@ const ALERT_TAGS = { danger: 'Critique', warning: 'À surveiller', info: 'Info' 
             >PDF</ion-button
           >
         </ion-buttons>
+        <ion-buttons slot="end"><app-me-button /></ion-buttons>
       </ion-toolbar>
       <app-status-banner />
     </ion-header>
