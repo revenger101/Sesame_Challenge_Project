@@ -86,7 +86,7 @@ async function go(page: Page, url: string): Promise<void> {
 }
 
 async function tab(page: Page, label: string): Promise<void> {
-  await current(page).locator('ion-segment-button', { hasText: label }).click();
+  await current(page).locator('ion-segment-button, [role=tab]', { hasText: label }).click();
   await settle(page);
   await page.waitForTimeout(400);
 }

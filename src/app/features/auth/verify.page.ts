@@ -19,11 +19,14 @@ const RESEND_COOLDOWN_S = 60;
     <ion-content>
       <app-auth-layout>
         <div class="auth__icon"><ion-icon name="mail-unread-outline" aria-hidden="true" /></div>
-        <h1 class="auth__h1">Vérifiez votre adresse</h1>
+        <h1 class="auth__h1">Vérifiez votre boîte mail</h1>
         <p class="auth__sub">
-          Un lien de vérification a été envoyé à <strong>{{ session.email() }}</strong>. Ouvrez-le, puis revenez ici. Le
-          message peut arriver dans les indésirables.
+          Un lien vient d’être envoyé à <strong class="break">{{ session.email() }}</strong>
         </p>
+        <ol class="auth__steps">
+          <li>Ouvrez l’e-mail « Confirmez votre adresse »</li>
+          <li>Touchez le lien, puis revenez ici</li>
+        </ol>
 
         @if (message()) {
           <div
@@ -41,16 +44,17 @@ const RESEND_COOLDOWN_S = 60;
             >J’ai cliqué sur le lien</ion-button
           >
           <ion-button expand="block" fill="outline" (click)="resend()" [disabled]="cooldown() > 0 || pending()">
-            Renvoyer le lien{{ cooldown() > 0 ? ' (' + cooldown() + ' s)' : '' }}
+            Renvoyer l’e-mail{{ cooldown() > 0 ? ' (' + cooldown() + ' s)' : '' }}
           </ion-button>
           <ion-button expand="block" fill="clear" color="medium" (click)="session.signOut()"
             >Utiliser une autre adresse</ion-button
           >
         </div>
 
+        <p class="auth__note">Rien reçu ? Regardez dans les courriers indésirables.</p>
         <p class="auth__note">
-          Pas de message, ou un lien qui ne marche pas ? Si {{ session.email() }} est une adresse Google, comme celles
-          de SESAME, ce bouton suffit à la confirmer.
+          Un lien qui ne marche pas ? Si {{ session.email() }} est une adresse Google, comme celles de SESAME, ce bouton
+          suffit à la confirmer.
         </p>
         <app-google-button [email]="session.email()" />
       </app-auth-layout>
@@ -95,7 +99,7 @@ export class VerifyPage implements OnDestroy {
     this.pending.set(true);
     try {
       await sendEmailVerification(user);
-      this.show('Nouveau lien envoyé.', false);
+      this.show('Nouvel e-mail envoyé. Il arrive en quelques minutes.', false);
       this.startCooldown();
     } catch (err) {
       this.show(errorMessage(err), true);

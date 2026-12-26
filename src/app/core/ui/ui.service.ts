@@ -1,5 +1,5 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
-import { AlertController, LoadingController, ToastController } from '@ionic/angular';
+import { ActionSheetController, AlertController, LoadingController, ToastController } from '@ionic/angular';
 
 import { errorMessage } from '../i18n/fr';
 
@@ -10,6 +10,7 @@ export type ToastColor = 'success' | 'danger' | 'warning' | 'dark' | 'primary';
 export class UiService {
   private readonly toasts = inject(ToastController);
   private readonly alerts = inject(AlertController);
+  private readonly sheets = inject(ActionSheetController);
   private readonly loading = inject(LoadingController);
   private readonly document = inject(DOCUMENT);
 
@@ -77,6 +78,28 @@ export class UiService {
     await alert.present();
     const { role } = await alert.onDidDismiss();
     return role === 'confirm';
+  }
+
+  /** Menu of the ⋯ buttons, opened from the bottom of the screen. Returns the chosen value or null. */
+  async menu<T extends string>(options: {
+    header?: string;
+    items: readonly { value: T; label: string; icon?: string; destructive?: boolean }[];
+  }): Promise<T | null> {
+    const sheet = await this.sheets.create({
+      header: options.header,
+      buttons: [
+        ...options.items.map((i) => ({
+          text: i.label,
+          icon: i.icon,
+          role: i.destructive ? 'destructive' : undefined,
+          data: i.value,
+        })),
+        { text: 'Annuler', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+    const { role, data } = await sheet.onDidDismiss<T>();
+    return role === 'cancel' || role === 'backdrop' || data === undefined ? null : data;
   }
 
   /** Asks for a text (e.g. the reason of a reopening). Returns null when cancelled. */

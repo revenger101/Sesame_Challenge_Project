@@ -509,6 +509,7 @@
 /* ── Bottom sheet: ion-modal with breakpoints and cssClass 'ds-sheet' ───── */
 
 ion-modal.ds-sheet {
+  --height: auto;
   --border-radius: 26px;
   --box-shadow: 0 -10px 30px rgba(0, 27, 77, 0.15);
   --backdrop-opacity: 0.48;
@@ -559,4 +560,742 @@ ion-modal.ds-sheet {
   color: var(--ink-500);
   font-size: 0.8rem;
   text-align: center;
+}
+
+/* ── Card ───────────────────────────────────────────────────────────────── */
+
+.ds-card {
+  overflow: hidden;
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+  background: var(--app-surface);
+}
+
+.ds-card--pad {
+  padding: 16px;
+}
+
+/* ── Badges (state of a team, a slot, a message) ────────────────────────── */
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: var(--ink-100);
+  color: var(--ink-700);
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  ion-icon {
+    font-size: 14px;
+  }
+}
+
+.ds-badge--ok {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.ds-badge--info {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.ds-badge--warn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.ds-badge--danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.ds-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── Greeting band of Accueil, with the card below lifted over it ──────── */
+
+.ds-welcome {
+  position: relative;
+  margin: -16px -16px 0;
+  padding: 18px 20px 62px;
+  overflow: hidden;
+  background:
+    radial-gradient(260px 180px at 100% 0%, rgba(57, 193, 187, 0.28), transparent 70%),
+    linear-gradient(160deg, var(--navy-800), var(--navy-600));
+  color: #ffffff;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px);
+    pointer-events: none;
+  }
+
+  h2 {
+    position: relative;
+    margin: 0;
+    color: inherit;
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+  }
+
+  p {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.86rem;
+  }
+}
+
+.ds-welcome__live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal-400);
+  box-shadow: 0 0 0 3px rgba(57, 193, 187, 0.3);
+}
+
+.ds-welcome__live--urgent {
+  background: #ffb547;
+  box-shadow: 0 0 0 3px rgba(255, 181, 71, 0.3);
+}
+
+.ds-lift {
+  position: relative;
+  z-index: 2;
+  margin-top: -46px;
+  box-shadow: 0 10px 28px rgba(0, 27, 77, 0.1);
+}
+
+@media (min-width: 768px) {
+  .ds-welcome {
+    margin: 0;
+    border-radius: 22px;
+  }
+}
+
+/* On a phone the header of Accueil takes the colour of the band below it. */
+@media (max-width: 767.98px) {
+  ion-header.ds-header-hero {
+    box-shadow: none;
+
+    ion-toolbar:first-of-type {
+      --background: var(--navy-800);
+      --color: #ffffff;
+      --border-width: 0;
+    }
+
+    .ds-me .initials {
+      outline: 1.5px solid rgba(255, 255, 255, 0.4);
+    }
+  }
+}
+
+/* ── Checklist « Vos prochaines étapes » ────────────────────────────────── */
+
+.ds-steps__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 6px;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--ink-500);
+    font-size: 0.82rem;
+  }
+}
+
+.ds-ring {
+  flex: none;
+  width: 44px;
+  height: 44px;
+
+  circle {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .ds-ring__track {
+    stroke: var(--ink-100);
+  }
+
+  .ds-ring__value {
+    stroke: var(--teal-600);
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.4s ease;
+  }
+}
+
+.ds-steps__list {
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+}
+
+.ds-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 16px;
+
+  & + & {
+    border-top: 1px solid var(--ink-100);
+  }
+}
+
+.ds-step__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -2px;
+  border: 2px dashed var(--navy-200);
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+.ds-step__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-step__title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ds-step__sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.ds-step--done {
+  .ds-step__check {
+    border: 0;
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  .ds-step__title {
+    color: var(--ink-500);
+    font-weight: 550;
+  }
+}
+
+.ds-step--locked .ds-step__title {
+  color: var(--ink-500);
+  font-weight: 550;
+}
+
+/* Invitation inside a step or a list: team, sender, Refuser / Accepter. */
+.ds-invite {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--navy-100);
+  border-radius: 14px;
+  background: var(--navy-50);
+}
+
+.ds-invite__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+
+  > * {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+/* ── Activity rows: coloured bar, time column, title ────────────────────── */
+
+.ds-ev {
+  display: flex;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  color: var(--app-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:is(a, button) {
+    cursor: pointer;
+  }
+
+  &:is(a, button):hover {
+    background: var(--ink-50);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-inset);
+  }
+
+  &[data-type='event'] {
+    --c: var(--t-event);
+  }
+  &[data-type='workshop'] {
+    --c: var(--t-workshop);
+  }
+  &[data-type='booking'] {
+    --c: var(--t-booking);
+  }
+  &[data-type='jury'] {
+    --c: var(--t-jury);
+  }
+}
+
+.ds-ev--lead {
+  padding: 14px 16px;
+}
+
+.ds-ev__bar {
+  flex: none;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--c, var(--t-other));
+}
+
+.ds-ev__time {
+  flex: none;
+  width: 50px;
+  padding-top: 1px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-500);
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+}
+
+.ds-ev__main {
+  flex: 1;
+  min-width: 0;
+
+  app-type {
+    margin-top: 5px;
+  }
+}
+
+.ds-ev__end {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* ── Day strip (booking) ────────────────────────────────────────────────── */
+
+.ds-days {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 12px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex: 1 0 70px;
+    max-width: 96px;
+    padding: 8px 4px 7px;
+    border: 1px solid var(--ink-200);
+    border-radius: 16px;
+    background: var(--app-surface);
+    color: var(--ink-500);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 550;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+
+    b {
+      display: block;
+      margin: 1px 0;
+      color: var(--ink-900);
+      font-size: 1.2rem;
+      font-weight: 650;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--navy-700);
+      background: var(--navy-700);
+      color: rgba(255, 255, 255, 0.82);
+
+      b {
+        color: #ffffff;
+      }
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+  }
+}
+
+/* Slot that cannot be booked: hatched, with the reason written. */
+.ds-row--off {
+  background: repeating-linear-gradient(135deg, var(--ink-50) 0 6px, var(--app-surface) 6px 12px);
+
+  .ds-ev__time,
+  .ds-row__title {
+    color: var(--ink-400);
+  }
+
+  .ds-row__sub {
+    color: var(--status-warning);
+  }
+}
+
+/* ── Segmented control inside a page (Membres · Fiche · Conseils) ──────── */
+
+.ds-seg {
+  display: flex;
+  margin: 0 0 14px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--ink-100);
+
+  button {
+    flex: 1;
+    min-height: 38px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-500);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 550;
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      background: var(--app-surface);
+      color: var(--ink-900);
+      font-weight: 650;
+      box-shadow: 0 1px 3px rgba(16, 27, 51, 0.12);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+  }
+}
+
+/* ── Empty state with its illustration tile ─────────────────────────────── */
+
+.ds-empty {
+  padding: 26px 24px;
+  text-align: center;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ink-500);
+    font-size: 0.9rem;
+  }
+}
+
+.ds-empty__ill {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
+  border-radius: 22px;
+  background: repeating-linear-gradient(135deg, var(--navy-50) 0 5px, var(--navy-100) 5px 10px);
+  color: var(--navy-600);
+  font-size: 30px;
+}
+
+/* ── One-line note under a list (rules, deadlines) ──────────────────────── */
+
+.ds-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 6px 0;
+  color: var(--ink-500);
+  font-size: 0.82rem;
+  line-height: 1.45;
+
+  ion-icon {
+    flex: none;
+    margin-top: 2px;
+    font-size: 15px;
+  }
+}
+
+/* ── Labelled read-only field (fiche projet) ────────────────────────────── */
+
+.ds-field {
+  padding: 12px 16px;
+
+  dt {
+    margin: 0 0 2px;
+    color: var(--ink-500);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── Floating action button above the tab bar ───────────────────────────── */
+
+ion-fab:has(> .ds-fab) {
+  right: 18px;
+  bottom: 18px;
+}
+
+.ds-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--navy-600);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  box-shadow: 0 8px 20px rgba(0, 60, 154, 0.35);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Room under the last card so the floating button never hides it. */
+.ds-fab-space {
+  height: 76px;
+}
+
+/* ── Sheet content (ion-modal.ds-sheet) ─────────────────────────────────── */
+
+.ds-sheet__body {
+  padding: 22px 20px calc(24px + var(--ion-safe-area-bottom, 0px));
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.3rem;
+  }
+
+  > p {
+    margin: 0 0 16px;
+    color: var(--ink-500);
+    font-size: 0.88rem;
+  }
+}
+
+.ds-label {
+  display: block;
+  margin: 14px 2px 6px;
+  color: var(--ink-700);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ds-chips--wrap {
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 0;
+  overflow: visible;
+}
+
+.ds-block {
+  display: block;
+  width: 100%;
+  margin: 18px 0 0;
+}
+
+/* ── Bits of the student screens ────────────────────────────────────────── */
+
+.ds-team__name {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.ds-issues {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--ink-700);
+  font-size: 0.85rem;
+
+  li + li {
+    margin-top: 2px;
+  }
+}
+
+.ds-muted {
+  color: var(--ink-500);
+  font-weight: 500;
+}
+
+.ds-advice {
+  margin: 0;
+  color: var(--ink-700);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.ds-row__icon--warn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.ds-row__icon--booking {
+  background: var(--navy-50);
+  color: var(--t-booking);
+}
+
+.ds-lead {
+  margin: 0 4px 12px;
+  color: var(--ink-500);
+  font-size: 0.9rem;
+}
+
+.ds-small {
+  font-size: 0.76rem;
+}
+
+.ds-inline-btn {
+  margin: 4px 0 -6px -12px;
+}
+
+.ds-sec--day {
+  color: var(--ink-700);
+  font-size: 0.86rem;
+  letter-spacing: 0;
+  text-transform: none;
+  scroll-margin-top: 12px;
+
+  span {
+    color: var(--ink-500);
+    font-weight: 500;
+  }
+}
+
+.ds-prewrap {
+  white-space: pre-wrap;
+}
+
+/* ── Messages ───────────────────────────────────────────────────────────── */
+
+.ds-row--top {
+  align-items: flex-start;
+}
+
+.ds-row__title--read {
+  font-weight: 550;
+}
+
+.ds-row__icon {
+  &[data-kind='workshop'],
+  &[data-kind='evaluation'] {
+    background: var(--status-warning-bg);
+    color: var(--status-warning);
+  }
+
+  &[data-kind='booking'] {
+    background: var(--navy-50);
+    color: var(--t-booking);
+  }
+
+  &[data-kind='broadcast'] {
+    background: var(--teal-50);
+    color: var(--teal-700);
+  }
+}
+
+.ds-unread {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--navy-600);
+}
+
+.ds-step__link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--navy-600);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Destructive entries of the ⋯ menus (Quitter l’équipe). */
+ion-action-sheet .action-sheet-destructive {
+  --button-color: var(--status-danger);
+  color: var(--status-danger);
 }

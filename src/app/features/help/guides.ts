@@ -88,15 +88,15 @@ const FIRST_STEPS: Guide = {
         'À côté de « Notifications », touchez « Activer » et acceptez la demande du téléphone ou du navigateur.',
         'Dans l’application Android, laissez « Rappels avant mes activités » activé. Pour être prévenu à la minute près, touchez « Recevoir à l’heure exacte ».',
       ],
-      note: 'Sur iPhone, les notifications n’arrivent que dans l’application installée sur l’écran d’accueil. Tous les messages restent aussi dans « Notifications ».',
+      note: 'Sur iPhone, les notifications n’arrivent que dans l’application installée sur l’écran d’accueil. Tous les messages restent aussi dans « Messages ».',
     },
     {
       id: 'navigation',
       title: 'Se repérer',
       points: [
         '« Accueil » : votre prochaine activité et un résumé de ce qui vous concerne.',
-        '« Calendrier » : vos ateliers, rendez-vous et évaluations, à venir ou passés, avec l’horaire et la salle.',
-        '« Notifications » : tous les messages reçus. Le nombre de messages non lus s’affiche sur l’icône.',
+        '« Agenda » : vos ateliers, rendez-vous et évaluations, à venir ou passés, avec l’horaire et la salle.',
+        '« Messages » : tous les messages reçus. Le nombre de messages non lus s’affiche sur l’icône.',
         'Sur téléphone, les pages principales sont dans la barre du bas. Votre avatar, en haut à droite, ouvre « Moi » : profil, notifications, aide et déconnexion. La coordination trouve ses autres outils dans l’onglet « Plus ». Sur ordinateur, tout est dans le menu de gauche.',
       ],
     },
@@ -118,20 +118,20 @@ const STUDENT: Guide = {
       intro: 'Possible tant que les inscriptions sont ouvertes : la date limite est rappelée sur la page « Accueil ».',
       steps: [
         'Ouvrez « Mon équipe ».',
-        'Saisissez un « Nom de l’équipe », puis touchez « Créer ».',
-        'Dans « Inviter un membre », saisissez l’adresse institutionnelle d’un camarade, puis touchez « Inviter ». Recommencez pour chaque membre.',
+        'Saisissez un « Nom de l’équipe », puis touchez « Créer l’équipe ».',
+        'Touchez le bouton « Inviter » en bas à droite, saisissez l’adresse institutionnelle d’un camarade, puis « Envoyer l’invitation ». Recommencez pour chaque membre.',
       ],
       points: [
         'Chaque invité reçoit une notification et accepte depuis son application.',
         'Les invitations en attente s’affichent sous « Invitations envoyées » ; « Annuler » en retire une.',
-        'Le crayon à côté du nom permet de renommer l’équipe. Chaque arrivée ou départ d’un membre est notifié à l’équipe.',
+        'Le bouton « ⋯ » en haut permet de renommer l’équipe. Chaque arrivée ou départ d’un membre est notifié à l’équipe.',
       ],
     },
     {
       id: 'equipe-rejoindre',
       title: 'Rejoindre une équipe',
       steps: [
-        'Ouvrez « Mon équipe ». Les invitations apparaissent sous « Invitations reçues ».',
+        'Ouvrez « Mon équipe » : les invitations reçues apparaissent en premier. Elles s’affichent aussi sur l’Accueil, dans « Vos prochaines étapes ».',
         'Touchez « Accepter » pour rejoindre l’équipe, ou « Refuser ».',
       ],
       note: 'La composition est vérifiée quand vous acceptez : si l’équipe est déjà complète pour votre formation, l’application vous le dit.',
@@ -152,8 +152,8 @@ const STUDENT: Guide = {
       id: 'equipe-quitter',
       title: 'Quitter son équipe',
       steps: [
-        'Dans « Mon équipe », touchez « Quitter l’équipe » en bas de la page.',
-        'Si vous êtes seul dans l’équipe, le bouton devient « Supprimer l’équipe ».',
+        'Dans « Mon équipe », touchez « ⋯ » en haut, puis « Quitter l’équipe ». La confirmation indique ce que votre départ change pour l’équipe.',
+        'Si vous êtes seul dans l’équipe, le choix devient « Supprimer l’équipe ».',
       ],
       note: 'Après la clôture des inscriptions, seule la coordination peut modifier les équipes. Les étudiants encore sans équipe sont alors affectés par la coordination et reçoivent une notification.',
     },
@@ -161,7 +161,7 @@ const STUDENT: Guide = {
       id: 'fiche-projet',
       title: 'Remplir la fiche projet',
       steps: [
-        'Dans « Mon équipe », ouvrez l’onglet « Fiche projet », puis touchez « Modifier ».',
+        'Dans « Mon équipe », ouvrez l’onglet « Fiche projet », puis touchez « Modifier la fiche ». Sur l’Accueil, « Compléter » y mène directement.',
         'Renseignez le « Titre provisoire du projet », le « Besoin identifié » et la « Solution envisagée ».',
         'Ajoutez le « Lien du dépôt Moodle » quand il existe. Il doit commencer par https://.',
         'Touchez « Enregistrer ».',
@@ -177,14 +177,14 @@ const STUDENT: Guide = {
       intro:
         'Les experts TSP vous conseillent sur votre projet. Les réservations s’ouvrent quand la coordination le décide.',
       steps: [
-        'Sur l’Accueil, touchez « Rendez-vous experts » (aussi dans « Moi » sur téléphone, et dans le menu sur ordinateur), puis l’onglet « Réserver ».',
-        'Choisissez un expert dans la liste, ou gardez « Tous les experts ».',
-        'Touchez « Réserver » sur un créneau libre, puis confirmez.',
-        'Dans l’onglet « Nos rendez-vous », touchez « Sujet » pour dire à l’expert ce que vous voulez aborder.',
+        'Sur l’Accueil, touchez « Réserver » dans « Vos prochaines étapes », ou « Rendez-vous » en haut de l’Agenda. Sur ordinateur, « Rendez-vous experts » est aussi dans le menu.',
+        'Choisissez le jour dans la bande du haut, puis un expert, ou gardez « Tous les experts ».',
+        'Touchez « Réserver » sur un créneau, choisissez le sujet à aborder, puis « Confirmer la réservation ».',
+        'Dans l’onglet « Nos rendez-vous », « Modifier le sujet » permet de préciser ce que vous voulez aborder.',
       ],
       points: [
         'Un membre réserve pour toute l’équipe. Premier arrivé, premier servi : un créneau réservé disparaît pour les autres équipes.',
-        'Le nombre de rendez-vous à venir par équipe est limité ; la limite est indiquée en haut de la page.',
+        'Le nombre de rendez-vous à venir par équipe est limité ; le nombre restant est indiqué en haut de la page.',
         'Si un créneau ne peut pas être réservé, la raison s’affiche en dessous (trop tard, limite atteinte, conflit avec une autre activité…).',
       ],
       note: 'Pour annuler ou déplacer un rendez-vous, contactez l’expert : lui seul peut le modifier. Vous êtes prévenu de tout changement.',
@@ -193,7 +193,7 @@ const STUDENT: Guide = {
       id: 'programme',
       title: 'Suivre son programme',
       points: [
-        'Les ateliers, vos rendez-vous et vos passages devant les évaluateurs apparaissent dans « Calendrier », avec l’horaire et la salle.',
+        'Les ateliers, vos rendez-vous et vos passages devant les évaluateurs apparaissent dans « Agenda », avec l’horaire et la salle.',
         'Tout ajout, changement d’horaire ou de salle, ou annulation vous est notifié.',
         'Le Challenge comprend une évaluation pendant la semaine et un mini-jury final. Soyez à l’heure : une absence est notée par l’évaluateur.',
       ],
@@ -242,7 +242,7 @@ const SUPERVISOR: Guide = {
       title: 'Accompagner ses équipes',
       points: [
         'Vérifiez que la fiche projet est remplie avant la date limite : vos équipes la modifient elles-mêmes.',
-        'Le « Calendrier » affiche les activités qui vous concernent ; les changements vous sont notifiés.',
+        'L’« Agenda » affiche les activités qui vous concernent ; les changements vous sont notifiés.',
         'Si vous êtes aussi évaluateur, la coordination est avertie quand elle vous affecte une équipe que vous encadrez.',
       ],
     },
@@ -520,7 +520,7 @@ const QUESTIONS: Guide = {
         'Vérifiez dans « Moi » (votre avatar en haut à droite) que les notifications sont activées.',
         'Si vous les avez refusées, autorisez-les dans les réglages du téléphone ou du navigateur pour le site du Challenge.',
         'Sur iPhone, installez d’abord l’application sur l’écran d’accueil.',
-        'Même sans notification, tous les messages restent dans « Notifications ».',
+        'Même sans notification, tous les messages restent dans « Messages ».',
       ],
     },
     {

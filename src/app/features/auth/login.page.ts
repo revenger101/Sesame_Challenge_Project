@@ -21,16 +21,18 @@ import { GoogleButtonComponent } from './google-button.component';
 
         <app-google-button divider="ou avec un mot de passe" />
 
-        <form class="auth__form" (ngSubmit)="submit()" #f="ngForm">
+        <form class="auth__form" (ngSubmit)="submit()" novalidate>
           <ion-input
             fill="outline"
-            label="Adresse e-mail"
+            label="Adresse e-mail SESAME"
             labelPlacement="stacked"
             type="email"
             name="email"
             autocomplete="email"
             inputmode="email"
-            required
+            errorText="Saisissez votre adresse e-mail."
+            [class.ion-touched]="tried()"
+            [class.ion-invalid]="tried() && !email().trim()"
             [(ngModel)]="email"
           >
             <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
@@ -42,21 +44,25 @@ import { GoogleButtonComponent } from './google-button.component';
             type="password"
             name="password"
             autocomplete="current-password"
-            required
+            errorText="Saisissez votre mot de passe."
+            [class.ion-touched]="tried()"
+            [class.ion-invalid]="tried() && !password()"
             [(ngModel)]="password"
           >
             <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true" />
             <ion-input-password-toggle slot="end" />
           </ion-input>
           <div class="auth__row-end">
-            <a class="link" routerLink="/auth/forgot">Mot de passe oublié ?</a>
+            <a class="link" routerLink="/auth/forgot" [queryParams]="email().trim() ? { email: email().trim() } : null"
+              >Mot de passe oublié ?</a
+            >
           </div>
 
           @if (error()) {
             <div class="callout callout--danger" role="alert">{{ error() }}</div>
           }
 
-          <ion-button expand="block" size="large" type="submit" [disabled]="pending() || !f.valid">
+          <ion-button expand="block" size="large" type="submit" [disabled]="pending()">
             @if (pending()) {
               <ion-spinner name="crescent" />
             } @else {
@@ -72,7 +78,10 @@ import { GoogleButtonComponent } from './google-button.component';
         </p>
         @if (!install.installed()) {
           <p class="auth__note">
-            <a class="link" routerLink="/installer">Installer l’application sur mon téléphone</a>
+            <a class="link" routerLink="/installer"
+              ><ion-icon name="phone-portrait-outline" aria-hidden="true" /> Installer l’application sur mon
+              téléphone</a
+            >
           </p>
         }
       </app-auth-layout>
@@ -87,8 +96,12 @@ export class LoginPage {
   protected readonly password = signal('');
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Errors appear under the fields after a first try, never on a fresh form. */
+  protected readonly tried = signal(false);
 
   protected async submit(): Promise<void> {
+    this.tried.set(true);
+    if (!this.email().trim() || !this.password()) return;
     this.pending.set(true);
     this.error.set(null);
     try {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 
 import { EditionData, live } from '../../core/data/edition-data.service';
@@ -9,347 +10,480 @@ import { compositionIssueLabel } from '../../core/i18n/fr';
 import { SessionService } from '../../core/session/session.service';
 import { UiService } from '../../core/ui/ui.service';
 import { checkComposition, remainingCapacity } from '../../domain/composition';
-import type { Invitation, ProjectSheet } from '../../domain/models';
+import type { ColorName, Invitation, ProjectSheet } from '../../domain/models';
 import { isValidEmail } from '../../domain/roster-import';
-import { MeButtonComponent } from '../../shared/ds';
+import { MeButtonComponent, TypeLabelComponent } from '../../shared/ds';
+import { lowerDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
 import { UI } from '../../shared/ui';
 
+import { InvitationActions } from './invitation-actions';
+
 type Tab = 'team' | 'sheet' | 'advice';
+const TABS: readonly Tab[] = ['team', 'sheet', 'advice'];
 
 const URL_RE = /^https?:\/\/\S+$/i;
 
+/** Badge style of a deposit status colour chosen by the coordination. */
+const BADGE: Record<ColorName, string> = {
+  success: 'ds-badge--ok',
+  warning: 'ds-badge--warn',
+  danger: 'ds-badge--danger',
+  primary: 'ds-badge--info',
+  secondary: 'ds-badge--info',
+  tertiary: 'ds-badge--info',
+  medium: '',
+};
+
 @Component({
   selector: 'app-team',
-  imports: [MeButtonComponent, FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [
+    MeButtonComponent,
+    TypeLabelComponent,
+    FormsModule,
+    ...IONIC,
+    ...SHARED_PIPES,
+    ...UI,
+    StatusBannerComponent,
+  ],
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-title>Mon équipe</ion-title>
-        <ion-buttons slot="end"><app-me-button /></ion-buttons>
+        <ion-buttons slot="end">
+          @if (team() && canEditTeam()) {
+            <ion-button (click)="openMenu()" aria-label="Plus d’actions sur l’équipe"
+              ><ion-icon slot="icon-only" name="ellipsis-horizontal"
+            /></ion-button>
+          }
+          <app-me-button />
+        </ion-buttons>
       </ion-toolbar>
-      @if (team()) {
-        <ion-toolbar>
-          <ion-segment [value]="tab()" (ionChange)="tab.set($any($event.detail.value))">
-            <ion-segment-button value="team">Équipe</ion-segment-button>
-            <ion-segment-button value="sheet">Fiche projet</ion-segment-button>
-            <ion-segment-button value="advice">Conseils</ion-segment-button>
-          </ion-segment>
-        </ion-toolbar>
-      }
       <app-status-banner />
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
+      <div class="page page--narrow">
         @if (team() === undefined) {
-          <ion-skeleton-text animated style="height: 120px" />
+          <ion-skeleton-text animated style="height: 140px; border-radius: 18px" />
         } @else if (team(); as team) {
+          <section class="ds-card ds-card--pad">
+            <div class="ds-invite__who">
+              <app-avatar [team]="true" class="initials--lg" [name]="team.name" />
+              <div class="ds-row__main">
+                <h2 class="ds-team__name">{{ team.name }}</h2>
+                @if (team.sheet.title) {
+                  <span class="ds-row__sub">{{ team.sheet.title }}</span>
+                }
+                <span class="ds-row__sub"
+                  >Encadrant :
+                  <strong>{{ team.supervisorName || team.supervisorEmail || 'pas encore affecté' }}</strong></span
+                >
+              </div>
+            </div>
+            <div class="ds-badges" style="margin-top: 14px">
+              @if (report(); as r) {
+                <span
+                  class="ds-badge"
+                  [class.ds-badge--ok]="r.compliant"
+                  [class.ds-badge--warn]="!r.compliant && r.incompleteOnly"
+                  [class.ds-badge--danger]="!r.compliant && !r.incompleteOnly"
+                >
+                  @if (r.compliant) {
+                    <ion-icon name="checkmark" aria-hidden="true" />
+                  }
+                  {{ r.compliant ? 'Composition conforme' : r.incompleteOnly ? 'Équipe incomplète' : 'Non conforme' }}
+                </span>
+              }
+              <span class="ds-badge" [class.ds-badge--ok]="sheetComplete()">
+                @if (sheetComplete()) {
+                  <ion-icon name="checkmark" aria-hidden="true" />
+                }
+                {{ sheetComplete() ? 'Fiche projet' : 'Fiche à compléter' }}
+              </span>
+              @if (depositStatus(); as status) {
+                <span [class]="badgeClass(status.color)">Dépôt : {{ status.label }}</span>
+              } @else if (!team.sheet.moodleUrl) {
+                <span class="ds-badge">Dépôt Moodle à faire</span>
+              }
+            </div>
+            @if (report(); as r) {
+              @if (!r.compliant) {
+                <ul class="ds-issues">
+                  @for (issue of r.issues; track $index) {
+                    <li>{{ issueLabel(issue) }}</li>
+                  }
+                </ul>
+              }
+            }
+            @if (capacityText()) {
+              <p class="ds-row__sub" style="margin: 10px 0 0">Places restantes : {{ capacityText() }}</p>
+            }
+          </section>
+
+          <div class="ds-seg" role="tablist" aria-label="Sections de l’équipe" style="margin-top: 16px">
+            <button type="button" role="tab" [attr.aria-selected]="tab() === 'team'" (click)="tab.set('team')">
+              Membres · {{ team.memberEmails.length }}
+            </button>
+            <button type="button" role="tab" [attr.aria-selected]="tab() === 'sheet'" (click)="tab.set('sheet')">
+              Fiche projet
+            </button>
+            <button type="button" role="tab" [attr.aria-selected]="tab() === 'advice'" (click)="tab.set('advice')">
+              Conseils{{ adviceList().length ? ' · ' + adviceList().length : '' }}
+            </button>
+          </div>
+
           @switch (tab()) {
             @case ('team') {
-              <div class="panel">
-                <div class="panel__head">
-                  <div class="who">
-                    <app-avatar [team]="true" class="initials--lg" [name]="team.name" />
-                    <div class="who__text">
-                      <h2>{{ team.name }}</h2>
-                      <p class="muted small ion-no-margin">
-                        Encadrant : {{ team.supervisorName || team.supervisorEmail || 'pas encore affecté' }}
-                      </p>
-                    </div>
-                  </div>
-                  @if (canEditTeam()) {
-                    <ion-button fill="clear" (click)="rename()" title="Renommer l’équipe" aria-label="Renommer l’équipe"
-                      ><ion-icon slot="icon-only" name="create-outline"
-                    /></ion-button>
-                  }
-                </div>
-                @if (depositStatus(); as status) {
-                  <p class="small row">
-                    Dépôt Moodle <ion-badge [color]="status.color">{{ status.label }}</ion-badge>
-                  </p>
-                }
-                @if (report(); as r) {
-                  @if (r.compliant) {
-                    <div class="callout callout--success">Composition conforme au règlement.</div>
-                  } @else {
-                    <div
-                      class="callout"
-                      [class.callout--warning]="r.incompleteOnly"
-                      [class.callout--danger]="!r.incompleteOnly"
-                    >
-                      {{ r.incompleteOnly ? 'Équipe incomplète' : 'Composition non conforme' }}
-                      <ul>
-                        @for (issue of r.issues; track $index) {
-                          <li>{{ issueLabel(issue) }}</li>
-                        }
-                      </ul>
-                    </div>
-                  }
-                }
-                @if (capacityText()) {
-                  <p class="small muted">Places restantes : {{ capacityText() }}</p>
-                }
-              </div>
-
-              <div class="section-title">Membres ({{ team.memberEmails.length }})</div>
-              <ion-list lines="full" class="panel ion-no-padding">
+              <ul class="ds-list" aria-label="Membres">
                 @for (m of members(); track m.email) {
-                  <ion-item>
-                    <app-avatar slot="start" [name]="m | fullName" />
-                    <div class="item-flex">
-                      <ion-label class="ion-text-wrap">
-                        <h3>{{ m | fullName }}{{ m.email === session.email() ? ' (moi)' : '' }}</h3>
-                        <p class="break">{{ m.email }}</p>
-                      </ion-label>
-                      <div class="item-flex__side">
-                        <ion-badge color="medium">{{ m.program || '—' }}</ion-badge>
-                      </div>
-                    </div>
-                  </ion-item>
-                }
-              </ion-list>
-
-              @if (canEditTeam()) {
-                <div class="section-title">Inviter un membre</div>
-                <div class="panel">
-                  <form class="row" (ngSubmit)="invite()">
-                    <ion-input
-                      class="ion-flex-1"
-                      style="flex: 1; min-width: 220px"
-                      fill="outline"
-                      label="Adresse institutionnelle"
-                      labelPlacement="floating"
-                      type="email"
-                      name="inviteEmail"
-                      [(ngModel)]="inviteEmail"
-                    />
-                    <ion-button type="submit" [disabled]="!isValidEmail(inviteEmail().trim().toLowerCase())"
-                      ><ion-icon slot="start" name="send-outline" />Inviter</ion-button
+                  <li>
+                    <button
+                      type="button"
+                      class="ds-row"
+                      [attr.aria-expanded]="openMember() === m.email"
+                      (click)="openMember.set(openMember() === m.email ? null : m.email)"
                     >
-                  </form>
-                  <p class="hint">
-                    La personne invitée accepte depuis son application. La composition est vérifiée à l’acceptation.
-                  </p>
-                </div>
-              }
+                      <app-avatar [name]="m | fullName" />
+                      <span class="ds-row__main">
+                        <span class="ds-row__title"
+                          >{{ m | fullName }}
+                          @if (m.email === session.email()) {
+                            <span class="ds-muted">(vous)</span>
+                          }
+                        </span>
+                        @if (openMember() === m.email) {
+                          <span class="ds-row__sub break">{{ m.email }}</span>
+                        }
+                      </span>
+                      <span class="ds-badge">{{ m.program || '—' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
 
               @if (sentInvitations().length > 0) {
-                <div class="section-title">Invitations envoyées</div>
-                <ion-list lines="full" class="panel ion-no-padding">
+                <h2 class="ds-sec">Invitations envoyées</h2>
+                <ul class="ds-list">
                   @for (inv of sentInvitations(); track inv.id) {
-                    <ion-item>
-                      <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
-                      <div class="item-flex">
-                        <ion-label class="ion-text-wrap">
-                          <h3 class="break">{{ inv.toEmail }}</h3>
-                          <p>Par {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
-                        </ion-label>
-                        <div class="item-flex__side">
-                          <ion-badge [color]="inv.status === 'pending' ? 'warning' : 'medium'">{{
-                            inv.status | label: 'invitationStatus'
-                          }}</ion-badge>
-                          @if (inv.status === 'pending' && canEditTeam()) {
-                            <ion-button fill="clear" color="danger" (click)="cancelInvitation(inv)">Annuler</ion-button>
-                          }
-                        </div>
-                      </div>
-                    </ion-item>
+                    <li class="ds-row">
+                      <span class="ds-row__icon ds-row__icon--warn"
+                        ><ion-icon name="mail-outline" aria-hidden="true"
+                      /></span>
+                      <span class="ds-row__main">
+                        <span class="ds-row__title break">{{ inv.toEmail }}</span>
+                        <span class="ds-row__sub">Par {{ inv.fromName }} · {{ inv.createdAt | frDate: 'date' }}</span>
+                      </span>
+                      @if (inv.status === 'pending' && canEditTeam()) {
+                        <ion-button fill="clear" color="danger" size="small" (click)="cancelInvitation(inv)"
+                          >Annuler</ion-button
+                        >
+                      } @else {
+                        <span class="ds-badge" [class.ds-badge--warn]="inv.status === 'pending'">{{
+                          inv.status | label: 'invitationStatus'
+                        }}</span>
+                      }
+                    </li>
                   }
-                </ion-list>
+                </ul>
               }
 
-              @if (canEditTeam()) {
-                <ion-button color="danger" fill="outline" (click)="leave()" class="ion-margin-top">
-                  <ion-icon slot="start" name="exit-outline" />
-                  {{ team.memberEmails.length <= 1 ? 'Supprimer l’équipe' : 'Quitter l’équipe' }}
-                </ion-button>
+              @if (!canEditTeam()) {
+                <p class="ds-note">
+                  <ion-icon name="lock-closed-outline" aria-hidden="true" />
+                  Les inscriptions sont closes : seule la coordination peut modifier l’équipe.
+                </p>
               } @else {
-                <p class="muted small">Les inscriptions sont closes : seule la coordination peut modifier l’équipe.</p>
+                <div class="ds-fab-space"></div>
               }
             }
 
             @case ('sheet') {
-              <div class="panel">
-                <div class="panel__head">
-                  <h3>Fiche projet</h3>
-                  @if (session.sheetEditable() && !draft()) {
-                    <ion-button size="small" (click)="editSheet()"
-                      ><ion-icon slot="start" name="create-outline" />Modifier</ion-button
-                    >
+              <div class="ds-list">
+                <dl class="ds-field">
+                  <dt>Titre du projet</dt>
+                  <dd>{{ team.sheet.title || '—' }}</dd>
+                </dl>
+                <dl class="ds-field">
+                  <dt>Besoin identifié</dt>
+                  <dd>{{ team.sheet.need || '—' }}</dd>
+                </dl>
+                <dl class="ds-field">
+                  <dt>Solution envisagée</dt>
+                  <dd>{{ team.sheet.solution || '—' }}</dd>
+                </dl>
+                <div class="ds-row">
+                  <span class="ds-row__icon" [class.ds-row__icon--warn]="!team.sheet.moodleUrl"
+                    ><ion-icon name="link-outline" aria-hidden="true"
+                  /></span>
+                  <span class="ds-row__main">
+                    <span class="ds-row__title">Dépôt Moodle</span>
+                    <span class="ds-row__sub break">
+                      @if (team.sheet.moodleUrl) {
+                        <a [href]="team.sheet.moodleUrl" target="_blank" rel="noopener">{{ team.sheet.moodleUrl }}</a>
+                      } @else {
+                        Pas encore de lien
+                      }
+                    </span>
+                  </span>
+                  @if (depositStatus(); as status) {
+                    <span [class]="badgeClass(status.color)">{{ status.label }}</span>
+                  } @else if (!team.sheet.moodleUrl) {
+                    <span class="ds-badge ds-badge--warn">À déposer</span>
                   }
                 </div>
+              </div>
+              <p class="ds-note">
+                <ion-icon name="time-outline" aria-hidden="true" />
+                @if (!session.sheetEditable()) {
+                  La fiche n’est plus modifiable : la date limite est passée.
+                } @else if (sheetDeadline()) {
+                  Modifiable par tous les membres jusqu’au {{ lowerDay(sheetDeadline()!) }}.
+                } @else {
+                  Modifiable par tous les membres.
+                }
+              </p>
+              @if (team.sheet.updatedAt) {
+                <p class="ds-note" style="margin-top: 4px">
+                  <ion-icon name="create-outline" aria-hidden="true" />
+                  Modifiée le {{ team.sheet.updatedAt | frDate: 'date' }} par
+                  {{ memberName(team.sheet.updatedByEmail) }}
+                </p>
+              }
+              @if (session.sheetEditable() && !session.readOnly()) {
+                <ion-button class="ds-block" fill="outline" expand="block" (click)="editSheet()">
+                  <ion-icon slot="start" name="create-outline" />Modifier la fiche
+                </ion-button>
+              }
+            }
+
+            @case ('advice') {
+              @if (adviceList().length === 0) {
+                <div class="ds-card ds-empty">
+                  <div class="ds-empty__ill"><ion-icon name="chatbubbles-outline" aria-hidden="true" /></div>
+                  <h3>Pas encore de conseil</h3>
+                  <p>Les conseils écrits par les évaluateurs après chaque passage apparaîtront ici.</p>
+                </div>
+              } @else {
+                <div class="stack">
+                  @for (a of adviceList(); track a.id) {
+                    <article class="ds-card ds-card--pad">
+                      <div class="ds-invite__who" style="margin-bottom: 10px">
+                        <app-avatar [name]="a.evaluatorName" />
+                        <div class="ds-row__main">
+                          <span class="ds-row__title">{{ a.evaluatorName }}</span>
+                          <span class="ds-row__sub">{{ a.stage | label: 'stage' }} · {{ a.at | frDate: 'day' }}</span>
+                        </div>
+                        <app-type type="jury" />
+                      </div>
+                      <p class="ds-advice">{{ a.text }}</p>
+                    </article>
+                  }
+                </div>
+              }
+              <p class="ds-note">
+                <ion-icon name="information-circle-outline" aria-hidden="true" />
+                Les notes ne s’affichent pas ici : la coordination communique les résultats.
+              </p>
+            }
+          }
+
+          <ion-modal
+            class="ds-sheet"
+            [isOpen]="inviteOpen()"
+            [initialBreakpoint]="1"
+            [breakpoints]="[0, 1]"
+            (didDismiss)="closeInvite()"
+          >
+            <ng-template>
+              <form class="ds-sheet__body" (ngSubmit)="invite()">
+                <h2>Inviter un membre</h2>
+                <p>La personne accepte depuis son application. La composition est vérifiée à ce moment-là.</p>
+                <ion-input
+                  fill="outline"
+                  label="Adresse e-mail SESAME"
+                  labelPlacement="stacked"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="off"
+                  name="inviteEmail"
+                  placeholder="prenom.nom@sesame.com.tn"
+                  errorText="Saisissez une adresse e-mail complète."
+                  [class.ion-touched]="inviteTried()"
+                  [class.ion-invalid]="inviteTried() && !inviteValid()"
+                  [(ngModel)]="inviteEmail"
+                />
+                @if (capacityText()) {
+                  <p class="ds-note" style="margin: 12px 2px 0">
+                    <ion-icon name="people-outline" aria-hidden="true" />
+                    Places restantes : {{ capacityText() }}
+                  </p>
+                }
+                <ion-button class="ds-block" type="submit" expand="block">
+                  <ion-icon slot="start" name="send-outline" />Envoyer l’invitation
+                </ion-button>
+              </form>
+            </ng-template>
+          </ion-modal>
+
+          <ion-modal [isOpen]="!!draft()" (didDismiss)="draft.set(null)">
+            <ng-template>
+              <ion-header>
+                <ion-toolbar>
+                  <ion-buttons slot="start">
+                    <ion-button (click)="draft.set(null)">Annuler</ion-button>
+                  </ion-buttons>
+                  <ion-title>Fiche projet</ion-title>
+                </ion-toolbar>
+              </ion-header>
+              <ion-content>
                 @if (draft(); as d) {
-                  <form (ngSubmit)="saveSheet()">
-                    <div class="form-grid">
-                      <ion-item class="span">
-                        <ion-input
-                          label="Titre provisoire du projet"
-                          labelPlacement="stacked"
-                          name="title"
-                          [maxlength]="120"
-                          [(ngModel)]="d.title"
-                        />
-                      </ion-item>
-                      <ion-item class="span">
-                        <ion-textarea
-                          label="Besoin identifié"
-                          labelPlacement="stacked"
-                          name="need"
-                          [autoGrow]="true"
-                          [maxlength]="2000"
-                          [(ngModel)]="d.need"
-                        />
-                      </ion-item>
-                      <ion-item class="span">
-                        <ion-textarea
-                          label="Solution envisagée"
-                          labelPlacement="stacked"
-                          name="solution"
-                          [autoGrow]="true"
-                          [maxlength]="2000"
-                          [(ngModel)]="d.solution"
-                        />
-                      </ion-item>
-                      <ion-item class="span">
-                        <ion-input
-                          label="Lien du dépôt Moodle"
-                          labelPlacement="stacked"
-                          type="url"
-                          name="moodleUrl"
-                          placeholder="https://…"
-                          [(ngModel)]="d.moodleUrl"
-                        />
-                      </ion-item>
+                  <form class="page page--narrow" (ngSubmit)="saveSheet()">
+                    <div class="stack">
+                      <ion-input
+                        fill="outline"
+                        label="Titre provisoire du projet"
+                        labelPlacement="stacked"
+                        name="title"
+                        [maxlength]="120"
+                        [(ngModel)]="d.title"
+                      />
+                      <ion-textarea
+                        fill="outline"
+                        label="Besoin identifié"
+                        labelPlacement="stacked"
+                        name="need"
+                        [autoGrow]="true"
+                        [rows]="3"
+                        [maxlength]="2000"
+                        [(ngModel)]="d.need"
+                      />
+                      <ion-textarea
+                        fill="outline"
+                        label="Solution envisagée"
+                        labelPlacement="stacked"
+                        name="solution"
+                        [autoGrow]="true"
+                        [rows]="3"
+                        [maxlength]="2000"
+                        [(ngModel)]="d.solution"
+                      />
+                      <ion-input
+                        fill="outline"
+                        label="Lien du dépôt Moodle"
+                        labelPlacement="stacked"
+                        type="url"
+                        inputmode="url"
+                        name="moodleUrl"
+                        placeholder="https://…"
+                        errorText="Le lien doit commencer par https://"
+                        [class.ion-touched]="!!d.moodleUrl"
+                        [class.ion-invalid]="!!d.moodleUrl && !urlOk(d.moodleUrl)"
+                        [(ngModel)]="d.moodleUrl"
+                      />
                     </div>
-                    @if (d.moodleUrl && !urlOk(d.moodleUrl)) {
-                      <div class="callout callout--danger">Le lien Moodle doit commencer par https://</div>
-                    }
-                    <div class="form-actions">
-                      <ion-button fill="clear" (click)="draft.set(null)">Annuler</ion-button>
+                    <div class="ds-savebar">
+                      <span class="ds-savebar__text">Visible par toute l’équipe et l’encadrant.</span>
                       <ion-button type="submit" [disabled]="!!d.moodleUrl && !urlOk(d.moodleUrl)"
                         >Enregistrer</ion-button
                       >
                     </div>
                   </form>
-                } @else {
-                  <dl class="deflist">
-                    <dt>Titre</dt>
-                    <dd>{{ team.sheet.title || '—' }}</dd>
-                    <dt>Besoin</dt>
-                    <dd class="prewrap">{{ team.sheet.need || '—' }}</dd>
-                    <dt>Solution</dt>
-                    <dd class="prewrap">{{ team.sheet.solution || '—' }}</dd>
-                    <dt>Dépôt Moodle</dt>
-                    <dd>
-                      @if (team.sheet.moodleUrl) {
-                        <a [href]="team.sheet.moodleUrl" target="_blank" rel="noopener">{{ team.sheet.moodleUrl }}</a>
-                      } @else {
-                        —
-                      }
-                    </dd>
-                  </dl>
-                  @if (team.sheet.updatedAt) {
-                    <p class="muted small">
-                      Modifiée le {{ team.sheet.updatedAt | frDate }} par {{ team.sheet.updatedByEmail }}
-                    </p>
-                  }
-                  @if (!session.sheetEditable()) {
-                    <p class="muted small">La fiche n’est plus modifiable (date limite atteinte).</p>
-                  } @else if (sheetDeadline()) {
-                    <p class="muted small">Modifiable jusqu’au {{ sheetDeadline() | frDate }}.</p>
-                  }
                 }
-              </div>
-            }
-
-            @case ('advice') {
-              @if ((advice() ?? []).length === 0) {
-                <div class="empty">
-                  <ion-icon name="chatbubbles-outline" />
-                  Les conseils des évaluateurs apparaîtront ici.
-                </div>
-              } @else {
-                @for (a of advice(); track a.id) {
-                  <div class="panel">
-                    <p class="prewrap ion-no-margin">{{ a.text }}</p>
-                    <p class="muted small">
-                      {{ a.evaluatorName }} · {{ a.stage | label: 'stage' }} · {{ a.at | frDate }}
-                    </p>
-                  </div>
-                }
-              }
-            }
-          }
+              </ion-content>
+            </ng-template>
+          </ion-modal>
         } @else {
           <!-- No team yet -->
-          <div class="panel">
-            <h3>Vous n’avez pas encore d’équipe</h3>
+          <div class="ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="people-outline" aria-hidden="true" /></div>
+            <h3>Pas encore d’équipe</h3>
             @if (session.registrationOpen()) {
-              <p class="small">Créez votre équipe puis invitez vos camarades, ou acceptez une invitation reçue.</p>
-              <form class="row" (ngSubmit)="create()">
-                <ion-input
-                  style="flex: 1; min-width: 200px"
-                  fill="outline"
-                  label="Nom de l’équipe"
-                  labelPlacement="floating"
-                  name="teamName"
-                  [maxlength]="60"
-                  [(ngModel)]="teamName"
-                />
-                <ion-button type="submit" [disabled]="!teamName().trim()"
-                  ><ion-icon slot="start" name="add-outline" />Créer</ion-button
-                >
-              </form>
+              <p>
+                Acceptez une invitation ou créez votre équipe{{
+                  deadline() ? ' avant le ' + lowerDay(deadline()!) : ''
+                }}.
+              </p>
             } @else {
-              <p class="small">
+              <p>
                 Les inscriptions sont closes. La coordination affectera les étudiants sans équipe ; vous recevrez une
                 notification.
               </p>
             }
           </div>
 
-          <div class="section-title">Invitations reçues</div>
-          @if (receivedPending().length === 0) {
-            <p class="muted small">Aucune invitation en attente.</p>
-          } @else {
-            <ion-list lines="full" class="panel ion-no-padding">
+          @if (receivedPending().length > 0) {
+            <h2 class="ds-sec">{{ receivedPending().length > 1 ? 'Invitations reçues' : 'Invitation reçue' }}</h2>
+            <div class="stack">
               @for (inv of receivedPending(); track inv.id) {
-                <ion-item>
-                  <app-avatar slot="start" [name]="inv.teamName" [team]="true" />
-                  <div class="item-flex">
-                    <ion-label class="ion-text-wrap">
-                      <h3>{{ inv.teamName }}</h3>
-                      <p>Invitation de {{ inv.fromName }} · {{ inv.createdAt | frDate }}</p>
-                    </ion-label>
-                    @if (session.registrationOpen()) {
-                      <div class="item-flex__side">
-                        <ion-button fill="clear" color="medium" (click)="decline(inv)">Refuser</ion-button>
-                        <ion-button (click)="accept(inv)">Accepter</ion-button>
-                      </div>
-                    }
+                <div class="ds-card">
+                  <div class="ds-row">
+                    <app-avatar [team]="true" [name]="inv.teamName" />
+                    <span class="ds-row__main">
+                      <span class="ds-row__title">{{ inv.teamName }}</span>
+                      <span class="ds-row__sub">{{ inv.fromName }} · {{ inv.createdAt | frDate: 'date' }}</span>
+                    </span>
                   </div>
-                </ion-item>
+                  @if (session.registrationOpen()) {
+                    <div class="ds-actions" style="padding: 0 16px 14px; margin: 0">
+                      <ion-button fill="outline" color="medium" (click)="invitations.decline(inv)">Refuser</ion-button>
+                      <ion-button (click)="invitations.accept(inv, receivedPending())">Accepter</ion-button>
+                    </div>
+                  }
+                </div>
               }
-            </ion-list>
+            </div>
+          }
+
+          @if (session.registrationOpen()) {
+            <h2 class="ds-sec">{{ receivedPending().length > 0 ? 'Ou créer une équipe' : 'Créer une équipe' }}</h2>
+            <form class="ds-card ds-card--pad" (ngSubmit)="create()">
+              <ion-input
+                fill="outline"
+                label="Nom de l’équipe"
+                labelPlacement="stacked"
+                name="teamName"
+                placeholder="Ex. GreenLoop"
+                errorText="Donnez un nom à l’équipe."
+                [maxlength]="60"
+                [class.ion-touched]="createTried()"
+                [class.ion-invalid]="createTried() && !teamName().trim()"
+                [(ngModel)]="teamName"
+              />
+              <ion-button class="ds-block" type="submit" expand="block" style="margin-top: 12px">
+                <ion-icon slot="start" name="add-outline" />Créer l’équipe
+              </ion-button>
+              <p class="ds-row__sub" style="margin: 10px 0 0">Vous pourrez ensuite inviter vos camarades.</p>
+            </form>
           }
         }
       </div>
+      @if (team() && tab() === 'team' && canEditTeam()) {
+        <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+          <button type="button" class="ds-fab" (click)="inviteOpen.set(true)">
+            <ion-icon name="add-outline" aria-hidden="true" />Inviter
+          </button>
+        </ion-fab>
+      }
     </ion-content>
   `,
 })
 export class TeamPage {
   protected readonly session = inject(SessionService);
+  protected readonly invitations = inject(InvitationActions);
   private readonly data = inject(EditionData);
   private readonly repo = inject(TeamsRepository);
   private readonly ui = inject(UiService);
-  protected readonly isValidEmail = isValidEmail;
 
   protected readonly tab = signal<Tab>('team');
   protected readonly teamName = signal('');
+  protected readonly createTried = signal(false);
   protected readonly inviteEmail = signal('');
+  protected readonly inviteTried = signal(false);
+  protected readonly inviteOpen = signal(false);
+  protected readonly openMember = signal<string | null>(null);
   protected readonly draft = signal<ProjectSheet | null>(null);
 
   protected readonly team = live(this.data.myTeam$);
@@ -369,7 +503,18 @@ export class TeamPage {
     ),
   );
 
+  constructor() {
+    // « Compléter » on Accueil opens the project sheet directly (?tab=sheet).
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const tab = params.get('tab') as Tab | null;
+        if (tab && TABS.includes(tab)) this.tab.set(tab);
+      });
+  }
+
   private readonly edition = this.session.edition;
+  protected readonly deadline = computed(() => this.edition()?.dates.registrationDeadline ?? null);
   protected readonly sheetDeadline = computed(
     () => this.edition()?.dates.sheetDeadline ?? this.edition()?.dates.registrationDeadline ?? null,
   );
@@ -389,6 +534,11 @@ export class TeamPage {
     return t && e ? checkComposition(Object.values(t.members), e.teamRules) : null;
   });
 
+  protected readonly sheetComplete = computed(() => {
+    const s = this.team()?.sheet;
+    return !!(s?.title && s.need && s.solution && s.moodleUrl);
+  });
+
   protected readonly capacityText = computed(() => {
     const t = this.team();
     const e = this.edition();
@@ -404,6 +554,10 @@ export class TeamPage {
     return t?.depositStatus ? (this.edition()?.depositStatuses.find((s) => s.id === t.depositStatus) ?? null) : null;
   });
 
+  protected readonly adviceList = computed(() =>
+    [...(this.advice() ?? [])].sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0)),
+  );
+
   protected readonly sentInvitations = computed(() =>
     [...(this.teamInvitations() ?? [])]
       .filter((i) => i.status !== 'cancelled')
@@ -411,8 +565,17 @@ export class TeamPage {
   );
   protected readonly receivedPending = computed(() => (this.received() ?? []).filter((i) => i.status === 'pending'));
 
+  protected readonly inviteValid = computed(() => isValidEmail(this.inviteEmail().trim().toLowerCase()));
+
   protected issueLabel = compositionIssueLabel;
+  protected lowerDay = lowerDay;
   protected urlOk = (url: string): boolean => URL_RE.test(url.trim());
+  protected badgeClass = (color: ColorName): string => `ds-badge ${BADGE[color]}`;
+
+  protected memberName(email: string | null | undefined): string {
+    const m = email ? this.team()?.members[email] : undefined;
+    return m ? `${m.firstName} ${m.lastName}` : (email ?? '');
+  }
 
   private context() {
     const eid = this.session.editionId();
@@ -423,14 +586,39 @@ export class TeamPage {
   }
 
   protected async create(): Promise<void> {
+    this.createTried.set(true);
+    if (!this.teamName().trim()) return;
     const { eid, edition, me } = this.context();
     const ok = await this.ui.busy(() => this.repo.createTeam(eid, edition, this.teamName(), me), {
-      success: 'Équipe créée.',
+      success: 'Équipe créée. Invitez maintenant vos camarades.',
     });
-    if (ok) this.teamName.set('');
+    if (ok) {
+      this.teamName.set('');
+      this.createTried.set(false);
+    }
   }
 
-  protected async rename(): Promise<void> {
+  protected async openMenu(): Promise<void> {
+    const team = this.team();
+    if (!team) return;
+    const last = team.memberEmails.length <= 1;
+    const choice = await this.ui.menu({
+      header: team.name,
+      items: [
+        { value: 'rename', label: 'Renommer l’équipe', icon: 'create-outline' },
+        {
+          value: 'leave',
+          label: last ? 'Supprimer l’équipe' : 'Quitter l’équipe',
+          icon: 'exit-outline',
+          destructive: true,
+        },
+      ],
+    });
+    if (choice === 'rename') await this.rename();
+    if (choice === 'leave') await this.leave();
+  }
+
+  private async rename(): Promise<void> {
     const team = this.team();
     if (!team) return;
     const name = await this.ui.prompt({ header: 'Renommer l’équipe', value: team.name, required: true });
@@ -438,9 +626,16 @@ export class TeamPage {
       await this.ui.busy(() => this.repo.rename(this.context().eid, team.id, name.slice(0, 60)));
   }
 
+  protected closeInvite(): void {
+    this.inviteOpen.set(false);
+    this.inviteTried.set(false);
+  }
+
   protected async invite(): Promise<void> {
     const team = this.team();
     if (!team) return;
+    this.inviteTried.set(true);
+    if (!this.inviteValid()) return;
     const { eid, edition, me } = this.context();
     const email = this.inviteEmail().trim().toLowerCase();
     const existing = (this.teamInvitations() ?? []).find((i) => i.toEmail === email && i.status === 'pending');
@@ -451,42 +646,38 @@ export class TeamPage {
     const done = await this.ui.busy(() => this.repo.invite(eid, edition, team, email, me).then(() => true), {
       success: `Invitation envoyée à ${email}.`,
     });
-    if (done) this.inviteEmail.set('');
+    if (done) {
+      this.inviteEmail.set('');
+      this.closeInvite();
+    }
   }
 
   protected async cancelInvitation(inv: Invitation): Promise<void> {
     await this.ui.busy(() => this.repo.cancelInvitation(this.context().eid, inv));
   }
 
-  protected async accept(inv: Invitation): Promise<void> {
-    const { eid, edition, me } = this.context();
-    const ok = await this.ui.confirm({
-      header: `Rejoindre « ${inv.teamName} » ?`,
-      message: 'Vos autres invitations en attente seront refusées.',
-    });
-    if (!ok) return;
-    await this.ui.busy(
-      async () => {
-        const team = await this.repo.get(eid, inv.teamId);
-        await this.repo.accept(eid, edition, inv, team, me, this.receivedPending());
-      },
-      { success: `Bienvenue dans l’équipe « ${inv.teamName} » !` },
-    );
-  }
-
-  protected async decline(inv: Invitation): Promise<void> {
-    await this.ui.busy(() => this.repo.decline(this.context().eid, inv));
-  }
-
-  protected async leave(): Promise<void> {
+  /** The confirmation says what leaving does to the team's composition. */
+  private async leave(): Promise<void> {
     const team = this.team();
-    if (!team) return;
+    const edition = this.edition();
+    if (!team || !edition) return;
     const last = team.memberEmails.length <= 1;
+    let message = 'Vous êtes le dernier membre : l’équipe et ses invitations seront supprimées.';
+    if (!last) {
+      const others = Object.entries(team.members)
+        .filter(([email]) => email !== this.session.email())
+        .map(([, m]) => m);
+      const after = checkComposition(others, edition.teamRules);
+      const issue =
+        !after.compliant && after.issues[0] ? ` (${compositionIssueLabel(after.issues[0]).toLowerCase()})` : '';
+      const until = this.deadline() ? ` jusqu’au ${lowerDay(this.deadline()!)}` : '';
+      message =
+        `L’équipe passera à ${others.length} membre${others.length > 1 ? 's' : ''}${issue}. ` +
+        `Vous pourrez rejoindre ou créer une autre équipe${until}.`;
+    }
     const ok = await this.ui.confirm({
-      header: last ? 'Supprimer l’équipe ?' : 'Quitter l’équipe ?',
-      message: last
-        ? 'Vous êtes le dernier membre : l’équipe et ses invitations seront supprimées.'
-        : 'Vous pourrez rejoindre ou créer une autre équipe.',
+      header: last ? 'Supprimer l’équipe ?' : `Quitter « ${team.name} » ?`,
+      message,
       confirmText: last ? 'Supprimer' : 'Quitter',
       destructive: true,
     });

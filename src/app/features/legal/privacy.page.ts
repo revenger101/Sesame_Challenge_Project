@@ -94,7 +94,7 @@ const SECTIONS: readonly Section[] = [
     paragraphs: [
       'Selon la loi organique n° 2004-63 du 27 juillet 2004, vous pouvez consulter vos données, les faire corriger et demander leur suppression. Adressez-vous à la coordination du Challenge.',
       'La coordination peut retirer votre accès et vos données personnelles. Les notes déjà validées font partie de votre dossier pédagogique et sont conservées.',
-      'Si votre adresse n’est inscrite à aucune édition, vous pouvez supprimer vous-même votre compte depuis l’écran « Accès non autorisé ».',
+      'Si votre adresse n’est inscrite à aucune édition, vous pouvez supprimer vous-même votre compte depuis l’écran « Adresse non inscrite ».',
       'Vous pouvez aussi saisir l’Instance nationale de protection des données personnelles (INPDP).',
     ],
   },
@@ -113,6 +113,15 @@ const SECTIONS: readonly Section[] = [
           Comment l’application du Challenge d’Entreprendre utilise vos données.
           <span class="legal__date">Mise à jour : {{ updatedOn }}</span>
         </p>
+
+        <section class="legal__brief" aria-labelledby="brief-title">
+          <h2 id="brief-title">En bref</h2>
+          <ul>
+            @for (b of brief; track b.text) {
+              <li><ion-icon [name]="b.icon" aria-hidden="true" />{{ b.text }}</li>
+            }
+          </ul>
+        </section>
 
         <nav class="legal__toc" aria-label="Sommaire">
           @for (s of sections; track s.id) {
@@ -149,6 +158,15 @@ const SECTIONS: readonly Section[] = [
 export class PrivacyPage {
   protected readonly updatedOn = UPDATED_ON;
   protected readonly sections = SECTIONS;
+  /** Three sentences taken from the sections below: keep them in step. */
+  protected readonly brief = [
+    { icon: 'shield-checkmark-outline', text: 'Vos données servent uniquement à organiser le Challenge.' },
+    { icon: 'eye-off-outline', text: 'Les notes et les résultats ne sont jamais visibles par les autres étudiants.' },
+    {
+      icon: 'create-outline',
+      text: 'Vous pouvez consulter vos données, les faire corriger et demander leur suppression.',
+    },
+  ];
 
   /** In-page links: ion-content scrolls, not the document, so the browser cannot jump by itself. */
   protected jump(event: Event, id: string): void {

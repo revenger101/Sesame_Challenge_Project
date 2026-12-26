@@ -29,7 +29,7 @@ const LINKS: readonly { value: string; label: string }[] = [
   { value: '/app/home', label: 'Accueil' },
   { value: '/app/team', label: 'Mon équipe' },
   { value: '/app/slots', label: 'Rendez-vous experts' },
-  { value: '/app/calendar', label: 'Calendrier' },
+  { value: '/app/calendar', label: 'Agenda' },
   { value: '/app/evaluations', label: 'Mes évaluations' },
   { value: '/auth/register', label: 'Création de compte' },
 ];

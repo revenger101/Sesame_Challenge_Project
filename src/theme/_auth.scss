@@ -547,3 +547,132 @@ h2.divider {
     margin: 12px 0 0;
   }
 }
+
+/* Live check of the password rule, under the field. */
+.auth__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 2px 0;
+  color: var(--ink-500);
+  font-size: 0.85rem;
+  font-weight: 550;
+
+  ion-icon {
+    font-size: 17px;
+  }
+}
+
+.auth__check--ok {
+  color: var(--status-success);
+}
+
+.auth__check--bad {
+  color: var(--status-danger);
+}
+
+/* Numbered steps (e-mail to verify). */
+.auth__steps {
+  margin: 4px 0 18px;
+  padding: 4px 16px;
+  border: 1px solid var(--ink-100);
+  border-radius: 16px;
+  background: var(--app-surface);
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: 0.92rem;
+    font-weight: 550;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--navy-50);
+      color: var(--navy-700);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    & + li {
+      border-top: 1px solid var(--ink-100);
+    }
+  }
+}
+
+/* Confirmation that stays on screen (link sent). */
+.auth__done {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--status-success-line);
+  border-radius: 14px;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+
+  ion-icon {
+    flex: none;
+    margin-top: 1px;
+    font-size: 20px;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--ink-700);
+    font-size: 0.88rem;
+  }
+}
+
+.link ion-icon {
+  vertical-align: -2px;
+}
+
+/* « En bref » at the top of the privacy page. */
+.legal__brief {
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--navy-100);
+  border-radius: 16px;
+  background: var(--navy-50);
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 5px 0;
+    color: var(--ink-700);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  ion-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--navy-600);
+    font-size: 18px;
+  }
+}

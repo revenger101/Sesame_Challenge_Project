@@ -49,14 +49,12 @@ export class NavService {
 
   readonly home: NavItem = { label: 'Accueil', icon: 'home-outline', url: '/app/home' };
   readonly calendar: NavItem = {
-    label: 'Calendrier',
-    short: 'Agenda',
+    label: 'Agenda',
     icon: 'calendar-outline',
     url: '/app/calendar',
   };
   readonly notifications: NavItem = {
-    label: 'Notifications',
-    short: 'Messages',
+    label: 'Messages',
     icon: 'notifications-outline',
     url: '/app/inbox',
     badge: () => this.inbox.unread(),

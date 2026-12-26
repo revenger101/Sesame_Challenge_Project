@@ -63,16 +63,26 @@ const DEAD_LINK = new Set(['auth/expired-action-code', 'auth/invalid-action-code
               />
               <ion-input
                 fill="outline"
-                label="Nouveau mot de passe ({{ minPassword }} caractères minimum)"
+                label="Nouveau mot de passe"
                 labelPlacement="stacked"
                 type="password"
                 name="password"
                 autocomplete="new-password"
+                [class.ion-touched]="tried()"
+                [class.ion-invalid]="tried() && !lengthOk()"
                 [(ngModel)]="password"
               >
                 <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true" />
                 <ion-input-password-toggle slot="end" />
               </ion-input>
+              <p
+                class="auth__check"
+                [class.auth__check--ok]="lengthOk()"
+                [class.auth__check--bad]="tried() && !lengthOk()"
+              >
+                <ion-icon [name]="lengthOk() ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+                {{ minPassword }} caractères minimum
+              </p>
               <ion-input
                 fill="outline"
                 label="Confirmer le mot de passe"
@@ -80,17 +90,19 @@ const DEAD_LINK = new Set(['auth/expired-action-code', 'auth/invalid-action-code
                 type="password"
                 name="confirm"
                 autocomplete="new-password"
+                errorText="Les deux mots de passe ne correspondent pas."
+                [class.ion-touched]="tried() || confirm().length >= password().length"
+                [class.ion-invalid]="
+                  !!confirm() && (tried() || confirm().length >= password().length) && confirm() !== password()
+                "
                 [(ngModel)]="confirm"
               >
                 <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true" />
               </ion-input>
-              @for (problem of problems(); track problem) {
-                <div class="callout callout--danger">{{ problem }}</div>
-              }
               @if (error()) {
                 <div class="callout callout--danger" role="alert">{{ error() }}</div>
               }
-              <ion-button expand="block" size="large" type="submit" [disabled]="pending() || !passwordReady()"
+              <ion-button expand="block" size="large" type="submit" [disabled]="pending()"
                 >Enregistrer le mot de passe</ion-button
               >
             </form>
@@ -181,13 +193,8 @@ export class AuthActionPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly stillSignedIn = signal(false);
 
-  protected readonly problems = computed(() => {
-    const out: string[] = [];
-    if (this.password() && this.password().length < MIN_PASSWORD)
-      out.push(`Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`);
-    if (this.confirm() && this.confirm() !== this.password()) out.push('Les mots de passe ne correspondent pas.');
-    return out;
-  });
+  protected readonly tried = signal(false);
+  protected readonly lengthOk = computed(() => this.password().length >= MIN_PASSWORD);
   protected readonly passwordReady = computed(
     () => this.password().length >= MIN_PASSWORD && this.confirm() === this.password(),
   );
@@ -209,6 +216,7 @@ export class AuthActionPage implements OnInit {
   }
 
   protected async savePassword(): Promise<void> {
+    this.tried.set(true);
     if (!this.passwordReady()) return;
     this.pending.set(true);
     this.error.set(null);

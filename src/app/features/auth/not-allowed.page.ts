@@ -28,19 +28,23 @@ import { AuthLayoutComponent } from './auth-layout.component';
             Le Challenge n’est pas encore ouvert. Vous recevrez un e-mail dès l’ouverture des inscriptions.
           </p>
         } @else {
-          <h1 class="auth__h1">Accès non autorisé</h1>
+          <h1 class="auth__h1">Adresse non inscrite</h1>
           <p class="auth__sub">
-            L’adresse <strong>{{ session.email() }}</strong> n’est pas inscrite à l’édition en cours du Challenge, ou
+            <strong class="break">{{ session.email() }}</strong> ne figure pas dans la liste du Challenge en cours, ou
             son accès a été désactivé.
           </p>
-          <div class="callout callout--info">
-            Vérifiez que vous utilisez votre adresse institutionnelle. Si le problème persiste, contactez la
-            coordination du Challenge.
-          </div>
+          <p class="auth__sub">
+            Reconnectez-vous avec votre adresse SESAME, ou demandez votre inscription à la coordination.
+          </p>
         }
         <div class="auth__actions">
-          <ion-button expand="block" size="large" (click)="retry()" [disabled]="pending()">Réessayer</ion-button>
-          <ion-button expand="block" fill="outline" (click)="session.signOut()">Se déconnecter</ion-button>
+          @if (session.status() === 'noEdition') {
+            <ion-button expand="block" size="large" (click)="retry()" [disabled]="pending()">Réessayer</ion-button>
+            <ion-button expand="block" fill="outline" (click)="session.signOut()">Se déconnecter</ion-button>
+          } @else {
+            <ion-button expand="block" size="large" (click)="session.signOut()">Changer de compte</ion-button>
+            <ion-button expand="block" fill="outline" (click)="retry()" [disabled]="pending()">Réessayer</ion-button>
+          }
           <ion-button expand="block" fill="clear" color="danger" (click)="deleteAccount()"
             >Supprimer mon compte</ion-button
           >

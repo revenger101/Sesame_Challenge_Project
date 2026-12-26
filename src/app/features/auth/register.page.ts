@@ -11,8 +11,6 @@ import { AuthLayoutComponent } from './auth-layout.component';
 import { GoogleButtonComponent } from './google-button.component';
 import { MIN_PASSWORD } from './password';
 
-const CHOOSE_PASSWORD = 'Choisissez un mot de passe.';
-
 @Component({
   selector: 'app-register',
   imports: [FormsModule, AuthLayoutComponent, GoogleButtonComponent, ...IONIC],
@@ -30,39 +28,41 @@ const CHOOSE_PASSWORD = 'Choisissez un mot de passe.';
         <form class="auth__form" (ngSubmit)="submit()">
           <ion-input
             fill="outline"
-            label="Adresse e-mail"
+            label="Adresse e-mail SESAME"
             labelPlacement="stacked"
             type="email"
             name="email"
             autocomplete="email"
             inputmode="email"
+            [errorText]="emailError() ?? ''"
+            [class.ion-touched]="tried()"
+            [class.ion-invalid]="tried() && !!emailError()"
             [(ngModel)]="email"
           >
             <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
           </ion-input>
           <ion-input
             fill="outline"
-            label="Mot de passe ({{ minPassword }} caractères minimum)"
+            label="Mot de passe"
             labelPlacement="stacked"
             type="password"
             name="password"
             autocomplete="new-password"
+            [class.ion-touched]="tried()"
+            [class.ion-invalid]="tried() && !passwordOk()"
             [(ngModel)]="password"
           >
             <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true" />
             <ion-input-password-toggle slot="end" />
           </ion-input>
-          <ion-input
-            fill="outline"
-            label="Confirmer le mot de passe"
-            labelPlacement="stacked"
-            type="password"
-            name="confirm"
-            autocomplete="new-password"
-            [(ngModel)]="confirm"
+          <p
+            class="auth__check"
+            [class.auth__check--ok]="passwordOk()"
+            [class.auth__check--bad]="tried() && !passwordOk()"
           >
-            <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true" />
-          </ion-input>
+            <ion-icon [name]="passwordOk() ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+            {{ minPassword }} caractères minimum
+          </p>
 
           @if (domainWarning()) {
             <div class="callout callout--warning">
@@ -70,23 +70,15 @@ const CHOOSE_PASSWORD = 'Choisissez un mot de passe.';
               inscrite.
             </div>
           }
-          @for (problem of shownProblems(); track problem) {
-            <div class="callout callout--danger">{{ problem }}</div>
-          }
           @if (error()) {
             <div class="callout callout--danger" role="alert">{{ error() }}</div>
           }
 
-          <ion-button
-            expand="block"
-            size="large"
-            type="submit"
-            [disabled]="pending() || problems().length > 0 || !email()"
-          >
+          <ion-button expand="block" size="large" type="submit" [disabled]="pending()">
             @if (pending()) {
               <ion-spinner name="crescent" />
             } @else {
-              Créer le compte
+              Créer mon compte
             }
           </ion-button>
         </form>
@@ -105,7 +97,7 @@ export class RegisterPage {
 
   protected readonly email = signal('');
   protected readonly password = signal('');
-  protected readonly confirm = signal('');
+  protected readonly tried = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -116,22 +108,18 @@ export class RegisterPage {
     return !!this.domain && isValidEmail(email) && !email.endsWith('@' + this.domain);
   });
 
-  protected readonly problems = computed(() => {
-    const out: string[] = [];
+  protected readonly emailError = computed(() => {
     const email = this.normalized();
-    if (email && !isValidEmail(email)) out.push('Adresse e-mail invalide.');
-    if (this.password() && this.password().length < MIN_PASSWORD)
-      out.push(`Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`);
-    if (this.confirm() && this.confirm() !== this.password()) out.push('Les mots de passe ne correspondent pas.');
-    if (!this.password()) out.push(CHOOSE_PASSWORD);
-    return out;
+    if (!email) return 'Saisissez votre adresse e-mail.';
+    return isValidEmail(email) ? null : 'Cette adresse e-mail est incomplète.';
   });
 
-  /** A blank password keeps the button disabled without greeting a fresh form with an error. */
-  protected readonly shownProblems = computed(() => this.problems().filter((p) => p !== CHOOSE_PASSWORD));
+  /** One field with the eye to show it: no confirmation field to type twice. */
+  protected readonly passwordOk = computed(() => this.password().length >= MIN_PASSWORD);
 
   protected async submit(): Promise<void> {
-    if (this.problems().length > 0 || this.confirm() !== this.password()) return;
+    this.tried.set(true);
+    if (this.emailError() || !this.passwordOk()) return;
     this.pending.set(true);
     this.error.set(null);
     try {

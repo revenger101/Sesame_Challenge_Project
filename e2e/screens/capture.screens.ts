@@ -15,15 +15,23 @@ test.beforeAll(() => {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   execFileSync(process.execPath, ['scripts/run-ts.mjs', 'scripts/seed-emulator.ts', '--registration'], {
-    cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, GCLOUD_PROJECT: 'demo-challenge' },
+    cwd: ROOT,
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, GCLOUD_PROJECT: 'demo-challenge' },
   });
 });
 
 async function as(browser: Browser, email: string | null, fn: (page: Page) => Promise<void>): Promise<void> {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
-    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
-    baseURL: 'http://127.0.0.1:4310', locale: 'fr-FR', timezoneId: 'Africa/Tunis',
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+    baseURL: 'http://127.0.0.1:4310',
+    locale: 'fr-FR',
+    timezoneId: 'Africa/Tunis',
   });
   const page = await context.newPage();
   try {
@@ -36,15 +44,23 @@ async function as(browser: Browser, email: string | null, fn: (page: Page) => Pr
 
 /** Top of the screen, then the bottom when the content scrolls. */
 async function shoot(page: Page, key: string): Promise<void> {
-  try { await settle(page); } catch { /* keep going: a stuck loader is a finding too */ }
+  try {
+    await settle(page);
+  } catch {
+    /* keep going: a stuck loader is a finding too */
+  }
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, `${key}.png`) });
-  const scrolled = await current(page).locator('ion-content').last().evaluate(async (el: any) => {
-    const s = await el.getScrollElement();
-    if (s.scrollHeight - s.clientHeight < 120) return false;
-    s.scrollTop = s.scrollHeight;
-    return true;
-  }).catch(() => false);
+  const scrolled = await current(page)
+    .locator('ion-content')
+    .last()
+    .evaluate(async (el: any) => {
+      const s = await el.getScrollElement();
+      if (s.scrollHeight - s.clientHeight < 120) return false;
+      s.scrollTop = s.scrollHeight;
+      return true;
+    })
+    .catch(() => false);
   if (scrolled) {
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, `${key}~bas.png`) });
@@ -58,8 +74,10 @@ async function visit(page: Page, url: string, key: string): Promise<void> {
 
 async function first(page: Page, list: string, key: string): Promise<void> {
   await page.goto(list);
-  try { await settle(page); } catch {}
-  const item = current(page).locator('ion-item[detail], ion-item[button], a[href*="/"] ion-item, ion-card[button]').first();
+  await settle(page).catch(() => undefined); // a page still loading is captured as it is
+  const item = current(page)
+    .locator('ion-item[detail], ion-item[button], a[href*="/"] ion-item, ion-card[button]')
+    .first();
   if (await item.count()) {
     await item.click();
     await page.waitForTimeout(1200);
@@ -80,8 +98,15 @@ async function menu(page: Page, key: string): Promise<void> {
 
 test('public', async ({ browser }) => {
   await as(browser, null, async (p) => {
-    for (const [u, k] of [['/auth/login', '01-public-login'], ['/auth/register', '01-public-register'], ['/auth/forgot', '01-public-forgot'],
-      ['/auth/not-allowed', '01-public-not-allowed'], ['/installer', '01-public-installer'], ['/confidentialite', '01-public-confidentialite'], ['/aide', '01-public-aide']])
+    for (const [u, k] of [
+      ['/auth/login', '01-public-login'],
+      ['/auth/register', '01-public-register'],
+      ['/auth/forgot', '01-public-forgot'],
+      ['/auth/not-allowed', '01-public-not-allowed'],
+      ['/installer', '01-public-installer'],
+      ['/confidentialite', '01-public-confidentialite'],
+      ['/aide', '01-public-aide'],
+    ])
       await visit(p, u, k);
   });
 });
@@ -121,8 +146,22 @@ test('coordination', async ({ browser }) => {
   await as(browser, `coordination@${D}`, async (p) => {
     await visit(p, '/app/home', '06-coord-home');
     await menu(p, '06-coord-menu');
-    for (const r of ['dashboard', 'people', 'people/import', 'teams', 'teams/auto', 'workshops', 'attendance', 'slots',
-      'evaluations', 'results', 'settings', 'broadcast', 'exports', 'audit'])
+    for (const r of [
+      'dashboard',
+      'people',
+      'people/import',
+      'teams',
+      'teams/auto',
+      'workshops',
+      'attendance',
+      'slots',
+      'evaluations',
+      'results',
+      'settings',
+      'broadcast',
+      'exports',
+      'audit',
+    ])
       await visit(p, `/app/admin/${r}`, `06-coord-${r.replace('/', '-')}`);
     await first(p, '/app/admin/teams', '06-coord-team-detail');
     await first(p, '/app/admin/attendance', '06-coord-attendance-sheet');

@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 import { AUTH } from '../../core/firebase/firebase.providers';
@@ -18,20 +19,29 @@ import { AuthLayoutComponent } from './auth-layout.component';
         <h1 class="auth__h1">Mot de passe oublié</h1>
         <p class="auth__sub">Saisissez votre adresse : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
         @if (sent()) {
-          <div class="callout callout--success" role="status">
-            Si un compte existe pour {{ email() }}, un e-mail vient d’être envoyé. Pensez à vérifier les indésirables.
+          <div class="auth__done" role="status">
+            <ion-icon name="checkmark-circle" aria-hidden="true" />
+            <div>
+              <strong>Lien envoyé</strong>
+              <p>
+                S’il existe un compte pour <span class="break">{{ email() }}</span>, l’e-mail arrive dans quelques
+                minutes. Pensez aux courriers indésirables.
+              </p>
+            </div>
           </div>
         } @else {
           <form class="auth__form" (ngSubmit)="submit()">
             <ion-input
               fill="outline"
-              label="Adresse e-mail"
+              label="Adresse e-mail SESAME"
               labelPlacement="stacked"
               type="email"
               name="email"
               autocomplete="email"
               inputmode="email"
-              required
+              errorText="Saisissez votre adresse e-mail."
+              [class.ion-touched]="tried()"
+              [class.ion-invalid]="tried() && !email().trim()"
               [(ngModel)]="email"
             >
               <ion-icon slot="start" name="mail-outline" aria-hidden="true" />
@@ -39,9 +49,7 @@ import { AuthLayoutComponent } from './auth-layout.component';
             @if (error()) {
               <div class="callout callout--danger" role="alert">{{ error() }}</div>
             }
-            <ion-button expand="block" size="large" type="submit" [disabled]="pending() || !email().trim()"
-              >Envoyer le lien</ion-button
-            >
+            <ion-button expand="block" size="large" type="submit" [disabled]="pending()">Envoyer le lien</ion-button>
           </form>
         }
         <div class="auth__actions">
@@ -56,12 +64,16 @@ import { AuthLayoutComponent } from './auth-layout.component';
 })
 export class ForgotPage {
   private readonly auth = inject(AUTH);
-  protected readonly email = signal('');
+  /** Typed on the sign-in page: no need to type it twice. */
+  protected readonly email = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('email') ?? '');
+  protected readonly tried = signal(false);
   protected readonly pending = signal(false);
   protected readonly sent = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected async submit(): Promise<void> {
+    this.tried.set(true);
+    if (!this.email().trim()) return;
     this.pending.set(true);
     this.error.set(null);
     try {

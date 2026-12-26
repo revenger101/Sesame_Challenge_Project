@@ -1,13 +1,19 @@
-import { answerAlert, current, editionDocs, expect, open, signIn, test, toastText } from './fixtures';
+import { current, editionDocs, expect, open, signIn, test, toastText } from './fixtures';
 
 test('a student books an expert slot and the teammate sees it @mobile @signed-in', async ({ page, otherDevice }) => {
   const before = (await editionDocs('bookings')).length;
 
   await signIn(page, 'etudiant.ing4@sesame.com.tn'); // team AgriSense
   await open(page, 'slots');
-  const book = current(page).locator('ion-item ion-button:not([disabled])', { hasText: 'Réserver' });
-  await book.first().click();
-  await answerAlert(page, 'Valider', 'Modèle économique');
+  // Slots that cannot be booked say why and have no button: the first button is bookable.
+  await current(page)
+    .getByRole('button', { name: /^Réserver .+ à \d\d:\d\d$/ })
+    .first()
+    .click();
+  const sheet = page.locator('ion-modal.ds-sheet');
+  await sheet.getByRole('button', { name: 'Business model' }).click();
+  await sheet.locator('ion-textarea textarea').fill('Modèle économique');
+  await sheet.getByRole('button', { name: 'Confirmer la réservation' }).click();
   expect(await toastText(page)).toMatch(/réservé/i);
   await expect(current(page).getByText('Modèle économique').first()).toBeVisible();
 

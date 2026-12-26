@@ -353,6 +353,106 @@
 
 /* ── Print: the selected guide only, on white ───────────────────────── */
 
+/* ── Search and folding topics ───────────────────────────────────── */
+
+.help__search {
+  margin: 14px 0 0;
+  padding: 0;
+  --border-radius: 14px;
+  --background: var(--app-surface-sunken);
+  --box-shadow: none;
+}
+
+.help__found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 8px 2px 0;
+  color: var(--app-text-muted);
+  font-size: 0.88rem;
+
+  a {
+    color: var(--navy-600);
+    font-weight: 600;
+  }
+}
+
+.help__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: 8px;
+  }
+}
+
+.help__toggle-text {
+  flex: 1;
+}
+
+.help__chevron {
+  display: none;
+}
+
+/* On a phone the topics fold: the list of titles is the summary. */
+@media screen and (max-width: 767.98px) {
+  .help__toc {
+    display: none;
+  }
+
+  .help__toggle {
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .help__chevron {
+    display: block;
+    flex: none;
+    color: var(--app-text-muted);
+    font-size: 18px;
+    transition: transform 0.2s ease;
+
+    [aria-expanded='true'] > & {
+      transform: rotate(180deg);
+    }
+  }
+
+  .help__topic {
+    padding: 8px 0;
+  }
+
+  .help__h3 {
+    margin: 0;
+  }
+
+  .help__topic-body {
+    padding: 6px 0 8px;
+  }
+
+  .help__topic--closed .help__topic-body {
+    display: none;
+  }
+}
+
+@media print {
+  .help__search,
+  .help__found,
+  .help__chevron {
+    display: none !important;
+  }
+}
+
 @media print {
   html,
   body,

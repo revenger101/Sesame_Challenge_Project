@@ -3,6 +3,7 @@
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const timeFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const weekdayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
 const shortFmt = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 export type DateFormat = 'date' | 'day' | 'time' | 'datetime' | 'short' | 'range';
@@ -31,6 +32,31 @@ export function relativeDay(date: Date, now: Date): string {
   const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
   const day = days === 0 ? 'aujourd’hui' : days === 1 ? 'demain' : dayFmt.format(date);
   return `${capitalize(day)} à ${timeFmt.format(date)}`;
+}
+
+/** Days between two dates, counted in calendar days (0 = same day). */
+export function daysBetween(date: Date, now: Date): number {
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((midnight(date) - midnight(now)) / 86_400_000);
+}
+
+/** Short badge for an activity: « En cours », « Aujourd’hui », « Demain », « Dans 7 j », or null once over. */
+export function countdown(start: Date, end: Date | null, now: Date): string | null {
+  const t = now.getTime();
+  if ((end ?? start).getTime() <= t) return null;
+  if (start.getTime() <= t) return 'En cours';
+  const days = daysBetween(start, now);
+  return days === 0 ? 'Aujourd’hui' : days === 1 ? 'Demain' : `Dans ${days} j`;
+}
+
+/** « jeudi 31 décembre », for the middle of a sentence. */
+export function lowerDay(date: Date): string {
+  return dayFmt.format(date);
+}
+
+/** « sam. 2 » : the weekday and day number of the time column in the lists. */
+export function shortDay(date: Date): string {
+  return weekdayFmt.format(date).replace('.', '') + '. ' + date.getDate();
 }
 
 export function capitalize(text: string): string {

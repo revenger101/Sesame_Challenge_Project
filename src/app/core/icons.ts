@@ -1,6 +1,11 @@
 import { addIcons } from 'ionicons';
 import {
   addOutline,
+  checkmark,
+  ellipseOutline,
+  ellipsisHorizontal,
+  eyeOffOutline,
+  linkOutline,
   alertCircleOutline,
   analyticsOutline,
   archiveOutline,
@@ -155,5 +160,10 @@ export function registerIcons(): void {
     'trophy-outline': trophyOutline,
     'warning-outline': warningOutline,
     close,
+    checkmark: checkmark,
+    'ellipse-outline': ellipseOutline,
+    'ellipsis-horizontal': ellipsisHorizontal,
+    'eye-off-outline': eyeOffOutline,
+    'link-outline': linkOutline,
   });
 }
