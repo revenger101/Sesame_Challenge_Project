@@ -5,13 +5,14 @@ import { EditionData, liveWhen } from '../../core/data/edition-data.service';
 import { compositionIssueLabel } from '../../core/i18n/fr';
 import { SessionService } from '../../core/session/session.service';
 import { checkComposition } from '../../domain/composition';
-import type { Invitation } from '../../domain/models';
+import type { Evaluation, Invitation } from '../../domain/models';
 import { clock } from '../../shared/clock';
 import { MeButtonComponent, TypeLabelComponent } from '../../shared/ds';
 import { countdown, daysBetween, formatDate, lowerDay, shortDay } from '../../shared/format';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { teamStatus } from '../../shared/team-status';
 import { UI } from '../../shared/ui';
 import { InvitationActions } from '../student/invitation-actions';
 
@@ -142,9 +143,109 @@ const RING = 113.1;
               </ol>
             }
           </section>
-        } @else if (roleLinks().length > 0) {
-          <ul class="ds-list ds-lift">
-            @for (l of roleLinks(); track l.link) {
+        }
+
+        @if (isEvaluator()) {
+          @if (nextPassage(); as p) {
+            <section class="ds-card ds-card--pad ds-lift ds-passage">
+              <span class="ds-label">{{ p.when }}</span>
+              <h2 class="ds-team__name">{{ p.ev.teamName }}</h2>
+              <p class="ds-row__sub" style="margin: 2px 0 0">
+                {{ p.ev.scheduledAt | frDate: 'time' }}{{ p.ev.room ? ' · ' + p.ev.room : '' }} ·
+                {{ memberCount(p.ev) | counted: 'étudiant' }}
+              </p>
+              <p class="ds-row__sub" style="margin: 0">{{ p.ev.stage | label: 'stage' }}</p>
+              <ion-button class="ds-block" expand="block" [routerLink]="['/app/evaluations', p.ev.id]"
+                ><ion-icon slot="start" name="clipboard-outline" />Ouvrir la grille</ion-button
+              >
+            </section>
+          }
+          <ul class="ds-list" [class.ds-lift]="!nextPassage()" [style.margin-top]="nextPassage() ? '12px' : null">
+            <li>
+              <a class="ds-row" routerLink="/app/evaluations">
+                <span class="ds-row__icon"><ion-icon name="clipboard-outline" aria-hidden="true" /></span>
+                <span class="ds-row__main">
+                  <span class="ds-row__title">Mes évaluations</span>
+                  <span class="ds-row__sub">{{ evalSummary().line }}</span>
+                  @if (evalSummary().total > 0) {
+                    <span class="ds-meter" aria-hidden="true"
+                      ><span [style.width.%]="(evalSummary().done / evalSummary().total) * 100"></span
+                    ></span>
+                  }
+                </span>
+                <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        }
+
+        @if (isSupervisor()) {
+          <h2 class="ds-sec">
+            Vos équipes
+            @if (supervisedRows().length) {
+              <span>{{ supervisedRows().length | counted: 'encadrée' }}</span>
+            }
+          </h2>
+          @if (supervisedRows().length === 0) {
+            <div class="ds-card ds-empty">
+              <p>La coordination vous affecte les équipes à encadrer. Elles apparaîtront ici.</p>
+            </div>
+          } @else {
+            <ul class="ds-list">
+              @for (r of supervisedRows(); track r.id) {
+                <li>
+                  <a class="ds-row" [routerLink]="['/app/supervision', r.id]">
+                    <app-avatar [team]="true" [name]="r.name" />
+                    <span class="ds-row__main">
+                      <span class="ds-row__title">{{ r.name }}</span>
+                      <span class="ds-row__sub">{{ r.line }}</span>
+                    </span>
+                    @if (r.count > 0) {
+                      <span
+                        class="ds-count"
+                        [attr.aria-label]="r.count | counted: 'point à suivre' : 'points à suivre'"
+                        >{{ r.count }}</span
+                      >
+                    }
+                    <ion-icon class="ds-row__end" name="chevron-forward-outline" aria-hidden="true" />
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        }
+
+        @if (isExpert()) {
+          <div class="ds-band ds-lift">
+            <div>
+              <b>{{ expertStats().total }}</b><span>à venir</span>
+            </div>
+            <div>
+              <b>{{ expertStats().booked }}</b><span>{{ expertStats().booked > 1 ? 'réservés' : 'réservé' }}</span>
+            </div>
+            <div>
+              <b>{{ expertStats().free }}</b><span>{{ expertStats().free > 1 ? 'libres' : 'libre' }}</span>
+            </div>
+          </div>
+          @if (!session.readOnly()) {
+            <ion-button
+              class="ds-block"
+              fill="outline"
+              expand="block"
+              routerLink="/app/slots"
+              [queryParams]="{ add: 1 }"
+              ><ion-icon slot="start" name="add-outline" />Ajouter des créneaux</ion-button
+            >
+          }
+        }
+
+        @if (session.isStaff()) {
+          <ul
+            class="ds-list"
+            [class.ds-lift]="!isEvaluator() && !isSupervisor() && !isExpert()"
+            style="margin-top: 12px"
+          >
+            @for (l of staffLinks; track l.link) {
               <li>
                 <a class="ds-row" [routerLink]="l.link">
                   <span class="ds-row__icon"><ion-icon [name]="l.icon" aria-hidden="true" /></span>
@@ -232,7 +333,7 @@ export class HomePage {
   private readonly slots = liveWhen(this.isStudent, this.data.slots$, []);
   private readonly evaluations = liveWhen(this.isEvaluator, this.data.myEvaluations$, []);
   protected readonly supervised = liveWhen(this.isSupervisor, this.data.supervisedTeams$, []);
-  private readonly expertBookings = liveWhen(this.isExpert, this.data.expertBookings$, []);
+  private readonly expertSlots = liveWhen(this.isExpert, this.data.slots$, []);
 
   protected readonly next = computed(() => this.agenda.upcoming().slice(0, 5));
   protected readonly later = computed(() => this.next().slice(1));
@@ -352,49 +453,95 @@ export class HomePage {
     () => `${((this.doneCount() / this.steps().length) * RING).toFixed(1)} ${RING}`,
   );
 
-  /** Entry points of the other roles (their own screens come in the next phase). */
-  protected readonly roleLinks = computed<RoleLink[]>(() => {
-    const links: RoleLink[] = [];
-    if (this.isEvaluator()) {
-      const evals = this.evaluations() ?? [];
-      const todo = evals.filter((e) => !e.locked && e.status !== 'evaluator_absent').length;
-      const done = evals.filter((e) => e.locked).length;
-      links.push({
-        link: '/app/evaluations',
-        icon: 'clipboard-outline',
-        title: 'Mes évaluations',
-        text: `${todo} à réaliser · ${done} validée${done > 1 ? 's' : ''}`,
+  /** The coordination's entry points (the merged Pilotage screen comes with the backoffice phase). */
+  protected readonly staffLinks: readonly RoleLink[] = [
+    {
+      link: '/app/admin/dashboard',
+      icon: 'stats-chart-outline',
+      title: 'Pilotage',
+      text: 'Indicateurs et points d’attention',
+    },
+    { link: '/app/admin/teams', icon: 'people-outline', title: 'Équipes', text: 'Composition, encadrants, dépôts' },
+  ];
+
+  protected memberCount(ev: Evaluation): number {
+    return Object.keys(ev.members).length;
+  }
+
+  private readonly gradable = computed(() => (this.evaluations() ?? []).filter((e) => e.status !== 'evaluator_absent'));
+
+  /**
+   * Today's next passage still to grade: shown on top with a countdown. A
+   * passage stays « en cours » for an hour after its start.
+   */
+  protected readonly nextPassage = computed(() => {
+    const now = this.now();
+    const next = this.gradable()
+      .filter(
+        (e) =>
+          !e.locked &&
+          e.scheduledAt &&
+          daysBetween(e.scheduledAt, now) === 0 &&
+          e.scheduledAt.getTime() > now.getTime() - 3_600_000,
+      )
+      .sort((a, b) => a.scheduledAt!.getTime() - b.scheduledAt!.getTime())[0];
+    if (!next) return null;
+    const minutes = Math.round((next.scheduledAt!.getTime() - now.getTime()) / 60_000);
+    const when =
+      minutes <= 0
+        ? 'Passage en cours'
+        : minutes < 60
+          ? `Prochain passage · dans ${minutes} min`
+          : `Prochain passage · ${formatDate(next.scheduledAt, 'time')}`;
+    return { ev: next, when };
+  });
+
+  protected readonly evalSummary = computed(() => {
+    const list = this.gradable();
+    const done = list.filter((e) => e.locked).length;
+    const todo = list.filter((e) => !e.locked);
+    const now = this.now();
+    const byDay = new Map<string, number>();
+    for (const e of todo) {
+      const label = !e.scheduledAt
+        ? 'horaire à confirmer'
+        : daysBetween(e.scheduledAt, now) === 0
+          ? 'aujourd’hui'
+          : lowerDay(e.scheduledAt);
+      byDay.set(label, (byDay.get(label) ?? 0) + 1);
+    }
+    const days = [...byDay.entries()].slice(0, 2).map(([d, n]) => `${d} ${n}`);
+    const head = `${done} validée${done > 1 ? 's' : ''} sur ${list.length}`;
+    return {
+      done,
+      total: list.length,
+      line: list.length === 0 ? 'Aucun passage affecté pour le moment' : [head, ...days].join(' · '),
+    };
+  });
+
+  protected readonly supervisedRows = computed(() => {
+    const e = this.session.edition();
+    return [...(this.supervised() ?? [])]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((t) => {
+        const st = teamStatus(t, e);
+        const deposit = st.badges[st.badges.length - 1];
+        const line = st.todo.length
+          ? st.todo.join(' · ')
+          : 'Tout est en ordre' + (deposit && !deposit.ok ? ' · ' + deposit.label.toLowerCase() : '');
+        return { id: t.id, name: t.name, line, count: st.todo.length };
       });
-    }
-    if (this.isSupervisor()) {
-      const n = this.supervised()?.length ?? 0;
-      links.push({
-        link: '/app/supervision',
-        icon: 'school-outline',
-        title: 'Encadrement',
-        text: n === 0 ? 'Aucune équipe encadrée' : `${n} équipe${n > 1 ? 's' : ''} encadrée${n > 1 ? 's' : ''}`,
-      });
-    }
-    if (this.isExpert()) {
-      const n = (this.expertBookings() ?? []).filter((b) => b.end.getTime() > this.now().getTime()).length;
-      links.push({
-        link: '/app/slots',
-        icon: 'time-outline',
-        title: 'Mes créneaux',
-        text: `${n} rendez-vous à venir`,
-      });
-    }
-    if (this.session.isStaff()) {
-      links.push(
-        {
-          link: '/app/admin/dashboard',
-          icon: 'stats-chart-outline',
-          title: 'Pilotage',
-          text: 'Indicateurs et points d’attention',
-        },
-        { link: '/app/admin/teams', icon: 'people-outline', title: 'Équipes', text: 'Composition, encadrants, dépôts' },
-      );
-    }
-    return links;
+  });
+
+  private readonly upcomingMySlots = computed(() => {
+    const now = this.now().getTime();
+    const me = this.session.email();
+    return (this.expertSlots() ?? []).filter((s) => s.expertEmail === me && s.end.getTime() >= now);
+  });
+
+  protected readonly expertStats = computed(() => {
+    const list = this.upcomingMySlots();
+    const booked = list.filter((s) => s.booked).length;
+    return { total: list.length, booked, free: list.length - booked };
   });
 }

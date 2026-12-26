@@ -1299,3 +1299,475 @@ ion-action-sheet .action-sheet-destructive {
   --button-color: var(--status-danger);
   color: var(--status-danger);
 }
+
+/* ── Phase 4: supervisors, evaluators, experts ──────────────────────────── */
+
+/* A whole card that opens a page (supervisor's team cards). */
+.ds-card--link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover {
+    border-color: var(--ink-200);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-chev {
+  flex: none;
+  color: var(--ink-300);
+  font-size: 1.1rem;
+}
+
+/* Round icon button at the end of a row (e-mail a member). */
+.ds-icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--navy-50);
+  color: var(--navy-600);
+  font-size: 1.15rem;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Text button (a link or a button) in the navy ink. */
+.ds-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--navy-600);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: 6px;
+  }
+}
+
+.ds-link-btn--danger {
+  color: var(--status-danger);
+}
+
+/* Day heading with an action on the right. */
+.ds-sec--split {
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+
+    span {
+      display: block;
+      margin-top: 2px;
+      color: var(--ink-500);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+  }
+
+  .ds-link-btn {
+    flex: none;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.82rem;
+  }
+}
+
+/* Small amber count of points to follow. */
+.ds-count {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Thin progress line under a row (evaluations validated). */
+.ds-meter {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ink-100);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--teal-600);
+  }
+}
+
+/* Three numbers side by side (expert's slots). */
+.ds-band {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+  background: var(--app-surface);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 6px;
+  }
+
+  > div + div {
+    border-left: 1px solid var(--ink-100);
+  }
+
+  b {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--ink-500);
+    font-size: 0.78rem;
+  }
+}
+
+.ds-passage {
+  .ds-label {
+    color: var(--teal-700, var(--navy-600));
+  }
+
+  ion-button {
+    margin-top: 14px;
+  }
+}
+
+/* ── Grading ───────────────────────────────────────────────────────────── */
+
+ion-footer.ds-footbar {
+  box-shadow: none;
+
+  .ds-savebar {
+    margin: 0;
+  }
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.ds-savebar__big {
+  display: block;
+  color: var(--ink-900);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-sync {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: 0.75rem;
+}
+
+.ds-crit {
+  padding: 14px 16px;
+
+  &.ds-crit--set {
+    border-color: var(--status-success-line);
+  }
+
+  app-stepper {
+    display: block;
+    margin-top: 10px;
+  }
+}
+
+.ds-crit__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+
+  span {
+    flex: none;
+    color: var(--ink-500);
+    font-size: 0.76rem;
+  }
+}
+
+.ds-crit__desc {
+  margin: 4px 0 0;
+  color: var(--ink-500);
+  font-size: 0.8rem;
+}
+
+.ds-crit__na {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  color: var(--ink-500);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ds-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+
+  .ds-chip {
+    height: 34px;
+    padding: 0 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Row of students in « Individuel »: who is done, jump from one to another. */
+.ds-people {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px 12px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ds-person {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 62px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink-500);
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+
+  > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &[aria-selected='true'] {
+    background: var(--navy-50);
+    color: var(--navy-700);
+    font-weight: 650;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-person--done::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--app-surface);
+  border-radius: 50%;
+  background: var(--status-success);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.ds-subtotal {
+  margin: 12px 4px 0;
+  color: var(--ink-700);
+  font-size: 0.875rem;
+}
+
+.ds-field-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--ink-500);
+  font-size: 0.76rem;
+}
+
+.ds-row__end-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+/* Validated grid: green band and readable summary. */
+.ds-done-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--status-success-line);
+  border-radius: 14px;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  font-size: 0.9rem;
+  font-weight: 650;
+
+  ion-icon {
+    flex: none;
+    font-size: 1.25rem;
+  }
+}
+
+.ds-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink-100);
+  font-weight: 650;
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ds-list--flat {
+  border: 0;
+  border-radius: 0;
+
+  .ds-row {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+.ds-score {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One choice among a few, in a sheet (how the passage went). */
+.ds-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ds-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-200);
+  border-radius: 14px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    border-color: var(--navy-600);
+    background: var(--navy-50);
+
+    .ds-choice__dot {
+      border-color: var(--navy-600);
+      box-shadow: inset 0 0 0 4px var(--app-surface);
+      background: var(--navy-600);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ds-choice__dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink-300);
+  border-radius: 50%;
+}
+
+/* ── Expert's slots ────────────────────────────────────────────────────── */
+
+.ds-row--free .ds-row__title {
+  color: var(--ink-500);
+  font-weight: 550;
+}
+
+.ds-actions-list {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--ink-100);
+  border-radius: 18px;
+
+  > * + * {
+    border-top: 1px solid var(--ink-100);
+  }
+
+  .ds-row--danger {
+    justify-content: flex-start;
+  }
+}
+
+.slot-form--bare {
+  margin-top: 12px;
+}

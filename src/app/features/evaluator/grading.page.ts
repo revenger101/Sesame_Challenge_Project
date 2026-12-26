@@ -1,18 +1,30 @@
-import { Component, computed, effect, inject, input, signal, untracked, type OnDestroy } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+  type OnDestroy,
+} from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { IonContent } from '@ionic/angular';
 import { catchError, of, switchMap } from 'rxjs';
 
 import { live } from '../../core/data/edition-data.service';
 import { EvaluationsRepository, type ScoresInput } from '../../core/data/evaluations.repository';
 import { TeamsRepository } from '../../core/data/teams.repository';
 import type { DocWithMeta } from '../../core/firebase/firestore-utils';
-import { EVALUATION_STATUS_COLORS, evaluationIssueLabel } from '../../core/i18n/fr';
+import { evaluationIssueLabel } from '../../core/i18n/fr';
 import { SessionService } from '../../core/session/session.service';
 import { UiService } from '../../core/ui/ui.service';
 import { stageGrade, validateEvaluation, weightedScore } from '../../domain/grading';
 import {
-  EVALUATION_STATUSES,
   fullName,
   type Criterion,
   type Evaluation,
@@ -20,7 +32,7 @@ import {
   type IndividualScore,
   type ScoreMap,
 } from '../../domain/models';
-import { toNumber } from '../../shared/format';
+import { StepperComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
@@ -33,6 +45,12 @@ interface FormState {
 }
 
 const AUTOSAVE_MS = 1200;
+
+type Tab = 'group' | 'individual' | 'notes';
+type Run = 'normal' | 'team_absent' | 'evaluator_absent';
+
+/** Quick scores offered under the next criterion to grade, as shares of the maximum. */
+const QUICK = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
 function cloneForm(ev: Evaluation): FormState {
   return {
@@ -49,7 +67,7 @@ function cloneForm(ev: Evaluation): FormState {
 
 @Component({
   selector: 'app-grading',
-  imports: [FormsModule, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
+  imports: [FormsModule, StepperComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -57,10 +75,10 @@ function cloneForm(ev: Evaluation): FormState {
           ><ion-back-button [defaultHref]="session.isStaff() ? '/app/admin/evaluations' : '/app/evaluations'"
         /></ion-buttons>
         <ion-title>{{ ev()?.teamName || 'Évaluation' }}</ion-title>
-        @if (ev(); as e) {
+        @if (ev()) {
           <ion-buttons slot="end">
-            <ion-button [routerLink]="['/app/supervision', e.teamId]" title="Voir l’équipe" aria-label="Voir l’équipe"
-              ><ion-icon slot="icon-only" name="eye-outline"
+            <ion-button (click)="openMenu()" aria-label="Plus d’actions sur l’évaluation"
+              ><ion-icon slot="icon-only" name="ellipsis-horizontal"
             /></ion-button>
           </ion-buttons>
         }
@@ -69,219 +87,377 @@ function cloneForm(ev: Evaluation): FormState {
     </ion-header>
 
     <ion-content>
-      <div class="page page--narrow stack">
+      <div class="page page--narrow">
         @if (doc() === undefined) {
-          <ion-skeleton-text animated style="height: 160px" />
+          <ion-skeleton-text animated style="height: 160px; border-radius: 18px" />
         } @else if (ev(); as e) {
-          <!-- Summary -->
-          <div class="panel">
-            <div class="panel__head">
-              <h3>{{ e.stage | label: 'stage' }}</h3>
-              <div class="row">
-                <ion-badge [color]="statusColors[form()?.status ?? e.status]">{{
-                  form()?.status ?? e.status | label: 'evaluationStatus'
-                }}</ion-badge>
-                @if (e.locked) {
-                  <ion-badge color="primary">Validée et verrouillée</ion-badge>
-                }
-              </div>
-            </div>
-            <p class="muted small">
-              {{ e.scheduledAt ? (e.scheduledAt | frDate) : 'Horaire à confirmer' }}{{ e.room ? ' · ' + e.room : '' }} ·
-              Évaluateur :
-              {{ e.evaluatorName || e.evaluatorEmail }}
-            </p>
-            <p class="small sync">
-              <ion-icon
-                aria-hidden="true"
-                [name]="doc()?.pendingWrites ? 'cloud-upload-outline' : 'cloud-done-outline'"
-              />
-              {{ doc()?.pendingWrites ? 'Enregistré sur l’appareil, synchronisation en attente' : 'Synchronisé' }}
-            </p>
-            @if (e.locked && !correcting()) {
-              <p class="muted small">
-                Validée le {{ e.validatedAt | frDate }}.
-                {{
-                  session.isStaff()
-                    ? 'Rouvrez-la ou corrigez-la (motif obligatoire, tracé dans le journal).'
-                    : 'Seule la coordination peut la modifier.'
-                }}
-              </p>
+          <p class="ds-lead">
+            {{ e.stage | label: 'stage' }} · {{ e.scheduledAt ? (e.scheduledAt | frDate) : 'Horaire à confirmer'
+            }}{{ e.room ? ' · ' + e.room : '' }}
+            @if (!isMine()) {
+              <br />Évaluateur : {{ e.evaluatorName || e.evaluatorEmail }}
             }
-          </div>
+          </p>
 
           @if (form(); as f) {
-            @if (canEdit()) {
-              <ion-item lines="none" class="field-toggle ion-no-margin">
-                <ion-toggle [checked]="f.status === 'team_absent'" (ionChange)="setTeamAbsent($event.detail.checked)"
-                  >Équipe absente</ion-toggle
+            @if (summary()) {
+              <!-- Validated: a readable summary instead of a greyed-out grid -->
+              <div class="ds-done-band" role="status">
+                <ion-icon name="checkmark-circle" aria-hidden="true" />
+                <span
+                  >{{ f.status === 'team_absent' ? 'Équipe absente · validée' : 'Validée' }}
+                  {{ e.validatedAt ? 'le ' + (e.validatedAt | frDate) : '' }} · verrouillée</span
                 >
-              </ion-item>
-            }
-
-            @if (f.status !== 'team_absent' && f.status !== 'evaluator_absent') {
-              <!-- Group criteria -->
-              <div class="section-title">Critères de groupe ({{ weights().group * 100 }} %)</div>
-              <div class="panel">
-                @for (c of groupCriteria(); track c.id) {
-                  <div class="criterion">
-                    <div class="criterion__text">
-                      {{ c.label }}
-                      <small>Coef. {{ c.weight }}{{ c.description ? ' · ' + c.description : '' }}</small>
-                    </div>
-                    @if (c.optional && canEdit()) {
-                      <ion-checkbox
-                        [checked]="f.group[c.id] === null"
-                        (ionChange)="setGroupNA(c, $event.detail.checked)"
-                        labelPlacement="end"
-                        >N/A</ion-checkbox
-                      >
+              </div>
+              @if (f.status !== 'team_absent') {
+                <section class="ds-card ds-card--pad">
+                  <div class="ds-total">
+                    <span>Note de groupe</span>
+                    <strong>{{ groupScore() | grade }}</strong>
+                  </div>
+                  <h3 class="ds-label">Individuel</h3>
+                  <ul class="ds-list ds-list--flat">
+                    @for (m of members(); track m.email) {
+                      <li class="ds-row">
+                        <app-avatar [name]="m.name" />
+                        <span class="ds-row__main">
+                          <span class="ds-row__title">{{ m.name }}</span>
+                          @if (!f.individual[m.email]?.absent) {
+                            <span class="ds-row__sub">Note de l’étape : {{ preview()[m.email]?.stage | grade }}</span>
+                          }
+                        </span>
+                        @if (f.individual[m.email]?.absent) {
+                          <span class="ds-badge ds-badge--danger">Absent</span>
+                        } @else {
+                          <strong class="ds-score">{{ preview()[m.email]?.individual | grade }}</strong>
+                        }
+                      </li>
                     }
-                    @if (f.group[c.id] !== null || !c.optional) {
-                      <ion-input
-                        class="score-input"
-                        fill="outline"
-                        type="number"
-                        inputmode="decimal"
-                        [min]="0"
-                        [max]="maxGrade()"
-                        step="0.25"
-                        [attr.aria-label]="c.label"
-                        [value]="f.group[c.id] ?? ''"
-                        [readonly]="!canEdit()"
-                        (ionInput)="setGroup(c.id, $event.detail.value)"
-                        ><span slot="end" class="unit">/ {{ maxGrade() }}</span></ion-input
-                      >
+                  </ul>
+                </section>
+              } @else {
+                <div class="ds-card ds-card--pad">
+                  <p class="ds-prewrap" style="margin: 0">
+                    Aucun membre de l’équipe ne s’est présenté : le passage est clos sans note.
+                  </p>
+                </div>
+              }
+              @if (myAdvice().length > 0) {
+                <h2 class="ds-sec">Conseils publiés pour l’équipe</h2>
+                <div class="stack">
+                  @for (a of myAdvice(); track a.id) {
+                    <article class="ds-card ds-card--pad">
+                      <p class="ds-advice">{{ a.text }}</p>
+                      <span class="ds-row__sub">{{ a.at | frDate }}</span>
+                    </article>
+                  }
+                </div>
+              }
+              @if (canSeeNotes() && notesDraft()) {
+                <h2 class="ds-sec">Notes internes</h2>
+                <div class="ds-card ds-card--pad">
+                  <p class="ds-advice">{{ notesDraft() }}</p>
+                </div>
+              }
+              <p class="ds-note">
+                <ion-icon name="lock-closed-outline" aria-hidden="true" />
+                {{
+                  session.isStaff()
+                    ? 'Pour corriger ou rouvrir la grille, utilisez le menu ⋯ (motif obligatoire, tracé dans le journal).'
+                    : 'Une erreur ? Seule la coordination peut rouvrir la grille.'
+                }}
+              </p>
+            } @else if (f.status === 'team_absent' || f.status === 'evaluator_absent') {
+              <div class="ds-card ds-empty">
+                <div class="ds-empty__ill"><ion-icon name="person-remove-outline" aria-hidden="true" /></div>
+                <h3>{{ f.status | label: 'evaluationStatus' }}</h3>
+                <p>
+                  {{
+                    f.status === 'team_absent'
+                      ? 'Aucune note à saisir. Validez pour clore le passage.'
+                      : 'Ce passage n’est pas compté : la coordination le réaffecte.'
+                  }}
+                </p>
+                @if (canChangeRun()) {
+                  <ion-button fill="outline" (click)="setRun('normal')">Revenir au passage normal</ion-button>
+                }
+              </div>
+            } @else {
+              <div class="ds-seg" role="tablist" aria-label="Parties de la grille">
+                <button type="button" role="tab" [attr.aria-selected]="tab() === 'group'" (click)="tab.set('group')">
+                  Groupe · {{ groupProgress().filled }}/{{ groupProgress().total }}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="tab() === 'individual'"
+                  (click)="tab.set('individual')"
+                >
+                  Individuel · {{ doneMembers() }}/{{ members().length }}
+                </button>
+                <button type="button" role="tab" [attr.aria-selected]="tab() === 'notes'" (click)="tab.set('notes')">
+                  Remarques
+                </button>
+              </div>
+
+              @switch (tab()) {
+                @case ('group') {
+                  <p class="ds-small ds-muted" style="margin: 0 2px 10px">
+                    Critères de groupe · {{ weights().group * 100 }} % de la note de l’étape
+                  </p>
+                  <div class="stack">
+                    @for (c of groupCriteria(); track c.id; let i = $index) {
+                      <section class="ds-card ds-crit" [class.ds-crit--set]="f.group[c.id] !== undefined">
+                        <div class="ds-crit__head">
+                          <h3>{{ c.label }}</h3>
+                          <span>{{ i + 1 }} sur {{ groupCriteria().length }}</span>
+                        </div>
+                        @if (c.description) {
+                          <p class="ds-crit__desc">{{ c.description }}</p>
+                        }
+                        @if (f.group[c.id] === null) {
+                          <div class="ds-crit__na">
+                            Non applicable
+                            @if (canEdit()) {
+                              <button type="button" class="ds-chip" (click)="setGroupNA(c, false)">Noter</button>
+                            }
+                          </div>
+                        } @else {
+                          <app-stepper
+                            [label]="c.label"
+                            [max]="maxGrade()"
+                            [step]="0.25"
+                            [disabled]="!canEdit()"
+                            [value]="f.group[c.id] ?? null"
+                            (valueChange)="setGroupValue(c.id, $event)"
+                          />
+                          @if (canEdit() && (quickGroup() === c.id || c.optional)) {
+                            <div class="ds-quick" role="group" [attr.aria-label]="'Notes rapides : ' + c.label">
+                              @if (quickGroup() === c.id) {
+                                @for (q of quick(); track q) {
+                                  <button type="button" class="ds-chip" (click)="setGroupValue(c.id, q)">
+                                    {{ q }}
+                                  </button>
+                                }
+                              }
+                              @if (c.optional) {
+                                <button type="button" class="ds-chip" (click)="setGroupNA(c, true)">
+                                  Non applicable
+                                </button>
+                              }
+                            </div>
+                          }
+                        }
+                      </section>
                     }
                   </div>
                 }
-                <p class="subtotal">
-                  Note de groupe : <strong>{{ groupScore() | grade }}</strong> / {{ maxGrade() }}
-                </p>
-              </div>
 
-              <!-- Individual criteria -->
-              <div class="section-title">Critères individuels ({{ weights().individual * 100 }} %)</div>
-              @for (m of members(); track m.email) {
-                <div class="panel">
-                  <div class="panel__head">
-                    <div class="who">
-                      <app-avatar [name]="m.name" />
-                      <div class="who__text">
-                        <div class="who__name">{{ m.name }}</div>
-                        <div class="muted small">{{ m.program || '—' }}</div>
-                      </div>
-                    </div>
-                    @if (canEdit()) {
-                      <ion-checkbox
-                        [checked]="f.individual[m.email]?.absent"
-                        (ionChange)="setAbsent(m.email, $event.detail.checked)"
-                        labelPlacement="end"
-                        >Absent</ion-checkbox
+                @case ('individual') {
+                  <div class="ds-people" role="tablist" aria-label="Étudiants">
+                    @for (m of members(); track m.email) {
+                      <button
+                        type="button"
+                        role="tab"
+                        class="ds-person"
+                        [class.ds-person--done]="memberDone(m.email)"
+                        [attr.aria-selected]="currentEmail() === m.email"
+                        [attr.aria-label]="m.name + (memberDone(m.email) ? ', fait' : '')"
+                        (click)="currentEmail.set(m.email)"
                       >
-                    } @else if (f.individual[m.email]?.absent) {
-                      <ion-badge color="danger">Absent</ion-badge>
+                        <app-avatar [name]="m.name" />
+                        <span>{{ m.first }}</span>
+                      </button>
                     }
                   </div>
-                  @if (!f.individual[m.email]?.absent) {
-                    @for (c of individualCriteria(); track c.id) {
-                      <div class="criterion">
-                        <div class="criterion__text">
-                          {{ c.label }}
-                          <small>Coef. {{ c.weight }}{{ c.description ? ' · ' + c.description : '' }}</small>
+
+                  @if (current(); as m) {
+                    <section class="ds-card ds-card--pad">
+                      <div class="ds-invite__who">
+                        <app-avatar [name]="m.name" class="initials--lg" />
+                        <div class="ds-row__main">
+                          <span class="ds-row__title">{{ m.name }}</span>
+                          <span class="ds-row__sub">{{ m.program || 'Programme non renseigné' }}</span>
                         </div>
-                        <ion-input
-                          class="score-input"
-                          fill="outline"
-                          type="number"
-                          inputmode="decimal"
-                          [min]="0"
-                          [max]="maxGrade()"
-                          step="0.25"
-                          [attr.aria-label]="c.label + ' — ' + m.name"
-                          [value]="f.individual[m.email]?.criteria?.[c.id] ?? ''"
-                          [readonly]="!canEdit()"
-                          (ionInput)="setIndividual(m.email, c.id, $event.detail.value)"
-                          ><span slot="end" class="unit">/ {{ maxGrade() }}</span></ion-input
+                        <ion-toggle
+                          [checked]="!!f.individual[m.email]?.absent"
+                          [disabled]="!canEdit()"
+                          (ionChange)="setAbsent(m.email, $event.detail.checked)"
+                          >Absent</ion-toggle
                         >
                       </div>
+                    </section>
+                    @if (!f.individual[m.email]?.absent) {
+                      <p class="ds-small ds-muted" style="margin: 14px 2px 10px">
+                        Critères individuels · {{ weights().individual * 100 }} % de la note de l’étape
+                      </p>
+                      <div class="stack">
+                        @for (c of individualCriteria(); track c.id) {
+                          <section
+                            class="ds-card ds-crit"
+                            [class.ds-crit--set]="f.individual[m.email]?.criteria?.[c.id] !== undefined"
+                          >
+                            <div class="ds-crit__head">
+                              <h3>{{ c.label }}</h3>
+                            </div>
+                            @if (c.description) {
+                              <p class="ds-crit__desc">{{ c.description }}</p>
+                            }
+                            <app-stepper
+                              [label]="c.label + ' — ' + m.name"
+                              [max]="maxGrade()"
+                              [step]="0.25"
+                              [disabled]="!canEdit()"
+                              [value]="f.individual[m.email]?.criteria?.[c.id] ?? null"
+                              (valueChange)="setIndividualValue(m.email, c.id, $event)"
+                            />
+                            @if (canEdit() && quickIndividual() === c.id) {
+                              <div class="ds-quick" role="group" [attr.aria-label]="'Notes rapides : ' + c.label">
+                                @for (q of quick(); track q) {
+                                  <button type="button" class="ds-chip" (click)="setIndividualValue(m.email, c.id, q)">
+                                    {{ q }}
+                                  </button>
+                                }
+                              </div>
+                            }
+                          </section>
+                        }
+                      </div>
+                      <p class="ds-subtotal">
+                        Individuel : <strong>{{ preview()[m.email]?.individual | grade }}</strong> · Note de l’étape :
+                        <strong>{{ preview()[m.email]?.stage | grade }}</strong> / {{ maxGrade() }}
+                      </p>
+                    } @else {
+                      <p class="ds-note">
+                        <ion-icon name="person-remove-outline" aria-hidden="true" />
+                        Absent : aucun critère à noter pour {{ m.first }}.
+                      </p>
                     }
-                    <p class="subtotal">
-                      Individuel : <strong>{{ preview()[m.email]?.individual | grade }}</strong> · Note de l’étape :
-                      <strong>{{ preview()[m.email]?.stage | grade }}</strong> / {{ maxGrade() }}
-                    </p>
                   }
-                </div>
-              }
-            }
+                }
 
-            @if (issues().length > 0 && canEdit()) {
-              <div class="callout callout--warning">
-                À compléter avant validation :
-                <ul>
-                  @for (i of issues().slice(0, 8); track $index) {
-                    <li>{{ i }}</li>
+                @case ('notes') {
+                  @if (isMine() && !session.readOnly()) {
+                    <h2 class="ds-sec" style="margin-top: 0">Conseils pour l’équipe</h2>
+                    <div class="ds-card ds-card--pad">
+                      <ion-textarea
+                        fill="outline"
+                        [autoGrow]="true"
+                        [rows]="3"
+                        [maxlength]="4000"
+                        aria-label="Conseil pour l’équipe"
+                        placeholder="Un conseil pour la suite du projet…"
+                        [(ngModel)]="adviceText"
+                      />
+                      <div class="ds-field-foot">
+                        <span>Visible par l’équipe dès la publication</span>
+                        <span>{{ adviceText().length }} / 4000</span>
+                      </div>
+                      <ion-button
+                        class="ds-block"
+                        fill="outline"
+                        expand="block"
+                        [disabled]="!adviceText().trim()"
+                        (click)="sendAdvice()"
+                        ><ion-icon slot="start" name="send-outline" />Publier le conseil</ion-button
+                      >
+                    </div>
+                    @for (a of myAdvice(); track a.id) {
+                      <article class="ds-card ds-card--pad" style="margin-top: 10px">
+                        <p class="ds-advice">{{ a.text }}</p>
+                        <div class="ds-row__end-line">
+                          <span class="ds-row__sub">Publié · {{ a.at | frDate }}</span>
+                          <ion-button size="small" fill="clear" color="danger" (click)="deleteAdvice(a.id)"
+                            >Supprimer</ion-button
+                          >
+                        </div>
+                      </article>
+                    }
                   }
-                  @if (issues().length > 8) {
-                    <li>… et {{ issues().length - 8 | counted: 'autre' }}</li>
+
+                  @if (canSeeNotes()) {
+                    <h2 class="ds-sec">Notes internes</h2>
+                    <div class="ds-card ds-card--pad">
+                      <ion-textarea
+                        fill="outline"
+                        [autoGrow]="true"
+                        [rows]="3"
+                        aria-label="Notes internes"
+                        placeholder="Observations pour le jury et la coordination…"
+                        [value]="notesDraft()"
+                        [readonly]="!canEditNotes()"
+                        (ionInput)="notesDraft.set($event.detail.value ?? '')"
+                      />
+                      <div class="ds-field-foot">
+                        <span>Visibles seulement par vous et la coordination</span>
+                      </div>
+                      @if (canEditNotes() && notesDirty()) {
+                        <ion-button class="ds-block" fill="outline" expand="block" (click)="saveNotes()"
+                          >Enregistrer les notes</ion-button
+                        >
+                      }
+                    </div>
                   }
-                </ul>
-              </div>
+
+                  @if (issues().length > 0 && canEdit()) {
+                    <h2 class="ds-sec">À compléter avant validation</h2>
+                    <ul class="ds-issues ds-card ds-card--pad">
+                      @for (i of issues().slice(0, 8); track $index) {
+                        <li>{{ i }}</li>
+                      }
+                      @if (issues().length > 8) {
+                        <li>… et {{ issues().length - 8 | counted: 'autre' }}</li>
+                      }
+                    </ul>
+                  }
+                }
+              }
             }
           }
 
-          <!-- Private notes -->
-          @if (canSeeNotes()) {
-            <div class="section-title">Notes internes (non visibles par l’équipe)</div>
-            <div class="panel">
-              <ion-textarea
-                fill="outline"
-                [autoGrow]="true"
-                placeholder="Observations pour le jury et la coordination…"
-                [value]="notesDraft()"
-                [readonly]="!canEditNotes()"
-                (ionInput)="notesDraft.set($event.detail.value ?? '')"
-              />
-              @if (canEditNotes() && notesDirty()) {
-                <div class="form-actions">
-                  <ion-button size="small" (click)="saveNotes()">Enregistrer les notes</ion-button>
-                </div>
-              }
-            </div>
-          }
-
-          <!-- Advice to the team -->
-          @if (isMine() && !session.readOnly()) {
-            <div class="section-title">Conseil à l’équipe (visible par les membres)</div>
-            <div class="panel">
-              <ion-textarea
-                fill="outline"
-                [autoGrow]="true"
-                placeholder="Un conseil pour la suite du projet…"
-                [(ngModel)]="adviceText"
-              />
-              <div class="form-actions">
-                <ion-button size="small" [disabled]="!adviceText().trim()" (click)="sendAdvice()"
-                  ><ion-icon slot="start" name="send-outline" />Publier</ion-button
-                >
-              </div>
-              @for (a of myAdvice(); track a.id) {
-                <div class="callout callout--info">
-                  <p class="prewrap ion-no-margin">{{ a.text }}</p>
-                  <div class="row row--between">
-                    <span class="muted small">{{ a.at | frDate }}</span>
-                    <ion-button size="small" fill="clear" color="danger" (click)="deleteAdvice(a.id)"
-                      >Supprimer</ion-button
+          <ion-modal
+            class="ds-sheet"
+            [isOpen]="runOpen()"
+            [initialBreakpoint]="1"
+            [breakpoints]="[0, 1]"
+            (didDismiss)="runOpen.set(false)"
+          >
+            <ng-template>
+              <div class="ds-sheet__body">
+                <h2>Déroulement du passage</h2>
+                <p>À indiquer seulement si le passage n’a pas eu lieu normalement.</p>
+                <div class="ds-choices" role="radiogroup" aria-label="Déroulement du passage">
+                  @for (o of runOptions(); track o.value) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="ds-choice"
+                      [attr.aria-checked]="runChoice() === o.value"
+                      (click)="runChoice.set(o.value)"
                     >
-                  </div>
+                      <span class="ds-choice__dot" aria-hidden="true"></span>
+                      <span class="ds-row__main">
+                        <span class="ds-row__title">{{ o.label }}</span>
+                        <span class="ds-row__sub">{{ o.sub }}</span>
+                      </span>
+                    </button>
+                  }
                 </div>
-              }
-            </div>
-          }
+                @if (!session.isStaff()) {
+                  <p class="ds-note">
+                    <ion-icon name="information-circle-outline" aria-hidden="true" />
+                    Vous ne pouvez pas évaluer ce passage ? Prévenez la coordination : elle le réaffecte.
+                  </p>
+                }
+                <ion-button class="ds-block" expand="block" (click)="applyRun()">Enregistrer</ion-button>
+              </div>
+            </ng-template>
+          </ion-modal>
         } @else {
-          <div class="empty">
-            <ion-icon name="lock-closed-outline" />
-            Évaluation introuvable ou non accessible.
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="lock-closed-outline" aria-hidden="true" /></div>
+            <h3>Évaluation non accessible</h3>
+            <p>Elle n’existe plus ou ne vous est pas affectée.</p>
           </div>
         }
       </div>
@@ -289,55 +465,64 @@ function cloneForm(ev: Evaluation): FormState {
 
     @if (ev(); as e) {
       @if (form(); as f) {
-        @if (canEdit() || (session.isStaff() && !session.readOnly())) {
-          <ion-footer>
-            <ion-toolbar>
-              <div class="action-bar">
-                <div class="action-bar__info">
-                  @if (f.status === 'team_absent' || f.status === 'evaluator_absent') {
-                    {{ f.status | label: 'evaluationStatus' }}
-                  } @else {
-                    <strong>{{ progress().filled }} / {{ progress().total }}</strong> notes saisies
-                  }
-                </div>
-                <div class="action-bar__buttons">
-                  @if (session.isStaff() && !session.readOnly()) {
-                    <ion-select
-                      class="pill"
-                      interface="popover"
-                      label="Statut"
-                      [value]="f.status"
-                      (ionChange)="staffStatus($event.detail.value)"
-                      [disabled]="e.locked && !correcting()"
-                    >
-                      @for (s of statuses; track s) {
-                        <ion-select-option [value]="s">{{ s | label: 'evaluationStatus' }}</ion-select-option>
-                      }
-                    </ion-select>
-                    @if (e.locked && !correcting()) {
-                      <ion-button fill="outline" (click)="correcting.set(true)"
-                        ><ion-icon slot="start" name="create-outline" />Corriger</ion-button
-                      >
-                      <ion-button fill="outline" color="warning" (click)="reopen()"
-                        ><ion-icon slot="start" name="lock-open-outline" />Rouvrir</ion-button
-                      >
-                    }
-                    @if (correcting()) {
-                      <ion-button fill="clear" (click)="cancelCorrection()">Annuler</ion-button>
-                      <ion-button color="warning" (click)="saveCorrection()">Enregistrer la correction</ion-button>
-                    }
-                  }
-                  @if (!e.locked && canEdit()) {
-                    <ion-button
-                      (click)="validate()"
-                      [disabled]="issues().length > 0 || f.status === 'evaluator_absent'"
-                    >
-                      <ion-icon slot="start" name="lock-closed-outline" />Valider et verrouiller
-                    </ion-button>
-                  }
-                </div>
+        @if (summary()) {
+          @if (session.isStaff() && !session.readOnly()) {
+            <ion-footer class="ds-footbar">
+              <div class="ds-savebar">
+                <span class="ds-savebar__text">Grille verrouillée</span>
+                <ion-button fill="outline" (click)="correcting.set(true)">Corriger</ion-button>
+                <ion-button fill="outline" color="warning" (click)="reopen()">Rouvrir</ion-button>
               </div>
-            </ion-toolbar>
+            </ion-footer>
+          }
+        } @else if (correcting()) {
+          <ion-footer class="ds-footbar">
+            <div class="ds-savebar">
+              <span class="ds-savebar__text"><strong>Correction</strong><br />Motif demandé à l’enregistrement</span>
+              <ion-button fill="clear" (click)="cancelCorrection()">Annuler</ion-button>
+              <ion-button color="warning" (click)="saveCorrection()">Enregistrer</ion-button>
+            </div>
+          </ion-footer>
+        } @else if (canEdit()) {
+          <ion-footer class="ds-footbar">
+            <div class="ds-savebar">
+              <span class="ds-savebar__text">
+                @if (f.status === 'team_absent' || f.status === 'evaluator_absent') {
+                  <strong>{{ f.status | label: 'evaluationStatus' }}</strong>
+                } @else if (tab() === 'individual' && current(); as m) {
+                  <strong>{{ m.first }}</strong> ·
+                  {{
+                    f.individual[m.email]?.absent
+                      ? 'absent'
+                      : filledFor(m.email) + ' sur ' + individualCriteria().length + ' critères'
+                  }}
+                } @else {
+                  Note de groupe{{ tab() === 'group' ? ' (provisoire)' : '' }}
+                  <strong class="ds-savebar__big">{{ provisionalGroup() | grade }} / {{ maxGrade() }}</strong>
+                  @if (tab() === 'notes') {
+                    {{
+                      issues().length
+                        ? (issues().length | counted: 'point à compléter' : 'points à compléter')
+                        : 'Tout est rempli'
+                    }}
+                  }
+                }
+                <span class="ds-sync">
+                  <ion-icon
+                    aria-hidden="true"
+                    [name]="doc()?.pendingWrites ? 'phone-portrait-outline' : 'cloud-done-outline'"
+                  />
+                  {{ doc()?.pendingWrites ? 'Enregistré sur l’appareil' : 'Synchronisé' }}
+                </span>
+              </span>
+              @if (tab() === 'individual' && f.status !== 'team_absent' && f.status !== 'evaluator_absent') {
+                <ion-button (click)="next()">Suivant</ion-button>
+              } @else {
+                <ion-button (click)="validate()" [disabled]="issues().length > 0 || f.status === 'evaluator_absent'"
+                  >Valider</ion-button
+                >
+              }
+            </div>
           </ion-footer>
         }
       }
@@ -351,9 +536,12 @@ export class GradingPage implements OnDestroy {
   private readonly repo = inject(EvaluationsRepository);
   private readonly teams = inject(TeamsRepository);
   private readonly ui = inject(UiService);
+  private readonly router = inject(Router);
+  private readonly content = viewChild(IonContent);
 
-  protected readonly statusColors = EVALUATION_STATUS_COLORS;
-  protected readonly statuses = EVALUATION_STATUSES;
+  protected readonly tab = signal<Tab>('group');
+  protected readonly runOpen = signal(false);
+  protected readonly runChoice = signal<Run>('normal');
 
   private readonly key = computed(() => {
     const eid = this.session.editionId();
@@ -428,13 +616,64 @@ export class GradingPage implements OnDestroy {
 
   protected readonly members = computed(() =>
     Object.entries(this.ev()?.members ?? {})
-      .map(([email, m]) => ({ email, name: fullName(m), program: m.program }))
+      .map(([email, m]) => ({ email, name: fullName(m), first: m.firstName || fullName(m), program: m.program }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
+
+  /** The student shown in the « Individuel » tab, one at a time. */
+  protected readonly currentEmail = linkedSignal<string | null>(() => this.members()[0]?.email ?? null);
+  protected readonly current = computed(() => this.members().find((m) => m.email === this.currentEmail()) ?? null);
+
+  /** Locked and not being corrected: the summary replaces the grid. */
+  protected readonly summary = computed(() => !!this.ev()?.locked && !this.correcting());
+
+  protected readonly quick = computed(() => QUICK.map((q) => Math.round(q * this.maxGrade() * 4) / 4));
+
+  protected readonly groupProgress = computed(() => {
+    const f = this.form();
+    const criteria = this.groupCriteria();
+    const filled = f ? criteria.filter((c) => f.group[c.id] !== undefined).length : 0;
+    return { filled, total: criteria.length };
+  });
+
+  /** First group criterion still to grade: the quick scores show under it. */
+  protected readonly quickGroup = computed(() => {
+    const f = this.form();
+    return f ? (this.groupCriteria().find((c) => f.group[c.id] === undefined)?.id ?? null) : null;
+  });
+
+  protected readonly quickIndividual = computed(() => {
+    const f = this.form();
+    const email = this.currentEmail();
+    const scores = email ? f?.individual[email]?.criteria : undefined;
+    return scores ? (this.individualCriteria().find((c) => scores[c.id] === undefined)?.id ?? null) : null;
+  });
+
+  protected readonly doneMembers = computed(() => this.members().filter((m) => this.memberDone(m.email)).length);
+
+  protected readonly canChangeRun = computed(
+    () => !this.session.readOnly() && (this.canEdit() || (this.session.isStaff() && !this.ev()?.locked)),
+  );
+
+  protected readonly runOptions = computed(() => [
+    { value: 'normal' as Run, label: 'Passage normal', sub: 'Les notes se saisissent dans la grille' },
+    { value: 'team_absent' as Run, label: 'Équipe absente', sub: 'Aucun membre ne s’est présenté' },
+    ...(this.session.isStaff()
+      ? [{ value: 'evaluator_absent' as Run, label: 'Évaluateur absent', sub: 'Le passage n’est pas compté' }]
+      : []),
+  ]);
 
   protected readonly groupScore = computed(() => {
     const f = this.form();
     return f ? weightedScore(f.group, this.groupCriteria()) : null;
+  });
+
+  /** Group score over the criteria graded so far, shown while grading. */
+  protected readonly provisionalGroup = computed(() => {
+    const f = this.form();
+    if (!f) return null;
+    const graded = this.groupCriteria().filter((c) => f.group[c.id] !== undefined);
+    return graded.length ? weightedScore(f.group, graded) : null;
   });
 
   /** Scores entered so far; "not applicable" counts as entered, absent students are left out. */
@@ -510,6 +749,67 @@ export class GradingPage implements OnDestroy {
     });
   }
 
+  protected filledFor(email: string): number {
+    const scores = this.form()?.individual[email]?.criteria ?? {};
+    return this.individualCriteria().filter((c) => scores[c.id] !== undefined && scores[c.id] !== null).length;
+  }
+
+  protected memberDone(email: string): boolean {
+    const s = this.form()?.individual[email];
+    return !!s && (s.absent || this.filledFor(email) === this.individualCriteria().length);
+  }
+
+  /** Next student, then the « Remarques » tab after the last one. */
+  protected next(): void {
+    const list = this.members();
+    const i = list.findIndex((m) => m.email === this.currentEmail());
+    if (i >= 0 && i < list.length - 1) this.currentEmail.set(list[i + 1].email);
+    else this.tab.set('notes');
+    void this.content()?.scrollToTop(200);
+  }
+
+  protected async openMenu(): Promise<void> {
+    const ev = this.ev();
+    if (!ev) return;
+    type Action = 'team' | 'run' | 'correct' | 'reopen';
+    const staff = this.session.isStaff() && !this.session.readOnly();
+    const items: { value: Action; label: string; icon?: string; destructive?: boolean }[] = [
+      { value: 'team', label: 'Voir l’équipe', icon: 'people-outline' },
+    ];
+    if (this.canChangeRun())
+      items.push({ value: 'run', label: 'Déroulement du passage', icon: 'alert-circle-outline' });
+    if (staff && ev.locked && !this.correcting()) {
+      items.push({ value: 'correct', label: 'Corriger les notes', icon: 'create-outline' });
+      items.push({ value: 'reopen', label: 'Rouvrir la grille', icon: 'lock-open-outline' });
+    }
+    const choice = await this.ui.menu({ header: ev.teamName, items });
+    if (choice === 'team') void this.router.navigate(['/app/supervision', ev.teamId]);
+    if (choice === 'run') {
+      const status = this.form()?.status;
+      this.runChoice.set(status === 'team_absent' || status === 'evaluator_absent' ? status : 'normal');
+      this.runOpen.set(true);
+    }
+    if (choice === 'correct') this.correcting.set(true);
+    if (choice === 'reopen') await this.reopen();
+  }
+
+  protected async applyRun(): Promise<void> {
+    this.runOpen.set(false);
+    await this.setRun(this.runChoice());
+  }
+
+  protected async setRun(run: Run): Promise<void> {
+    const f = this.form();
+    if (!f) return;
+    const current: Run = f.status === 'team_absent' || f.status === 'evaluator_absent' ? f.status : 'normal';
+    if (run === current) return;
+    if (this.session.isStaff()) {
+      await this.staffStatus(run === 'normal' ? 'in_progress' : run);
+    } else if (run !== 'evaluator_absent') {
+      this.setTeamAbsent(run === 'team_absent');
+    }
+  }
+
   // ── Form edits ─────────────────────────────────────────────────────────
 
   private update(mutate: (f: FormState) => void): void {
@@ -523,8 +823,7 @@ export class GradingPage implements OnDestroy {
     if (!this.ev()?.locked) this.scheduleAutosave();
   }
 
-  protected setGroup(criterionId: string, raw: string | number | null | undefined): void {
-    const value = toNumber(raw);
+  protected setGroupValue(criterionId: string, value: number | null): void {
     this.update((f) => {
       if (value === null) delete f.group[criterionId];
       else f.group[criterionId] = value;
@@ -538,8 +837,7 @@ export class GradingPage implements OnDestroy {
     });
   }
 
-  protected setIndividual(email: string, criterionId: string, raw: string | number | null | undefined): void {
-    const value = toNumber(raw);
+  protected setIndividualValue(email: string, criterionId: string, value: number | null): void {
     this.update((f) => {
       const s = (f.individual[email] ??= { absent: false, criteria: {} });
       if (value === null) delete s.criteria[criterionId];

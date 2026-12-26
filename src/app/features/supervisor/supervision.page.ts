@@ -2,14 +2,14 @@ import { Component, computed, inject } from '@angular/core';
 
 import { EditionData, live } from '../../core/data/edition-data.service';
 import { SessionService } from '../../core/session/session.service';
-import { checkComposition } from '../../domain/composition';
-import type { Team } from '../../domain/models';
 import { MeButtonComponent } from '../../shared/ds';
 import { IONIC } from '../../shared/ionic';
 import { SHARED_PIPES } from '../../shared/pipes';
 import { StatusBannerComponent } from '../../shared/status-banner.component';
+import { teamStatus } from '../../shared/team-status';
 import { UI } from '../../shared/ui';
 
+/** The supervisor's teams: one card each, with the same badges as « Mon équipe ». */
 @Component({
   selector: 'app-supervision',
   imports: [MeButtonComponent, ...IONIC, ...SHARED_PIPES, ...UI, StatusBannerComponent],
@@ -24,37 +24,42 @@ import { UI } from '../../shared/ui';
     <ion-content>
       <div class="page page--narrow">
         @if (teams() === undefined) {
-          <ion-skeleton-text animated style="height: 80px" />
+          <ion-skeleton-text animated style="height: 120px; border-radius: 18px" />
         } @else if (rows().length === 0) {
-          <div class="empty">
-            <ion-icon name="school-outline" />
-            Aucune équipe ne vous est encore affectée.
+          <div class="ds-card ds-empty">
+            <div class="ds-empty__ill"><ion-icon name="school-outline" aria-hidden="true" /></div>
+            <h3>Pas encore d’équipe</h3>
+            <p>La coordination vous affecte les équipes à encadrer. Elles apparaîtront ici.</p>
           </div>
         } @else {
-          <ion-list lines="full" class="panel ion-no-padding">
+          <p class="ds-lead">{{ rows().length | counted: 'équipe encadrée' : 'équipes encadrées' }}</p>
+          <div class="stack">
             @for (row of rows(); track row.team.id) {
-              <ion-item [routerLink]="['/app/supervision', row.team.id]" detail>
-                <app-avatar slot="start" [name]="row.team.name" [team]="true" />
-                <div class="item-flex">
-                  <ion-label class="ion-text-wrap">
-                    <h3>{{ row.team.name }}</h3>
-                    <p>
-                      {{ row.team.memberEmails.length | counted: 'membre' }} ·
-                      {{ row.team.sheet.title || 'Fiche projet non renseignée' }}
-                    </p>
-                  </ion-label>
-                  <div class="item-flex__side">
-                    <ion-badge [color]="row.compliant ? 'success' : 'warning'">{{
-                      row.compliant ? 'Équipe conforme' : 'Équipe à compléter'
-                    }}</ion-badge>
-                    @if (row.deposit) {
-                      <ion-badge [color]="row.deposit.color">Dépôt : {{ row.deposit.label }}</ion-badge>
-                    }
+              <a class="ds-card ds-card--pad ds-card--link" [routerLink]="['/app/supervision', row.team.id]">
+                <div class="ds-invite__who">
+                  <app-avatar [team]="true" [name]="row.team.name" />
+                  <div class="ds-row__main">
+                    <span class="ds-row__title">{{ row.team.name }}</span>
+                    <span class="ds-row__sub"
+                      >{{ row.team.sheet.title || 'Sans titre' }} ·
+                      {{ row.team.memberEmails.length | counted: 'membre' }}</span
+                    >
                   </div>
+                  <ion-icon class="ds-chev" name="chevron-forward-outline" aria-hidden="true" />
                 </div>
-              </ion-item>
+                <div class="ds-badges" style="margin-top: 12px">
+                  @for (b of row.status.badges; track b.label) {
+                    <span [class]="b.cls">
+                      @if (b.ok) {
+                        <ion-icon name="checkmark" aria-hidden="true" />
+                      }
+                      {{ b.label }}
+                    </span>
+                  }
+                </div>
+              </a>
             }
-          </ion-list>
+          </div>
         }
       </div>
     </ion-content>
@@ -69,10 +74,6 @@ export class SupervisionPage {
     const e = this.session.edition();
     return [...(this.teams() ?? [])]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((team: Team) => ({
-        team,
-        compliant: !!e && checkComposition(Object.values(team.members), e.teamRules).compliant,
-        deposit: e?.depositStatuses.find((s) => s.id === team.depositStatus) ?? null,
-      }));
+      .map((team) => ({ team, status: teamStatus(team, e) }));
   });
 }
