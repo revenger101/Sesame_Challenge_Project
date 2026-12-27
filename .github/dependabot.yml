@@ -27,8 +27,20 @@ updates:
       firebase:
         patterns: ['firebase', 'firebase-*', '@firebase/*']
         update-types: [minor, patch]
+      # Every other dev package. The framework packages above must move together (e.g. @angular/compiler-cli
+      # with @angular/compiler), so they are kept out of this group.
       tooling:
         dependency-type: development
+        exclude-patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - '@angular-eslint/*'
+          - '@ionic/*'
+          - '@capacitor/*'
+          - '@capacitor-firebase/*'
+          - 'firebase'
+          - 'firebase-*'
+          - '@firebase/*'
         update-types: [minor, patch]
 
   # Dependencies of the notification job (scripts/job), installed on their own every 10 minutes.

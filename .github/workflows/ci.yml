@@ -153,6 +153,8 @@ jobs:
       contents: read
       id-token: write # keyless sign-in to Google Cloud
     uses: ./.github/workflows/deploy.yml
-    # No secret is passed: deploy.yml reads them from its "development" environment.
+    # A called workflow sees no secret unless the caller passes them, even its own environment's.
+    # The repository has no repository-level secret: only the "development" environment's reach the job.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       target: dev
