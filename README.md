@@ -316,23 +316,24 @@ offers exact times, which need a permission that Android keeps on a separate set
 
 ## CI/CD (GitHub Actions)
 
-| Workflow      | When                                                                       | What                                                            |
-| ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `ci.yml`      | push to `main`, pull requests                                              | typecheck, lint, domain + rules + scripts tests, build, browser |
-| `deploy.yml`  | push to `main` → dev (if `AUTO_DEPLOY_DEV`); manual → dev or prod          | refuses `REPLACE_ME`, builds, deploys Hosting + rules + indexes |
-| `android.yml` | push to `main` touching `android/`; manual → signed package                | compiles; manual: signed APK and AAB (approval)                 |
-| `notify.yml`  | every 10 min, 07:00–22:50 Tunis (if `NOTIFY_ENABLED`); manual, dry run too | notification job                                                |
-| `backup.yml`  | every night (if `BACKUP_ENABLED`); manual backup or restore                | encrypted copy of the production data                           |
+| Workflow      | When                                                                       | What                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`      | push to `main`, pull requests                                              | typecheck, lint, domain + rules + scripts tests, build, package audit and signatures, browser; then deploys to dev (if `AUTO_DEPLOY_DEV`) |
+| `deploy.yml`  | called by CI once every check passed → dev; manual → dev or prod           | refuses `REPLACE_ME`, builds, deploys Hosting + rules + indexes                                                                           |
+| `codeql.yml`  | push to `main`, pull requests, Mondays                                     | static security analysis of the code and the workflows                                                                                    |
+| `android.yml` | push to `main` touching `android/`; manual → signed package                | compiles; manual: signed APK and AAB (approval)                                                                                           |
+| `notify.yml`  | every 10 min, 07:00–22:50 Tunis (if `NOTIFY_ENABLED`); manual, dry run too | notification job                                                                                                                          |
+| `backup.yml`  | every night (if `BACKUP_ENABLED`); manual backup or restore                | encrypted copy of the production data                                                                                                     |
 
 Repository variables (Settings → Secrets and variables → Actions → Variables) switch the
 automation on; without them the automatic deploy and the scheduled job are skipped:
 
-| Variable          | Value                                   | Effect                                    |
-| ----------------- | --------------------------------------- | ----------------------------------------- |
-| `AUTO_DEPLOY_DEV` | `true`                                  | every push to `main` deploys to dev       |
-| `NOTIFY_ENABLED`  | `true`                                  | the notification job runs on its schedule |
-| `BACKUP_ENABLED`  | `true`                                  | the nightly backup runs                   |
-| `APP_URL`         | `https://sesame-challenge-prod.web.app` | absolute links in web push notifications  |
+| Variable          | Value                                   | Effect                                             |
+| ----------------- | --------------------------------------- | -------------------------------------------------- |
+| `AUTO_DEPLOY_DEV` | `true`                                  | every push to `main` that passes CI deploys to dev |
+| `NOTIFY_ENABLED`  | `true`                                  | the notification job runs on its schedule          |
+| `BACKUP_ENABLED`  | `true`                                  | the nightly backup runs                            |
+| `APP_URL`         | `https://sesame-challenge-prod.web.app` | absolute links in web push notifications           |
 
 Each GitHub environment holds its own `FIREBASE_SERVICE_ACCOUNT` secret, and only `main` can use
 them:
@@ -347,7 +348,15 @@ A prod deploy waits for an approval from the repository owner (`production` envi
 reviewers). To replace a key, create a new one for the same service account (Google Cloud
 console → IAM → Service accounts → Keys) and store it with
 `gh secret set FIREBASE_SERVICE_ACCOUNT --env <environment> < key.json`, then delete the file
-and the old key.
+and the old key. Better: replace the keys by keyless sign-in, see
+[docs/security/keyless-github.md](docs/security/keyless-github.md); the workflows switch to it
+as soon as an environment has the `WIF_PROVIDER` and `WIF_SERVICE_ACCOUNT` variables.
+
+Workflow actions are pinned to a commit and every secret reaches only the step that uses it.
+Dependabot (`.github/dependabot.yml`) proposes updates weekly, 7 days after a release; the
+notification job installs from its own lockfile in `scripts/job/` (keep its versions equal to
+the app's, CI checks it). The repository settings that complete this are listed in
+[docs/security/github-settings.md](docs/security/github-settings.md).
 
 The repository is public, so Actions minutes are free and everything committed is visible:
 keys only ever go in secrets. GitHub pauses scheduled workflows after 60 days without commits;
@@ -358,4 +367,6 @@ re-enable `notify.yml` from the Actions tab if that happens.
 - Never commit a service account key, `.env` files or emulator exports; `.gitignore` covers them.
 - The web app config in `environment.*.ts` is public by design. Access is protected by the
   security rules and verified e-mails, not by hiding the config.
-- Any change to `firestore.rules` should come with a test in `tests/rules/`.
+- Any change to `firestore.rules` should come with a test in `tests/rules/`; abuse attempts go in
+  `tests/rules/abuse.test.ts`.
+- Vulnerability reports: see [SECURITY.md](SECURITY.md).

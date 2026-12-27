@@ -69,6 +69,8 @@ testem.log
 /.emulator-data
 .firebase/
 *service-account*.json
+# keyless sign-in file written by google-github-actions/auth
+gha-creds-*.json
 *.backup
 *.jks
 *.keystore

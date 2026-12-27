@@ -15,7 +15,7 @@
  *   BACKUP_PASSWORD   encrypts the file; without it the backup cannot be opened
  *   RESTORE_TARGET    project id to write to: must be the one of the key (restore only)
  */
-import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
+import { initializeApp } from 'firebase-admin/app';
 import {
   FieldPath,
   getFirestore,
@@ -27,6 +27,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
 import { decode, encode, open, seal, type Backup } from './lib/backup-file';
+import { credentialProject, googleCredential } from './lib/credentials';
 
 /** Rebuilt by themselves, or of no use later. */
 const SKIPPED = new Set(['reminderLog', 'errorReports']);
@@ -54,25 +55,14 @@ const env = (name: string): string => process.env[name]?.trim() ?? '';
 const [command, file, ...flags] = process.argv.slice(2);
 
 const emulator = !!env('FIRESTORE_EMULATOR_HOST');
-const serviceAccount = env('FIREBASE_SERVICE_ACCOUNT');
 // Local data is invented: the smoke test of the scripts needs no settings.
 const PASSWORD = env('BACKUP_PASSWORD') || (emulator ? 'emulateur local seulement' : '');
 
-function keyFileProject(): string {
-  const path = env('GOOGLE_APPLICATION_CREDENTIALS');
-  return path ? (JSON.parse(readFileSync(path, 'utf8')) as { project_id: string }).project_id : '';
-}
-
-const projectId = emulator
-  ? env('GCLOUD_PROJECT') || 'demo-challenge'
-  : serviceAccount
-    ? (JSON.parse(serviceAccount) as { project_id: string }).project_id
-    : keyFileProject();
+const projectId = emulator ? env('GCLOUD_PROJECT') || 'demo-challenge' : credentialProject();
 
 function connect() {
   if (emulator) initializeApp({ projectId });
-  else
-    initializeApp({ projectId, credential: serviceAccount ? cert(JSON.parse(serviceAccount)) : applicationDefault() });
+  else initializeApp({ projectId, credential: googleCredential() });
   return getFirestore();
 }
 

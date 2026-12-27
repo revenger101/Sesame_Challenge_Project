@@ -20,12 +20,12 @@
  * it is read from BETA_PASSWORD, or drawn at random and printed. GitHub logs are public too:
  * there BETA_PASSWORD is required and never printed.
  */
-import { cert, initializeApp, type ServiceAccount } from 'firebase-admin/app';
+import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { randomInt } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 
+import { credentialProject, googleCredential } from './lib/credentials';
 import { writeSampleEdition } from './lib/sample-edition';
 
 const PROJECTS: Record<string, string> = { dev: 'sesame-challenge-dev', prod: 'sesame-challenge-prod' };
@@ -57,20 +57,17 @@ function connect(): string {
   }
   const expected = PROJECTS[TARGET];
   if (!expected) fail(`SEED_TARGET inconnu : « ${TARGET} ».`);
-  const path = process.env['GOOGLE_APPLICATION_CREDENTIALS'];
-  let key: { project_id?: string };
+  let project: string;
   try {
-    const json = process.env['FIREBASE_SERVICE_ACCOUNT']?.trim() || (path ? readFileSync(path, 'utf8') : '');
-    if (!json) fail('GOOGLE_APPLICATION_CREDENTIALS doit indiquer la clé du compte de service du projet dev.');
-    key = JSON.parse(json) as { project_id?: string };
+    project = credentialProject();
   } catch {
     fail('Clé du compte de service illisible.');
   }
-  if (key.project_id !== expected)
-    fail(`Refus : cette clé est celle de « ${key.project_id} », pas de « ${expected} ».`);
+  if (!project) fail('GOOGLE_APPLICATION_CREDENTIALS doit indiquer la clé du compte de service du projet dev.');
+  if (project !== expected) fail(`Refus : cette clé est celle de « ${project} », pas de « ${expected} ».`);
   if (process.env['BETA_PASSWORD']?.trim() === LOCAL_PASSWORD)
     fail('BETA_PASSWORD : ce mot de passe est public (README). Choisissez-en un autre.');
-  initializeApp({ credential: cert(key as ServiceAccount), projectId: expected });
+  initializeApp({ credential: googleCredential(), projectId: expected });
   return expected;
 }
 

@@ -1,4 +1,5 @@
-# Quality gate: types, lint, domain tests, security rules tests, scripts smoke test, production build, browser tests.
+# Quality gate: types, lint, domain tests, security rules tests, scripts smoke test, production build,
+# package checks, browser tests. A push on main is deployed to dev only once all of it passes (deploy.yml).
 name: CI
 
 on:
@@ -9,9 +10,10 @@ on:
 permissions:
   contents: read
 
+# On main, a newer push waits instead of cancelling a run that may be deploying.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -20,21 +22,22 @@ jobs:
     env:
       TZ: Africa/Tunis
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
 
       # The Firestore emulator runs on Java.
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: 21
 
       - name: Cache Firebase emulators
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('package-lock.json') }}
@@ -47,6 +50,57 @@ jobs:
       - run: npm run test:scripts
       - run: npm run build
 
+  # Packages: known vulnerabilities in what ships, registry signatures of everything installed,
+  # and the notification job's own lockfile kept equal to the app's versions.
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Known vulnerabilities (high or critical) in the app
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Registry signatures
+        run: npm audit signatures
+
+      - name: Notification job
+        working-directory: scripts/job
+        run: |
+          node -e "
+            const job = require('./package.json').dependencies;
+            const app = require('../../package-lock.json').packages;
+            const off = Object.entries(job).filter(([n, v]) => app['node_modules/' + n]?.version !== v);
+            if (off.length) {
+              console.error('::error file=scripts/job/package.json::Not the versions of the app: ' + off.map(([n, v]) => n + ' ' + v + ' vs ' + app['node_modules/' + n]?.version).join(', '));
+              process.exit(1);
+            }"
+          npm ci --ignore-scripts --no-fund
+          npm audit --audit-level=high
+          npm audit signatures
+
+  # Pull requests: refuse a new package with a known high or critical vulnerability.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+
   # The real app in Chromium (desktop) and WebKit (iPhone), against the emulators.
   browser:
     runs-on: ubuntu-latest
@@ -54,20 +108,21 @@ jobs:
     env:
       TZ: Africa/Tunis
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: 21
 
       - name: Cache Firebase emulators
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('package-lock.json') }}
@@ -82,10 +137,22 @@ jobs:
       # Screenshots and traces of failed tests: open trace.zip on https://trace.playwright.dev
       - name: Keep the report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-tests
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Dev site, rules and indexes, only once every check above passed on this commit (deploy.yml).
+  deploy-dev:
+    needs: [check, dependencies, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY_DEV == 'true'
+    permissions:
+      contents: read
+      id-token: write # keyless sign-in to Google Cloud
+    uses: ./.github/workflows/deploy.yml
+    # No secret is passed: deploy.yml reads them from its "development" environment.
+    with:
+      target: dev

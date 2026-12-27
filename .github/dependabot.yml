@@ -1,0 +1,64 @@
+# Update pull requests for the npm packages and the workflow actions. CI must pass before merging.
+# Security fixes come as soon as an advisory is published (Settings › Advanced Security ›
+# Dependabot security updates); the weekly version updates below wait 7 days after a release,
+# because most malicious npm versions are spotted and removed within days.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Africa/Tunis
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*']
+        update-types: [minor, patch]
+      ionic-capacitor:
+        patterns: ['@ionic/*', '@capacitor/*', '@capacitor-firebase/*']
+        update-types: [minor, patch]
+      firebase:
+        patterns: ['firebase', 'firebase-*', '@firebase/*']
+        update-types: [minor, patch]
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # Dependencies of the notification job (scripts/job), installed on their own every 10 minutes.
+  - package-ecosystem: npm
+    directory: /scripts/job
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Africa/Tunis
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps(job)
+    groups:
+      job:
+        update-types: [minor, patch]
+
+  # Actions are pinned to a commit; this keeps the commit and its version comment up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Africa/Tunis
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

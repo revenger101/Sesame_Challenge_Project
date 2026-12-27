@@ -1,17 +1,20 @@
 # Deploys the PWA (Hosting) with the Firestore rules and indexes.
-# - push on main  → dev project, once the repository variable AUTO_DEPLOY_DEV is "true"
-#                   (left unset until the dev Firebase project is configured: the job is skipped)
+# - push on main  → dev project, by the last job of CI once every check has passed on that commit,
+#                   if the repository variable AUTO_DEPLOY_DEV is "true" (ci.yml › deploy-dev)
 # - manual run    → dev or prod (prod goes through the "production" environment: add required reviewers there)
 #
-# Secrets (per GitHub environment "development" / "production"):
-#   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account with the roles
-#                             Firebase Hosting Admin, Firebase Rules Admin, Cloud Datastore Index Admin
-#                             and Service Account User.
+# Google sign-in (per GitHub environment "development" / "production"), a service account with the roles
+# Firebase Hosting Admin, Firebase Rules Admin, Cloud Datastore Index Admin and Service Account User:
+#   variables WIF_PROVIDER + WIF_SERVICE_ACCOUNT  keyless, short-lived (docs/security/keyless-github.md)
+#   or secret FIREBASE_SERVICE_ACCOUNT            its JSON key (to delete once keyless sign-in works)
 name: Deploy
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: dev
   workflow_dispatch:
     inputs:
       target:
@@ -29,16 +32,19 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.AUTO_DEPLOY_DEV == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ (inputs.target || 'dev') == 'prod' && 'production' || 'development' }}
+    permissions:
+      contents: read
+      id-token: write # keyless sign-in to Google Cloud
     env:
       TARGET: ${{ inputs.target || 'dev' }}
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
@@ -59,12 +65,22 @@ jobs:
           version="BUILD_ID='${GITHUB_SHA::7}'"
           if [ "$TARGET" = prod ]; then npx ng build --define "$version"; else npx ng build --configuration dev --define "$version"; fi
 
+      # Keyless sign-in once the environment has the WIF_PROVIDER variable (docs/security/keyless-github.md);
+      # until then the FIREBASE_SERVICE_ACCOUNT key secret is used.
+      - name: Sign in to Google Cloud without a key
+        if: vars.WIF_PROVIDER != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
       - name: Deploy
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ vars.WIF_PROVIDER == '' && secrets.FIREBASE_SERVICE_ACCOUNT || '' }}
         run: |
-          key="$RUNNER_TEMP/service-account.json"
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
-          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+            trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+            (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          fi
           npx firebase deploy --project "$TARGET" --only hosting,firestore --non-interactive
-          rm -f "$key"

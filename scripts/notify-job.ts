@@ -17,7 +17,8 @@
  * this account must never be usable to write to anybody else.
  *
  * Environment:
- *   GOOGLE_APPLICATION_CREDENTIALS  path to a service account key (or FIREBASE_SERVICE_ACCOUNT = its JSON)
+ *   GOOGLE_APPLICATION_CREDENTIALS  path to a service account key or to the keyless sign-in of GitHub
+ *                                   (or FIREBASE_SERVICE_ACCOUNT = a key's JSON), see lib/credentials.ts
  *   APP_URL                         public URL of the PWA, e.g. https://sesame-challenge-prod.web.app
  *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM   optional e-mail channel
  *   EMAIL_KINDS                     notification kinds also sent by e-mail (default: all of them)
@@ -28,7 +29,7 @@
  *
  * Run locally: npm run notify (with the variables above).
  */
-import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
+import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
 import { getMessaging, type MulticastMessage } from 'firebase-admin/messaging';
 
@@ -46,6 +47,7 @@ import type {
 } from '../src/app/domain/models';
 import { formatDate } from '../src/app/shared/format';
 
+import { googleCredential } from './lib/credentials';
 import { mailsReminder, pageUrl, parseList, renderMail, type ReminderMails } from './lib/mail';
 
 const env = (name: string): string => process.env[name]?.trim() ?? '';
@@ -59,8 +61,7 @@ const MIN = 60_000;
 /** Older notifications stay in the inbox but are no longer announced. */
 const MAX_AGE = 24 * 60 * MIN;
 
-const serviceAccount = env('FIREBASE_SERVICE_ACCOUNT');
-initializeApp({ credential: serviceAccount ? cert(JSON.parse(serviceAccount)) : applicationDefault() });
+initializeApp({ credential: googleCredential() });
 const db = getFirestore();
 const messaging = getMessaging();
 

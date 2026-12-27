@@ -10,9 +10,10 @@
 # GitHub pauses scheduled workflows after 60 days without commits: re-enable it in the Actions tab.
 #
 # Secrets (environment "notifications": main branch only, no approval, unlike "production"):
-# FIREBASE_SERVICE_ACCOUNT = key of notify-job@sesame-challenge-prod (roles: Cloud Datastore User,
-# Firebase Cloud Messaging Admin; it cannot deploy); optional SMTP_HOST, SMTP_PORT, SMTP_USER,
-# SMTP_PASS, SMTP_FROM.
+# Google sign-in as notify-job@sesame-challenge-prod (roles: Cloud Datastore User, Firebase Cloud
+# Messaging Admin; it cannot deploy): variables WIF_PROVIDER + WIF_SERVICE_ACCOUNT (keyless,
+# docs/security/keyless-github.md) or secret FIREBASE_SERVICE_ACCOUNT (its JSON key);
+# optional secrets SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM.
 # Variable: APP_URL (e.g. https://sesame-challenge-prod.web.app).
 name: Notifications
 
@@ -39,37 +40,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: notifications
-    env:
-      TZ: Africa/Tunis
-      APP_URL: ${{ vars.APP_URL }}
-      REMINDER_WINDOW_MINUTES: 40
-      DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      SMTP_HOST: ${{ secrets.SMTP_HOST }}
-      SMTP_PORT: ${{ secrets.SMTP_PORT }}
-      SMTP_USER: ${{ secrets.SMTP_USER }}
-      SMTP_PASS: ${{ secrets.SMTP_PASS }}
-      SMTP_FROM: ${{ secrets.SMTP_FROM }}
-      # Optional variables: empty = every kind of notification, and the 24 h reminder.
-      EMAIL_KINDS: ${{ vars.EMAIL_KINDS }}
-      EMAIL_REMINDERS: ${{ vars.EMAIL_REMINDERS }}
+    permissions:
+      contents: read
+      id-token: write # keyless sign-in to Google Cloud
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: scripts/job/package-lock.json
 
-      # Only what the job needs (versions from package.json), not the whole Angular/Ionic tree.
+      # Only what the job needs, at the exact versions of scripts/job/package-lock.json, and without
+      # running any package's install script. No secret is present yet at this step.
       - name: Install job dependencies
+        working-directory: scripts/job
         run: |
-          pkgs=$(node -p "const d = require('./package.json').devDependencies; ['firebase-admin', 'nodemailer', 'esbuild'].map((n) => n + '@' + d[n]).join(' ')")
-          mkdir -p "$RUNNER_TEMP/job"
-          cd "$RUNNER_TEMP/job"
-          echo '{ "private": true }' > package.json
-          npm install --no-audit --no-fund $pkgs
+          npm ci --ignore-scripts --no-audit --no-fund
           mv node_modules "$GITHUB_WORKSPACE/node_modules"
 
+      # Keyless sign-in once the environment has the WIF_PROVIDER variable (docs/security/keyless-github.md);
+      # until then the FIREBASE_SERVICE_ACCOUNT key secret is used.
+      - name: Sign in to Google Cloud without a key
+        if: vars.WIF_PROVIDER != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
+      # The secrets reach this step only.
       - name: Run
+        env:
+          TZ: Africa/Tunis
+          APP_URL: ${{ vars.APP_URL }}
+          REMINDER_WINDOW_MINUTES: 40
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ vars.WIF_PROVIDER == '' && secrets.FIREBASE_SERVICE_ACCOUNT || '' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          # Optional variables: empty = every kind of notification, and the 24 h reminder.
+          EMAIL_KINDS: ${{ vars.EMAIL_KINDS }}
+          EMAIL_REMINDERS: ${{ vars.EMAIL_REMINDERS }}
         run: node scripts/run-ts.mjs scripts/notify-job.ts
