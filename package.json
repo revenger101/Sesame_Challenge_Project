@@ -85,7 +85,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.10.0",
     "firebase-admin": "^14.6.0",
-    "firebase-tools": "^15.39.0",
+    "firebase-tools": "^16.0.1",
     "jsdom": "^31.0.0",
     "nodemailer": "^10.6.6",
     "prettier": "^3.9.10",
