@@ -241,14 +241,15 @@ export class SessionService {
   private evaluate(): void {
     const edition = this.edition();
     const me = this.me();
+    // Only the people of an edition may read it: for anybody else it looks missing.
     if (this.isAdmin()) {
       this.status.set('ready');
+    } else if (!me?.active) {
+      this.status.set('notAllowed');
     } else if (!edition) {
       this.status.set('noEdition');
-    } else if (me?.active) {
-      this.status.set('ready');
     } else {
-      this.status.set('notAllowed');
+      this.status.set('ready');
     }
   }
 

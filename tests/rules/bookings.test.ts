@@ -28,10 +28,12 @@ function book(db: Firestore, email: string, teamId: string, slotId: string) {
     const slotRef = doc(db, 'editions', EID, 'slots', slotId);
     const slot = await tx.get(slotRef);
     const s = slot.data()!;
+    const team = await tx.get(doc(db, 'editions', EID, 'teams', teamId));
     tx.set(doc(db, 'editions', EID, 'bookings', slotId), {
       slotId,
       teamId,
       teamName: 'Team',
+      teamEmails: team.data()?.['memberEmails'] ?? [],
       bookedByEmail: email,
       expertEmail: s['expertEmail'],
       start: s['start'],

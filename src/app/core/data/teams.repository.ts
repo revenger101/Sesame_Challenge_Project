@@ -220,6 +220,7 @@ export class TeamsRepository {
       body: `${fullName(me)} vous invite à rejoindre l’équipe « ${team.name} ».`,
       kind: 'team',
       link: '/app/team',
+      teamId: team.id,
     });
     try {
       await batch.commit();
@@ -278,6 +279,7 @@ export class TeamsRepository {
       body: `${fullName(me)} a rejoint l’équipe « ${team.name} ».`,
       kind: 'team',
       link: '/app/team',
+      teamId: team.id,
     });
     await batch.commit();
   }
@@ -299,6 +301,7 @@ export class TeamsRepository {
         body: `${fullName(me)} a quitté l’équipe « ${team.name} ».`,
         kind: 'team',
         link: '/app/team',
+        teamId: team.id,
       });
     }
     await batch.commit();

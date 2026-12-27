@@ -114,6 +114,16 @@ export type StageOutcome =
   | { kind: 'pending' }
   | { kind: 'ignored' };
 
+/**
+ * A score off the scale. The form and the rules keep scores within it, but the rules cannot afford
+ * to check every student's scores: a grid holding one (written around the app) never counts.
+ */
+function offScale(scores: ScoreMap | undefined, maxGrade: number): boolean {
+  return Object.values(scores ?? {}).some(
+    (v) => v !== null && (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > maxGrade),
+  );
+}
+
 /** What one evaluation says about one student. */
 export function stageOutcome(ev: Evaluation, email: string, grading: GradingConfig): StageOutcome {
   if (ev.status === 'evaluator_absent') return { kind: 'ignored' };
@@ -121,6 +131,8 @@ export function stageOutcome(ev: Evaluation, email: string, grading: GradingConf
   if (ev.status === 'team_absent') return { kind: 'absent', group: null };
   const ind = ev.individualScores[email];
   if (!ind) return { kind: 'missing' };
+  if (offScale(ev.groupScores, grading.maxGrade) || offScale(ind.criteria, grading.maxGrade))
+    return { kind: 'missing' };
   const group = weightedScore(ev.groupScores, grading.groupCriteria);
   if (ind.absent) return { kind: 'absent', group };
   const individual = weightedScore(ind.criteria, grading.individualCriteria);

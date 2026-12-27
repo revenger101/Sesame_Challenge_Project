@@ -65,10 +65,14 @@ service cloud.firestore {
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function onlyChanged(keys) { return changed().hasOnly(keys); }
     function unchanged(keys) { return !changed().hasAny(keys); }
+    // Every field written by a non-staff person has a type and a maximum size:
+    // a document can weigh up to 1 MB and the free plan stores 1 GB in all.
+    function shortText(v, max) { return v is string && v.size() <= max; }
+    function optText(v, max) { return v == null || shortText(v, max); }
 
     // ── Global collections ──────────────────────────────────────────────────
     match /config/{docId} {
-      allow read: if signedIn();
+      allow read: if verified();
       allow write: if isAdmin();
     }
 
@@ -82,9 +86,19 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
+      function profileFields() {
+        let d = request.resource.data;
+        return d.email == myEmail()
+          && optText(d.get('displayName', null), 200)
+          && (d.get('lastLoginAt', null) == null || d.lastLoginAt is timestamp)
+          && (d.get('inboxSeenAt', null) == null || d.inboxSeenAt is timestamp);
+      }
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.email == myEmail();
+      // Accounts are free to create: an unverified one stores nothing.
+      allow create: if verified() && request.auth.uid == uid && profileFields()
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'lastLoginAt', 'inboxSeenAt']);
+      allow update: if verified() && request.auth.uid == uid && profileFields()
+        && onlyChanged(['email', 'displayName', 'lastLoginAt', 'inboxSeenAt']);
       allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
 
       match /devices/{token} {
@@ -92,8 +106,12 @@ service cloud.firestore {
         // The job sends a person's notifications to the devices that carry their address:
         // only its verified owner may write it.
         allow create, update: if verified() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'email', 'editionId', 'updatedAt'])
           && request.resource.data.email == myEmail()
-          && request.resource.data.token == token;
+          && request.resource.data.token == token
+          && token.size() <= 1024
+          && shortText(request.resource.data.get('platform', ''), 20)
+          && optText(request.resource.data.get('editionId', null), 100);
       }
     }
 
@@ -101,24 +119,61 @@ service cloud.firestore {
     match /notificationQueue/{id} {
       allow get, list: if verified() && myEmail() in resource.data.toEmails;
       allow create: if verified()
+        && request.resource.data.keys().hasOnly(['editionId', 'toEmails', 'title', 'body', 'kind', 'link',
+          'createdByEmail', 'channels', 'createdAt', 'sentAt', 'teamId', 'slotId'])
+        && request.resource.data.editionId is string
         && request.resource.data.createdByEmail == myEmail()
+        && request.resource.data.createdAt == request.time
         && request.resource.data.sentAt == null
         && request.resource.data.toEmails is list
         && request.resource.data.toEmails.size() > 0
         && request.resource.data.toEmails.size() <= 300
-        && request.resource.data.title is string && request.resource.data.title.size() <= 140
-        && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+        && shortText(request.resource.data.title, 140)
+        && shortText(request.resource.data.body, 1000)
+        && request.resource.data.kind in ['workshop', 'booking', 'evaluation', 'team', 'broadcast']
+        && request.resource.data.channels is list
+        && request.resource.data.channels.hasOnly(['push', 'email'])
         // A page of the app, never another site: the job turns it into an absolute address.
         && (request.resource.data.link == null || request.resource.data.link.matches('/(app|auth)(/.*)?'))
         && (isStaff(request.resource.data.editionId) || personalNotice());
       allow update, delete: if false;
 
-      // Notifications are also e-mailed: outside the staff, people only announce
-      // changes to their own team or meeting, never a message to everybody.
+      // Notifications are also e-mailed from the Challenge's address. Outside the staff,
+      // a person only tells the people of their own team or meeting about a change:
+      // never a message to someone else (it would be a phishing tool).
       function personalNotice() {
-        return inEdition(request.resource.data.editionId)
-          && request.resource.data.kind in ['team', 'booking']
-          && request.resource.data.toEmails.size() <= 30;
+        let d = request.resource.data;
+        return inEdition(d.editionId)
+          && d.toEmails.size() <= 30
+          && ((d.kind == 'team' && teamNotice(d)) || (d.kind == 'booking' && bookingNotice(d)));
+      }
+      function teamPath(d) { return /databases/$(database)/documents/editions/$(d.editionId)/teams/$(d.teamId); }
+      function teamNotice(d) {
+        return d.get('teamId', null) is string && (
+          (d.toEmails.size() == 1 && invitationSent(d))
+          // joining: the team after the batch lists me and the people told
+          || (existsAfter(teamPath(d))
+            && myEmail() in getAfter(teamPath(d)).data.memberEmails
+            && d.toEmails.hasOnly(getAfter(teamPath(d)).data.memberEmails))
+          // leaving: the team before the batch did
+          || (exists(teamPath(d))
+            && myEmail() in get(teamPath(d)).data.memberEmails
+            && d.toEmails.hasOnly(get(teamPath(d)).data.memberEmails)));
+      }
+      // An invitation sent (or sent again) in the same batch.
+      function invitationSent(d) {
+        let p = /databases/$(database)/documents/editions/$(d.editionId)/invitations/$(d.teamId + '__' + d.toEmails[0]);
+        return existsAfter(p)
+          && getAfter(p).data.fromEmail == myEmail()
+          && getAfter(p).data.status == 'pending'
+          && (!exists(p) || get(p).data.status != 'pending');
+      }
+      // The meeting's team, booker and expert. A cancelled meeting is read as it was before the batch.
+      function bookingNotice(d) {
+        let p = /databases/$(database)/documents/editions/$(d.editionId)/bookings/$(d.slotId);
+        let b = existsAfter(p) ? getAfter(p).data : get(p).data;
+        let people = b.get('teamEmails', []).concat([b.expertEmail, b.bookedByEmail]);
+        return d.slotId is string && myEmail() in people && d.toEmails.hasOnly(people);
       }
     }
 
@@ -143,7 +198,8 @@ service cloud.firestore {
 
     // ── Editions ────────────────────────────────────────────────────────────
     match /editions/{eid} {
-      allow read: if verified();
+      // Only its people: a Google account from outside the Challenge sees nothing of it.
+      allow read: if canRead(eid);
       allow create: if isAdmin()
         && request.resource.data.archived == false
         && request.resource.data.keys().hasAll(['name', 'year', 'phase', 'archived', 'dates', 'teamRules', 'grading', 'booking']);
@@ -233,6 +289,24 @@ service cloud.firestore {
             && d.finalist == false && d.prizeRank == null
             && d.depositStatus == null && d.autoAssigned == false;
         }
+        // My entry in `members`: the names come from my roster entry, so nobody joins under another name.
+        function myMemberEntry(d) {
+          let m = d.members[myEmail()];
+          return m.keys().hasOnly(['firstName', 'lastName', 'program'])
+            && m.get('firstName', null) == me(eid).get('firstName', null)
+            && m.get('lastName', null) == me(eid).get('lastName', null);
+        }
+        // The project sheet, as the team page writes it.
+        function validSheet(s) {
+          return s is map
+            && s.keys().hasOnly(['title', 'need', 'solution', 'moodleUrl', 'updatedAt', 'updatedByEmail'])
+            && shortText(s.title, 120)
+            && shortText(s.need, 2000)
+            && shortText(s.solution, 2000)
+            && shortText(s.moodleUrl, 500)
+            && (s.moodleUrl == '' || s.moodleUrl.matches('[hH][tT][tT][pP][sS]?://[^ ]+'))
+            && (s.get('updatedByEmail', null) == null || s.updatedByEmail == myEmail());
+        }
 
         // A student creates a team with themself as only member (rule 3: before the deadline).
         function studentCreate() {
@@ -240,9 +314,14 @@ service cloud.firestore {
           let program = myProgram();
           return hasRole(eid, 'student') && registrationOpen(eid)
             && me(eid).teamId == null
+            && d.keys().hasOnly(['name', 'memberEmails', 'members', 'programCounts', 'createdByEmail',
+              'supervisorEmail', 'supervisorName', 'evaluatorEmails', 'sheet', 'depositStatus', 'finalist',
+              'prizeRank', 'autoAssigned', 'createdAt', 'updatedAt'])
             && d.memberEmails == [myEmail()]
             && d.members.keys().hasOnly([myEmail()])
             && d.members[myEmail()].program == program
+            && myMemberEntry(d)
+            && validSheet(d.sheet)
             && d.programCounts.keys().hasOnly([program])
             && d.programCounts[program] == 1
             && withinCaps(d.programCounts, program)
@@ -264,6 +343,7 @@ service cloud.firestore {
             && d.memberEmails.size() == resource.data.memberEmails.size() + 1
             && d.members.diff(resource.data.members).affectedKeys() == [myEmail()].toSet()
             && d.members[myEmail()].program == program
+            && myMemberEntry(d)
             && d.programCounts.diff(resource.data.programCounts).affectedKeys() == [program].toSet()
             && d.programCounts[program] == resource.data.programCounts.get(program, 0) + 1
             && d.memberEmails.size() <= rules().maxSize
@@ -293,7 +373,7 @@ service cloud.firestore {
           return myEmail() in resource.data.memberEmails && (
             (onlyChanged(['name', 'updatedAt']) && registrationOpen(eid)
               && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60)
-            || (onlyChanged(['sheet', 'updatedAt']) && sheetEditable(eid)));
+            || (onlyChanged(['sheet', 'updatedAt']) && sheetEditable(eid) && validSheet(request.resource.data.sheet)));
         }
 
         // A student with a pending invitation may look at the team before accepting.
@@ -323,10 +403,16 @@ service cloud.firestore {
           allow create: if writable(eid) && verified()
             && hasRole(eid, 'evaluator')
             && myEmail() in team().evaluatorEmails
+            && request.resource.data.keys().hasOnly(['text', 'evaluatorEmail', 'evaluatorName', 'evaluationId', 'stage', 'at'])
             && request.resource.data.evaluatorEmail == myEmail()
-            && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+            && request.resource.data.at == request.time
+            && shortText(request.resource.data.text, 4000)
+            && shortText(request.resource.data.get('evaluatorName', ''), 120)
+            && shortText(request.resource.data.get('evaluationId', ''), 64)
+            && shortText(request.resource.data.get('stage', ''), 20);
           allow update: if writable(eid) && (isStaff(eid)
-            || (verified() && resource.data.evaluatorEmail == myEmail() && onlyChanged(['text', 'updatedAt'])));
+            || (verified() && resource.data.evaluatorEmail == myEmail() && onlyChanged(['text', 'updatedAt'])
+              && shortText(request.resource.data.text, 4000)));
           allow delete: if writable(eid) && (isStaff(eid) || (verified() && resource.data.evaluatorEmail == myEmail()));
         }
       }
@@ -343,11 +429,15 @@ service cloud.firestore {
         function memberSends() {
           let d = request.resource.data;
           return hasRole(eid, 'student') && registrationOpen(eid)
+            && d.keys().hasOnly(['teamId', 'teamName', 'toEmail', 'fromEmail', 'fromName', 'status', 'createdAt', 'respondedAt'])
+            && myTeamId(eid) is string
             && myTeamId(eid) == d.teamId
             && invId == d.teamId + '__' + d.toEmail
             && d.fromEmail == myEmail()
             && d.toEmail != myEmail()
             && d.status == 'pending'
+            && shortText(d.get('teamName', ''), 60)
+            && shortText(d.get('fromName', ''), 120)
             && inviteeIsStudent(d.toEmail);
         }
         // Students cannot read the roster, so the check lives here: only an active
@@ -367,7 +457,7 @@ service cloud.firestore {
           // a team member cancels, or sends again after a decline
           || (hasRole(eid, 'student') && myTeamId(eid) == resource.data.teamId
               && unchanged(['teamId', 'toEmail'])
-              && (request.resource.data.status == 'cancelled'
+              && ((request.resource.data.status == 'cancelled' && onlyChanged(['status', 'respondedAt']))
                   || (request.resource.data.status == 'pending' && memberSends()))));
         allow delete: if staffWrite(eid);
       }
@@ -387,7 +477,13 @@ service cloud.firestore {
         // Invariant for every write: `booked` mirrors the existence of bookings/{slotId}.
         function bookedMirrorsBooking() { return request.resource.data.booked == existsAfter(bookingPath(slotId)); }
         function ownExpertSlot() {
-          return hasRole(eid, 'expert') && request.resource.data.expertEmail == myEmail();
+          let d = request.resource.data;
+          return hasRole(eid, 'expert') && d.expertEmail == myEmail()
+            && d.keys().hasOnly(['expertEmail', 'expertName', 'start', 'end', 'location', 'booked', 'createdAt', 'updatedAt'])
+            && d.start is timestamp && d.end is timestamp
+            && d.end > d.start && d.end - d.start <= duration.value(8, 'h')
+            && shortText(d.location, 120)
+            && shortText(d.get('expertName', ''), 120);
         }
         // Rule 4 – the team member's transaction flips `booked` while creating the booking.
         function bookingFlip() {
@@ -408,10 +504,13 @@ service cloud.firestore {
       }
 
       match /bookings/{slotId} {
+        // A person without a team has no team meetings (null never matches a meeting without a team).
+        function myTeamMeeting(b) { return myTeamId(eid) is string && b.teamId == myTeamId(eid); }
+
         // Teams see only their own bookings; other bookings appear as "booked" slots.
         allow get, list: if isStaff(eid) || (verified() && (
           resource.data.expertEmail == myEmail()
-          || resource.data.teamId == myTeamId(eid)));
+          || myTeamMeeting(resource.data)));
 
         function slotBefore() { return get(slotPath(slotId)).data; }
         function matchesSlot(d) {
@@ -420,28 +519,42 @@ service cloud.firestore {
             && d.start == slotBefore().start
             && d.end == slotBefore().end;
         }
+        function bookingFields(d) {
+          return d.keys().hasOnly(['slotId', 'teamId', 'teamName', 'teamEmails', 'bookedByEmail', 'expertEmail',
+              'start', 'end', 'location', 'topic', 'createdAt', 'updatedAt'])
+            && d.teamId is string
+            && shortText(d.get('teamName', ''), 60)
+            && shortText(d.get('topic', ''), 1000)
+            && shortText(d.get('location', ''), 120)
+            && (!('teamEmails' in d) || (d.teamEmails is list && d.teamEmails.size() <= 12));
+        }
         // Rule 4 – one booking per slot: create only when the slot was free and
         // is marked booked in the same commit.
         allow create: if writable(eid)
           && slotBefore().booked == false
           && getAfter(slotPath(slotId)).data.booked == true
           && matchesSlot(request.resource.data)
+          && bookingFields(request.resource.data)
           && (
             (hasRole(eid, 'student')
               && edition(eid).booking.enabled == true
+              && myTeamId(eid) is string
               && request.resource.data.teamId == myTeamId(eid)
               && request.resource.data.bookedByEmail == myEmail()
+              // The expert notifies these people: exactly the team's members.
+              && request.resource.data.teamEmails == get(/databases/$(database)/documents/editions/$(eid)/teams/$(myTeamId(eid))).data.memberEmails
               && request.time < slotBefore().start)
             || isStaff(eid)
             || (hasRole(eid, 'expert') && slotBefore().expertEmail == myEmail()));
         // Rule 5 – only the expert (and staff) changes or cancels a booking.
         allow update: if writable(eid) && (
           ((isStaff(eid) || (verified() && resource.data.expertEmail == myEmail()))
-            && unchanged(['slotId', 'expertEmail', 'start', 'end']))
+            && unchanged(['slotId', 'expertEmail', 'start', 'end'])
+            && bookingFields(request.resource.data))
           // The team may only edit the topic of its own meeting.
-          || (verified() && resource.data.teamId == myTeamId(eid)
+          || (verified() && myTeamMeeting(resource.data)
             && onlyChanged(['topic', 'updatedAt'])
-            && request.resource.data.topic is string && request.resource.data.topic.size() <= 1000));
+            && shortText(request.resource.data.topic, 1000)));
         allow delete: if writable(eid)
           && (isStaff(eid) || (verified() && resource.data.expertEmail == myEmail()))
           && (!existsAfter(slotPath(slotId)) || getAfter(slotPath(slotId)).data.booked == false);
@@ -470,9 +583,36 @@ service cloud.firestore {
           return hasRole(eid, 'evaluator')
             && resource.data.evaluatorEmail == myEmail()
             && resource.data.locked == false
-            && onlyChanged(['status', 'groupScores', 'individualScores', 'locked', 'validatedAt', 'updatedAt']);
+            && onlyChanged(['status', 'groupScores', 'individualScores', 'locked', 'validatedAt', 'updatedAt'])
+            // Only the coordination records that the evaluator was absent.
+            && (unchanged(['status']) || request.resource.data.status in ['todo', 'in_progress', 'done', 'team_absent']);
         }
-        allow update: if writable(eid) && (
+
+        // Group scores: numbers from 0 to the edition's maximum grade, or null (not applicable, not
+        // entered). Rules have no loops and stop after 1,000 expressions per request, so the 16
+        // positions are written out. Checking every student's scores the same way would cost more
+        // than that budget: the grade calculation leaves out any grid with a score off the scale
+        // (domain/grading.ts › stageOutcome). tests/rules/abuse.test.ts checks the largest grid.
+        function okScore(v, h) { return v == null || math.abs(v - h) <= h; }
+        function okList(m, h) {
+          let v = m.values();
+          let n = v.size();
+          return n <= 16
+            && (n < 1 || okScore(v[0], h)) && (n < 2 || okScore(v[1], h)) && (n < 3 || okScore(v[2], h))
+            && (n < 4 || okScore(v[3], h)) && (n < 5 || okScore(v[4], h)) && (n < 6 || okScore(v[5], h))
+            && (n < 7 || okScore(v[6], h)) && (n < 8 || okScore(v[7], h)) && (n < 9 || okScore(v[8], h))
+            && (n < 10 || okScore(v[9], h)) && (n < 11 || okScore(v[10], h)) && (n < 12 || okScore(v[11], h))
+            && (n < 13 || okScore(v[12], h)) && (n < 14 || okScore(v[13], h)) && (n < 15 || okScore(v[14], h))
+            && (n < 16 || okScore(v[15], h));
+        }
+        function scoresInRange() {
+          let d = request.resource.data;
+          return !changed().hasAny(['groupScores', 'individualScores'])
+            || (okList(d.groupScores, edition(eid).grading.maxGrade / 2)
+              && d.individualScores is map && d.individualScores.size() <= 12);
+        }
+
+        allow update: if writable(eid) && scoresInRange() && (
           evaluatorEdit()
           || (isStaff(eid) && resource.data.locked == false && unchanged(['revision']))
           || (isStaff(eid) && resource.data.locked == true && auditedRevision()));
@@ -493,10 +633,27 @@ service cloud.firestore {
 
       // ── Audit (rule 8: append-only) ───────────────────────────────────────
       match /audit/{auditId} {
+        function auditEntry() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['actorEmail', 'action', 'path', 'before', 'after', 'reason', 'at'])
+            && d.actorEmail == myEmail()
+            && d.at == request.time
+            && shortText(d.action, 60)
+            && shortText(d.path, 300)
+            && optText(d.get('reason', null), 1000);
+        }
+        // Outside the staff, only an expert writes to the log, about one of their meetings, under a
+        // random id: the ids `{evaluationId}_r{n}` of grade corrections (rule 7) stay the staff's,
+        // so nobody can take one in advance and block a correction.
+        function expertEntry() {
+          let d = request.resource.data;
+          return hasRole(eid, 'expert')
+            && auditId.matches('[A-Za-z0-9]{20}')
+            && d.action in ['booking.cancel', 'booking.move']
+            && d.path.matches('editions/' + eid + '/bookings/[A-Za-z0-9_-]+');
+        }
         allow read: if isStaff(eid);
-        allow create: if canRead(eid) && writable(eid)
-          && request.resource.data.actorEmail == myEmail()
-          && request.resource.data.at == request.time;
+        allow create: if writable(eid) && auditEntry() && (isStaff(eid) || expertEntry());
         allow update, delete: if false;
       }
     }

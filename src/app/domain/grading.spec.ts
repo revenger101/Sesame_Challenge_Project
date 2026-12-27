@@ -122,6 +122,20 @@ describe('computeStudentResult (worked example)', () => {
     expect(r.issues).toContain('pending_evaluations');
   });
 
+  it('leaves out a grid holding a score off the scale (one evaluator cannot outweigh the others)', () => {
+    for (const bad of [999, -5, Number.NaN, '18' as unknown as number]) {
+      const tampered = [{ ...evaluations[0], groupScores: { g1: bad, g2: null } }, ...evaluations.slice(1)];
+      const r = computeStudentResult({ email: A, ...members[A] }, t, tampered, g);
+      expect(r.weekGrades).toEqual([13]);
+      expect(r.issues).toContain('missing_scores');
+    }
+    const individual = [
+      { ...evaluations[0], individualScores: { [A]: { criteria: { i1: 250 }, absent: false } } },
+      ...evaluations.slice(1),
+    ];
+    expect(computeStudentResult({ email: A, ...members[A] }, t, individual, g).weekGrades).toEqual([13]);
+  });
+
   it('ignores evaluations where the evaluator was absent', () => {
     const extra = evaluation({ id: 'w4', stage: 'week', teamId: 't1', status: 'evaluator_absent' });
     const r = computeStudentResult({ email: A, ...members[A] }, t, [...evaluations, extra], g);

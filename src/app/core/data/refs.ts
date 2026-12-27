@@ -89,6 +89,12 @@ export interface NotificationInput {
   body: string;
   kind: NotificationKind;
   link?: string | null;
+  /**
+   * What the notice is about. Outside the staff the rules require it: a person only
+   * notifies the members of this team, or the team and expert of this meeting.
+   */
+  teamId?: string;
+  slotId?: string;
 }
 
 /**
@@ -111,6 +117,8 @@ export function addNotification(
       body: n.body.slice(0, 1000),
       kind: n.kind,
       link: n.link ?? null,
+      ...(n.teamId ? { teamId: n.teamId } : {}),
+      ...(n.slotId ? { slotId: n.slotId } : {}),
       createdByEmail: actorEmail,
       channels: ['push', 'email'],
       createdAt: serverTimestamp(),

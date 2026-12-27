@@ -105,7 +105,12 @@ describe('rule 7: locked means locked', () => {
     const db = as(COORD);
     const batch = writeBatch(db);
     batch.update(doc(db, 'editions', EID, 'evaluations', 'ev2'), { locked: false, revision: 1 });
-    batch.set(doc(db, 'editions', EID, 'audit', 'ev2_r1'), { actorEmail: ADMIN, action: 'x', at: serverTimestamp() });
+    batch.set(doc(db, 'editions', EID, 'audit', 'ev2_r1'), {
+      actorEmail: ADMIN,
+      action: 'x',
+      path: 'evaluations/ev2',
+      at: serverTimestamp(),
+    });
     await assertFails(batch.commit());
   });
 
@@ -130,6 +135,7 @@ describe('rule 8: audit is append-only', () => {
       addDoc(collection(as(COORD), 'editions', EID, 'audit'), {
         actorEmail: COORD,
         action: 'x',
+        path: `editions/${EID}/teams/t1`,
         at: serverTimestamp(),
       }),
     );
@@ -137,6 +143,7 @@ describe('rule 8: audit is append-only', () => {
       addDoc(collection(as(COORD), 'editions', EID, 'audit'), {
         actorEmail: ADMIN,
         action: 'x',
+        path: `editions/${EID}/teams/t1`,
         at: serverTimestamp(),
       }),
     );
@@ -144,6 +151,7 @@ describe('rule 8: audit is append-only', () => {
       addDoc(collection(as(COORD), 'editions', EID, 'audit'), {
         actorEmail: COORD,
         action: 'x',
+        path: `editions/${EID}/teams/t1`,
         at: new Date(2020, 0, 1),
       }),
     );
@@ -168,7 +176,10 @@ describe('notification queue', () => {
 
   it('edition members queue notifications in their own name', async () => {
     await assertSucceeds(addDoc(collection(as(COORD), 'notificationQueue'), item(COORD, [S1])));
-    await assertSucceeds(addDoc(collection(as(S1), 'notificationQueue'), item(S1, ['expert@tsp.fr'], 'booking')));
+    // S5 booked slot3: they tell the expert about their meeting.
+    await assertSucceeds(
+      addDoc(collection(as(S5), 'notificationQueue'), { ...item(S5, ['expert@tsp.fr'], 'booking'), slotId: 'slot3' }),
+    );
     await assertFails(addDoc(collection(as(S1), 'notificationQueue'), item(COORD, [S5], 'team')));
     await assertFails(addDoc(collection(as(OUTSIDER), 'notificationQueue'), item(OUTSIDER, [S1], 'team')));
     await assertFails(
@@ -184,7 +195,7 @@ describe('notification queue', () => {
     const many = Array.from({ length: 31 }, (_, i) => `p${i}@sesame.com.tn`);
     await assertFails(addDoc(queue(S1), item(S1, many, 'team')));
     await assertSucceeds(addDoc(queue(COORD), item(COORD, many, 'broadcast')));
-    await assertSucceeds(addDoc(queue(S1), { ...item(S1, [S5], 'team'), link: '/app/team' }));
+    await assertSucceeds(addDoc(queue(S1), { ...item(S1, [S2], 'team'), teamId: 't1', link: '/app/team' }));
     // Invitation of the people just imported.
     await assertSucceeds(addDoc(queue(COORD), { ...item(COORD, [S1], 'broadcast'), link: '/auth/register' }));
     for (const link of ['@evil.example', 'https://evil.example', '/application', '/'])

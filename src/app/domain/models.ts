@@ -375,6 +375,9 @@ export interface QueuedNotification {
   body: string;
   kind: NotificationKind;
   link: string | null;
+  /** The team or meeting the notice is about (required outside the staff). */
+  teamId?: string;
+  slotId?: string;
   createdByEmail: string;
   channels: ('push' | 'email')[];
   createdAt?: Date | null;

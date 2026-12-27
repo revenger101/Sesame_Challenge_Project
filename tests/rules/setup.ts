@@ -26,6 +26,28 @@ export const S5 = 's5@sesame.com.tn'; // ING4, team t2
 export const ISIPA = 'isipa@sesame.com.tn';
 export const OUTSIDER = 'outsider@gmail.com';
 
+/** First names of the roster entries: a member entry in a team must carry the same name. */
+export const FIRST_NAMES: Record<string, string> = {
+  [COORD]: 'Coord',
+  [SUP]: 'Sup',
+  [EVAL]: 'Eval',
+  [EVAL2]: 'Eval2',
+  [EXPERT]: 'Expert',
+  [S1]: 'S1',
+  [S2]: 'S2',
+  [S3]: 'S3',
+  [S4]: 'S4',
+  [S5]: 'S5',
+  [ISIPA]: 'Isipa',
+};
+
+/** A team member entry, as the app writes it from the roster. */
+export const memberEntry = (email: string, program: string | null): Record<string, unknown> => ({
+  firstName: FIRST_NAMES[email] ?? 'X',
+  lastName: 'Test',
+  program,
+});
+
 const DAY = 86_400_000;
 export const past = (days = 1): Date => new Date(Date.now() - days * DAY);
 export const future = (days = 1): Date => new Date(Date.now() + days * DAY);
@@ -89,9 +111,7 @@ export const teamDoc = (
   return {
     name: `Team ${id}`,
     memberEmails: Object.keys(members),
-    members: Object.fromEntries(
-      Object.entries(members).map(([e, m]) => [e, { firstName: 'X', lastName: 'Y', program: m.program }]),
-    ),
+    members: Object.fromEntries(Object.entries(members).map(([e, m]) => [e, memberEntry(e, m.program)])),
     programCounts,
     createdByEmail: Object.keys(members)[0],
     supervisorEmail: null,
@@ -182,6 +202,7 @@ export async function seed(options: SeedOptions = {}): Promise<void> {
       slotId: 'slot3',
       teamId: 't2',
       teamName: 'Team t2',
+      teamEmails: [S5],
       bookedByEmail: S5,
       expertEmail: EXPERT,
       start: s3.start,

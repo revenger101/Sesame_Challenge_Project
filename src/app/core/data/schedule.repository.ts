@@ -201,6 +201,7 @@ export class ScheduleRepository {
         body: `${formatDate(slot.start, 'range', slot.end)}${slot.location ? ' · ' + slot.location : ''}${topic ? ' — ' + topic : ''}`,
         kind: 'booking',
         link: '/app/slots',
+        slotId,
       });
       await batch.commit().catch((e) => console.warn('Notification failed', e));
     }
@@ -223,6 +224,7 @@ export class ScheduleRepository {
       body: `Le rendez-vous du ${formatDate(booking.start, 'range', booking.end)} est annulé.${reason ? ' Motif : ' + reason : ''}`,
       kind: 'booking',
       link: '/app/slots',
+      slotId: booking.slotId,
     });
     await batch.commit();
   }
@@ -278,6 +280,7 @@ export class ScheduleRepository {
         body: `Nouveau créneau : ${formatDate(moved.start, 'range', moved.end)}${moved.location ? ' · ' + moved.location : ''}.${reason ? ' Motif : ' + reason : ''}`,
         kind: 'booking',
         link: '/app/slots',
+        slotId: toSlotId,
       });
     }
     await batch.commit();

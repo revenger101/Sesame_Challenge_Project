@@ -151,9 +151,10 @@ const documentsUrl = (): string =>
 
 export type Doc = Record<string, unknown> & { id: string };
 
-/** Every document of a collection of the edition. */
-export async function editionDocs(collection: string): Promise<Doc[]> {
-  const res = await fetch(`${documentsUrl()}/editions/${EDITION}:runQuery`, {
+/** Every document of a collection of the edition (or, with `root`, of a top-level collection). */
+export async function editionDocs(collection: string, root = false): Promise<Doc[]> {
+  const parent = root ? documentsUrl() : `${documentsUrl()}/editions/${EDITION}`;
+  const res = await fetch(`${parent}:runQuery`, {
     method: 'POST',
     headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }] } }),

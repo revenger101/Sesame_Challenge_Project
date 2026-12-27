@@ -2,6 +2,8 @@ import { current, editionDocs, expect, open, signIn, test, toastText } from './f
 
 test('a student books an expert slot and the teammate sees it @mobile @signed-in', async ({ page, otherDevice }) => {
   const before = (await editionDocs('bookings')).length;
+  const notices = async () => (await editionDocs('notificationQueue', true)).filter((n) => n['kind'] === 'booking');
+  const noticesBefore = (await notices()).length;
 
   await signIn(page, 'etudiant.ing4@sesame.com.tn'); // team AgriSense
   await open(page, 'slots');
@@ -24,6 +26,8 @@ test('a student books an expert slot and the teammate sees it @mobile @signed-in
   await expect(current(page).getByText('Modèle économique').first()).toBeVisible();
 
   await expect.poll(async () => (await editionDocs('bookings')).length).toBe(before + 1);
+  // The expert and the team are told (the security rules check who may be).
+  await expect.poll(async () => (await notices()).length).toBe(noticesBefore + 1);
 
   // Another member of the team, on another device.
   const teammate = await otherDevice();
