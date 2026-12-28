@@ -26,9 +26,17 @@ if (!fs.existsSync(path.join(root, 'index.html'))) {
 
 http
   .createServer((req, res) => {
-    const url = decodeURIComponent((req.url ?? '/').split('?')[0]);
-    let file = path.join(root, url);
-    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    let url;
+    try {
+      url = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    // Resolved, then kept inside the build folder (a sibling such as dist/e2e-x does not count).
+    let file = path.resolve(root, '.' + path.posix.normalize('/' + url));
+    const inside = file.startsWith(root + path.sep);
+    if (!inside || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       file = path.join(root, 'index.html');
     }
     res.writeHead(200, {

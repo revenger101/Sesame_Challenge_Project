@@ -5,8 +5,10 @@
 version: 2
 
 updates:
+  # The app (/) and the notification job (scripts/job), in one entry: the job's packages must keep the
+  # app's exact versions (CI checks it), so the notify-job group updates both folders in the same PR.
   - package-ecosystem: npm
-    directory: /
+    directories: ['/', '/scripts/job']
     schedule:
       interval: weekly
       day: monday
@@ -14,10 +16,13 @@ updates:
       timezone: Africa/Tunis
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 6
     commit-message:
       prefix: deps
     groups:
+      notify-job:
+        patterns: ['firebase-admin', 'nodemailer', 'esbuild']
+        update-types: [minor, patch]
       angular:
         patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*']
         update-types: [minor, patch]
@@ -25,13 +30,16 @@ updates:
         patterns: ['@ionic/*', '@capacitor/*', '@capacitor-firebase/*']
         update-types: [minor, patch]
       firebase:
-        patterns: ['firebase', 'firebase-*', '@firebase/*']
+        patterns: ['firebase', 'firebase-tools', '@firebase/*']
         update-types: [minor, patch]
-      # Every other dev package. The framework packages above must move together (e.g. @angular/compiler-cli
-      # with @angular/compiler), so they are kept out of this group.
+      # Every other dev package. The groups above must move together (e.g. @angular/compiler-cli with
+      # @angular/compiler, firebase-admin in both folders), so their packages are kept out of this group.
       tooling:
         dependency-type: development
         exclude-patterns:
+          - 'firebase-admin'
+          - 'nodemailer'
+          - 'esbuild'
           - '@angular/*'
           - '@angular-devkit/*'
           - '@angular-eslint/*'
@@ -39,24 +47,8 @@ updates:
           - '@capacitor/*'
           - '@capacitor-firebase/*'
           - 'firebase'
-          - 'firebase-*'
+          - 'firebase-tools'
           - '@firebase/*'
-        update-types: [minor, patch]
-
-  # Dependencies of the notification job (scripts/job), installed on their own every 10 minutes.
-  - package-ecosystem: npm
-    directory: /scripts/job
-    schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
-      timezone: Africa/Tunis
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: deps(job)
-    groups:
-      job:
         update-types: [minor, patch]
 
   # Actions are pinned to a commit; this keeps the commit and its version comment up to date.
