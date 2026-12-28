@@ -4,7 +4,7 @@
   "description": "Dependencies of the notification job only (see .github/workflows/notify.yml). Keep the versions equal to the root package.json.",
   "dependencies": {
     "esbuild": "0.28.2",
-    "firebase-admin": "14.6.0",
-    "nodemailer": "10.6.6"
+    "firebase-admin": "14.7.0",
+    "nodemailer": "10.6.10"
   }
 }
