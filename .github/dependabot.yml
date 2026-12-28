@@ -19,6 +19,11 @@ updates:
     open-pull-requests-limit: 6
     commit-message:
       prefix: deps
+    ignore:
+      # Angular's compiler accepts one TypeScript minor only (Angular 22: >=6.0 <6.1). TypeScript moves
+      # with an Angular update: check `npm view @angular/compiler-cli peerDependencies.typescript`.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
       notify-job:
         patterns: ['firebase-admin', 'nodemailer', 'esbuild']
