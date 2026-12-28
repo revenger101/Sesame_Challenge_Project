@@ -5,7 +5,7 @@
  *
  *   npm run android:brand [-- <android folder>]
  */
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,17 +14,20 @@ const SOURCE = join(ROOT, 'design/android/res');
 const RES = join(process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'android'), 'app/src/main/res');
 const STYLES = join(RES, 'values/styles.xml');
 
-if (!existsSync(STYLES)) {
-  console.error(`✗ ${STYLES} not found. Run \`npx cap add android\` first.`);
-  process.exit(1);
-}
-
 const LAUNCH_STYLE = `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>`;
-const styles = readFileSync(STYLES, 'utf8');
+// Read once, without a separate existence check that the file could change after.
+let styles;
+try {
+  styles = readFileSync(STYLES, 'utf8');
+} catch (error) {
+  if (error?.code !== 'ENOENT') throw error;
+  console.error(`✗ ${STYLES} not found. Run \`npx cap add android\` first.`);
+  process.exit(1);
+}
 const block = /<style name="AppTheme\.NoActionBarLaunch"[\s\S]*?<\/style>/;
 if (!block.test(styles)) {
   console.error('✗ styles.xml has no AppTheme.NoActionBarLaunch style: the Capacitor template has changed.');
